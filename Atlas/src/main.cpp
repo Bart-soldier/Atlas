@@ -78,6 +78,8 @@ private:
 
         CreateSwapChain();
         CreateImageViews();
+
+        CreateGraphicsPipeline();
     }
 
     void CreateInstance()
@@ -309,7 +311,7 @@ private:
         std::vector<vk::PresentModeKHR> availablePresentModes = m_physicalDevice.getSurfacePresentModesKHR(*m_surface);
         vk::PresentModeKHR              presentMode = ChooseSwapPresentMode(availablePresentModes);
 
-        vk::SwapchainCreateInfoKHR swapChainCreateInfo{ .surface = *m_surface,
+        vk::SwapchainCreateInfoKHR swapChainCreateInfo{.surface = *m_surface,
                                                        .minImageCount = minImageCount,
                                                        .imageFormat = m_swapChainSurfaceFormat.format,
                                                        .imageColorSpace = m_swapChainSurfaceFormat.colorSpace,
@@ -386,6 +388,11 @@ private:
             imageViewCreateInfo.image = image;
             m_swapChainImageViews.emplace_back(m_device, imageViewCreateInfo);
         }
+    }
+
+    void CreateGraphicsPipeline()
+    {
+
     }
 
     void MainLoop()

@@ -3,6 +3,9 @@
 **/bin-int/
 **/out/
 
+# Compiled shaders
+*.spv
+
 # Atlas files
 *.log
 **/AtlasProfile-Runtime.json
