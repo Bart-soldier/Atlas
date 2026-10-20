@@ -40,6 +40,7 @@ private:
     vk::raii::Instance m_instance = nullptr;
 
     vk::raii::DebugUtilsMessengerEXT m_debugMessenger = nullptr;
+    vk::raii::SurfaceKHR m_surface = nullptr;
 
     vk::raii::PhysicalDevice m_physicalDevice = nullptr;
     vk::raii::Device m_device = nullptr;
@@ -64,6 +65,8 @@ private:
     {
         CreateInstance();
         SetupDebugMessenger();
+        CreateSurface();
+
         PickPhysicalDevice();
         CreateLogicalDevice();
     }
@@ -180,6 +183,17 @@ private:
         return vk::False;
     }
 
+    void CreateSurface()
+    {
+        VkSurfaceKHR _surface;
+
+        if (glfwCreateWindowSurface(*m_instance, m_window, nullptr, &_surface) != 0) {
+            throw std::runtime_error("failed to create window surface!");
+        }
+
+        m_surface = vk::raii::SurfaceKHR(m_instance, _surface);
+    }
+
     bool IsDeviceSuitable(vk::raii::PhysicalDevice const& physicalDevice)
     {
         // Check if the physicalDevice supports the Vulkan 1.3 API version
@@ -232,11 +246,22 @@ private:
         // find the index of the first queue family that supports graphics
         std::vector<vk::QueueFamilyProperties> queueFamilyProperties = m_physicalDevice.getQueueFamilyProperties();
 
-        // get the first index into queueFamilyProperties which supports graphics
-        auto graphicsQueueFamilyProperty = std::ranges::find_if(queueFamilyProperties, [](auto const& qfp) { return (qfp.queueFlags & vk::QueueFlagBits::eGraphics) != static_cast<vk::QueueFlags>(0); });
-        assert(graphicsQueueFamilyProperty != queueFamilyProperties.end() && "No graphics queue family found!");
-
-        auto graphicsIndex = static_cast<uint32_t>(std::distance(queueFamilyProperties.begin(), graphicsQueueFamilyProperty));
+        // get the first index into queueFamilyProperties which supports both graphics and present
+        uint32_t queueIndex = ~0;
+        for (uint32_t qfpIndex = 0; qfpIndex < queueFamilyProperties.size(); qfpIndex++)
+        {
+            if ((queueFamilyProperties[qfpIndex].queueFlags & vk::QueueFlagBits::eGraphics) &&
+                m_physicalDevice.getSurfaceSupportKHR(qfpIndex, *m_surface))
+            {
+                // found a queue family that supports both graphics and present
+                queueIndex = qfpIndex;
+                break;
+            }
+        }
+        if (queueIndex == ~0)
+        {
+            throw std::runtime_error("Could not find a queue for graphics and present -> terminating");
+        }
 
         // query for Vulkan 1.3 features
         vk::StructureChain<vk::PhysicalDeviceFeatures2,
@@ -252,15 +277,15 @@ private:
 
         // create a Device
         float                     queuePriority = 0.5f;
-        vk::DeviceQueueCreateInfo deviceQueueCreateInfo{ .queueFamilyIndex = graphicsIndex, .queueCount = 1, .pQueuePriorities = &queuePriority };
-        vk::DeviceCreateInfo      deviceCreateInfo{ .pNext = &featureChain.get<vk::PhysicalDeviceFeatures2>(),
+        vk::DeviceQueueCreateInfo deviceQueueCreateInfo{ .queueFamilyIndex = queueIndex, .queueCount = 1, .pQueuePriorities = &queuePriority };
+        vk::DeviceCreateInfo      deviceCreateInfo{.pNext = &featureChain.get<vk::PhysicalDeviceFeatures2>(),
                                                    .queueCreateInfoCount = 1,
                                                    .pQueueCreateInfos = &deviceQueueCreateInfo,
                                                    .enabledExtensionCount = static_cast<uint32_t>(m_requiredDeviceExtension.size()),
                                                    .ppEnabledExtensionNames = m_requiredDeviceExtension.data() };
 
         m_device = vk::raii::Device(m_physicalDevice, deviceCreateInfo);
-        m_graphicsQueue = vk::raii::Queue(m_device, graphicsIndex, 0);
+        m_graphicsQueue = vk::raii::Queue(m_device, queueIndex, 0);
     }
 
     void MainLoop()
