@@ -46,6 +46,12 @@ private:
     vk::raii::Device m_device = nullptr;
     vk::raii::Queue m_graphicsQueue = nullptr;
 
+    vk::raii::SwapchainKHR m_swapChain = nullptr;
+    std::vector<vk::Image> m_swapChainImages;
+    vk::SurfaceFormatKHR             m_swapChainSurfaceFormat;
+    vk::Extent2D                     m_swapChainExtent;
+    std::vector<vk::raii::ImageView> m_swapChainImageViews;
+
     std::vector<const char*> m_requiredDeviceExtension =
     {
         vk::KHRSwapchainExtensionName
@@ -286,6 +292,83 @@ private:
 
         m_device = vk::raii::Device(m_physicalDevice, deviceCreateInfo);
         m_graphicsQueue = vk::raii::Queue(m_device, queueIndex, 0);
+    }
+
+    void CreateSwapChain()
+    {
+        vk::SurfaceCapabilitiesKHR surfaceCapabilities = m_physicalDevice.getSurfaceCapabilitiesKHR(*m_surface);
+        m_swapChainExtent = ChooseSwapExtent(surfaceCapabilities);
+        uint32_t minImageCount = ChooseSwapMinImageCount(surfaceCapabilities);
+
+        std::vector<vk::SurfaceFormatKHR> availableFormats = m_physicalDevice.getSurfaceFormatsKHR(*m_surface);
+        m_swapChainSurfaceFormat = ChooseSwapSurfaceFormat(availableFormats);
+
+        std::vector<vk::PresentModeKHR> availablePresentModes = m_physicalDevice.getSurfacePresentModesKHR(*m_surface);
+        vk::PresentModeKHR              presentMode = ChooseSwapPresentMode(availablePresentModes);
+
+        vk::SwapchainCreateInfoKHR swapChainCreateInfo{ .surface = *m_surface,
+                                                       .minImageCount = minImageCount,
+                                                       .imageFormat = m_swapChainSurfaceFormat.format,
+                                                       .imageColorSpace = m_swapChainSurfaceFormat.colorSpace,
+                                                       .imageExtent = m_swapChainExtent,
+                                                       .imageArrayLayers = 1,
+                                                       .imageUsage = vk::ImageUsageFlagBits::eColorAttachment,
+                                                       .imageSharingMode = vk::SharingMode::eExclusive,
+                                                       .preTransform = surfaceCapabilities.currentTransform,
+                                                       .compositeAlpha = vk::CompositeAlphaFlagBitsKHR::eOpaque,
+                                                       .presentMode = presentMode,
+                                                       .clipped = true };
+
+        m_swapChain = vk::raii::SwapchainKHR(m_device, swapChainCreateInfo);
+        m_swapChainImages = m_swapChain.getImages();
+    }
+
+    static uint32_t ChooseSwapMinImageCount(vk::SurfaceCapabilitiesKHR const& surfaceCapabilities)
+    {
+        auto minImageCount = std::max(3u, surfaceCapabilities.minImageCount);
+
+        if ((0 < surfaceCapabilities.maxImageCount) && (surfaceCapabilities.maxImageCount < minImageCount))
+        {
+            minImageCount = surfaceCapabilities.maxImageCount;
+        }
+
+        return minImageCount;
+    }
+
+    static vk::SurfaceFormatKHR ChooseSwapSurfaceFormat(std::vector<vk::SurfaceFormatKHR> const& availableFormats)
+    {
+        assert(!availableFormats.empty());
+
+        const auto formatIt = std::ranges::find_if(
+            availableFormats,
+            [](const auto& format) { return format.format == vk::Format::eB8G8R8A8Srgb && format.colorSpace == vk::ColorSpaceKHR::eSrgbNonlinear; });
+
+        return formatIt != availableFormats.end() ? *formatIt : availableFormats[0];
+    }
+
+    static vk::PresentModeKHR ChooseSwapPresentMode(std::vector<vk::PresentModeKHR> const& availablePresentModes)
+    {
+        assert(std::ranges::any_of(availablePresentModes, [](auto presentMode) { return presentMode == vk::PresentModeKHR::eFifo; }));
+
+        return std::ranges::any_of(availablePresentModes,
+            [](const vk::PresentModeKHR value) { return vk::PresentModeKHR::eMailbox == value; }) ?
+            vk::PresentModeKHR::eMailbox :
+            vk::PresentModeKHR::eFifo;
+    }
+
+    vk::Extent2D ChooseSwapExtent(vk::SurfaceCapabilitiesKHR const& capabilities)
+    {
+        if (capabilities.currentExtent.width != std::numeric_limits<uint32_t>::max())
+        {
+            return capabilities.currentExtent;
+        }
+
+        int width, height;
+        glfwGetFramebufferSize(m_window, &width, &height);
+
+        return {
+            std::clamp<uint32_t>(width, capabilities.minImageExtent.width, capabilities.maxImageExtent.width),
+            std::clamp<uint32_t>(height, capabilities.minImageExtent.height, capabilities.maxImageExtent.height) };
     }
 
     void MainLoop()
