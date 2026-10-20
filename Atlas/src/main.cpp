@@ -42,6 +42,13 @@ private:
     vk::raii::DebugUtilsMessengerEXT m_debugMessenger = nullptr;
 
     vk::raii::PhysicalDevice m_physicalDevice = nullptr;
+    vk::raii::Device m_device = nullptr;
+    vk::raii::Queue m_graphicsQueue = nullptr;
+
+    std::vector<const char*> m_requiredDeviceExtension =
+    {
+        vk::KHRSwapchainExtensionName
+    };
 
     void InitializeWindow()
     {
@@ -58,6 +65,7 @@ private:
         CreateInstance();
         SetupDebugMessenger();
         PickPhysicalDevice();
+        CreateLogicalDevice();
     }
 
     void CreateInstance()
@@ -174,11 +182,6 @@ private:
 
     bool IsDeviceSuitable(vk::raii::PhysicalDevice const& physicalDevice)
     {
-        std::vector<const char*> requiredDeviceExtension =
-        {
-            vk::KHRSwapchainExtensionName
-        };
-
         // Check if the physicalDevice supports the Vulkan 1.3 API version
         bool supportsVulkan1_3 = physicalDevice.getProperties().apiVersion >= vk::ApiVersion13;
 
@@ -189,7 +192,7 @@ private:
         // Check if all required physicalDevice extensions are available
         auto availableDeviceExtensions = physicalDevice.enumerateDeviceExtensionProperties();
         bool supportsAllRequiredExtensions =
-            std::ranges::all_of(requiredDeviceExtension,
+            std::ranges::all_of(m_requiredDeviceExtension,
                 [&availableDeviceExtensions](auto const& requiredDeviceExtension)
                 {
                     return std::ranges::any_of(availableDeviceExtensions,
@@ -210,7 +213,7 @@ private:
         return supportsVulkan1_3 && supportsGraphics && supportsAllRequiredExtensions && supportsRequiredFeatures;
     }
 
-    void pickPhysicalDevice()
+    void PickPhysicalDevice()
     {
         std::vector<vk::raii::PhysicalDevice> physicalDevices = m_instance.enumeratePhysicalDevices();
 
@@ -222,6 +225,42 @@ private:
         }
 
         m_physicalDevice = *devIter;
+    }
+
+    void CreateLogicalDevice()
+    {
+        // find the index of the first queue family that supports graphics
+        std::vector<vk::QueueFamilyProperties> queueFamilyProperties = m_physicalDevice.getQueueFamilyProperties();
+
+        // get the first index into queueFamilyProperties which supports graphics
+        auto graphicsQueueFamilyProperty = std::ranges::find_if(queueFamilyProperties, [](auto const& qfp) { return (qfp.queueFlags & vk::QueueFlagBits::eGraphics) != static_cast<vk::QueueFlags>(0); });
+        assert(graphicsQueueFamilyProperty != queueFamilyProperties.end() && "No graphics queue family found!");
+
+        auto graphicsIndex = static_cast<uint32_t>(std::distance(queueFamilyProperties.begin(), graphicsQueueFamilyProperty));
+
+        // query for Vulkan 1.3 features
+        vk::StructureChain<vk::PhysicalDeviceFeatures2,
+            vk::PhysicalDeviceVulkan11Features,
+            vk::PhysicalDeviceVulkan13Features,
+            vk::PhysicalDeviceExtendedDynamicStateFeaturesEXT>
+            featureChain = {
+                {},                                    // vk::PhysicalDeviceFeatures2
+                {.shaderDrawParameters = true},        // vk::PhysicalDeviceVulkan11Features
+                {.dynamicRendering = true},            // vk::PhysicalDeviceVulkan13Features
+                {.extendedDynamicState = true}         // vk::PhysicalDeviceExtendedDynamicStateFeaturesEXT
+        };
+
+        // create a Device
+        float                     queuePriority = 0.5f;
+        vk::DeviceQueueCreateInfo deviceQueueCreateInfo{ .queueFamilyIndex = graphicsIndex, .queueCount = 1, .pQueuePriorities = &queuePriority };
+        vk::DeviceCreateInfo      deviceCreateInfo{ .pNext = &featureChain.get<vk::PhysicalDeviceFeatures2>(),
+                                                   .queueCreateInfoCount = 1,
+                                                   .pQueueCreateInfos = &deviceQueueCreateInfo,
+                                                   .enabledExtensionCount = static_cast<uint32_t>(m_requiredDeviceExtension.size()),
+                                                   .ppEnabledExtensionNames = m_requiredDeviceExtension.data() };
+
+        m_device = vk::raii::Device(m_physicalDevice, deviceCreateInfo);
+        m_graphicsQueue = vk::raii::Queue(m_device, graphicsIndex, 0);
     }
 
     void MainLoop()
