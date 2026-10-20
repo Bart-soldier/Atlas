@@ -75,6 +75,9 @@ private:
 
         PickPhysicalDevice();
         CreateLogicalDevice();
+
+        CreateSwapChain();
+        CreateImageViews();
     }
 
     void CreateInstance()
@@ -369,6 +372,20 @@ private:
         return {
             std::clamp<uint32_t>(width, capabilities.minImageExtent.width, capabilities.maxImageExtent.width),
             std::clamp<uint32_t>(height, capabilities.minImageExtent.height, capabilities.maxImageExtent.height) };
+    }
+
+    void CreateImageViews()
+    {
+        assert(m_swapChainImageViews.empty());
+
+        vk::ImageViewCreateInfo imageViewCreateInfo{.viewType = vk::ImageViewType::e2D,
+                                                    .format = m_swapChainSurfaceFormat.format,
+                                                    .subresourceRange = {vk::ImageAspectFlagBits::eColor, 0, 1, 0, 1} };
+        for (auto& image : m_swapChainImages)
+        {
+            imageViewCreateInfo.image = image;
+            m_swapChainImageViews.emplace_back(m_device, imageViewCreateInfo);
+        }
     }
 
     void MainLoop()
