@@ -1,0 +1,55 @@
+function(add_slang_shader_target TARGET)
+    cmake_parse_arguments(SHADER "" "" "SOURCES" ${ARGN})
+    
+    set(SHADERS_DIR ${CMAKE_CURRENT_LIST_DIR}/shaders)
+    
+    # Ensure the shaders directory exists at configure time
+    file(MAKE_DIRECTORY ${SHADERS_DIR})
+
+    set(ENTRY_POINTS -entry vertMain -entry fragMain)
+    
+    add_custom_command(
+        OUTPUT ${SHADERS_DIR}/slang.spv
+        COMMAND ${SLANGC_EXECUTABLE} ${SHADER_SOURCES} -target spirv -profile spirv_1_4 -emit-spirv-directly -fvk-use-entrypoint-name ${ENTRY_POINTS} -o slang.spv
+        WORKING_DIRECTORY ${SHADERS_DIR}
+        DEPENDS ${SHADER_SOURCES}
+        COMMENT "Compiling Slang Shaders to SPIR-V"
+        VERBATIM
+    )
+
+    add_custom_target(${TARGET} DEPENDS ${SHADERS_DIR}/slang.spv)
+endfunction()
+
+file(GLOB SHADER_SLANG_SOURCES
+    "${CMAKE_CURRENT_LIST_DIR}/shaders/*.slang"
+)
+
+add_slang_shader_target(CompileShaders SOURCES ${SHADER_SLANG_SOURCES})
+
+file(GLOB_RECURSE ATLAS_SOURCES
+    "${CMAKE_CURRENT_SOURCE_DIR}/Core/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Renderer/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Platform/Vulkan/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Platform/Windows/*.cpp"
+)
+
+file(GLOB_RECURSE ATLAS_HEADERS
+    "${CMAKE_CURRENT_SOURCE_DIR}/Core/*.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Renderer/*.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Platform/Vulkan/*.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Platform/Windows/*.h"
+)
+
+add_library(AtlasEngine STATIC ${ATLAS_SOURCES} ${ATLAS_HEADERS})
+
+add_dependencies(AtlasEngine CompileShaders)
+
+target_include_directories(AtlasEngine PUBLIC 
+    ${CMAKE_CURRENT_SOURCE_DIR}/..
+)
+
+target_link_libraries(AtlasEngine PRIVATE 
+    Vulkan::Vulkan 
+    glfw 
+    glm::glm
+)
