@@ -11,6 +11,8 @@ namespace Atlas
 	class VulkanContext : public GraphicsContext
 	{
 	public:
+		VulkanContext();
+
 		virtual void Init() override;
 
 	private:
@@ -19,10 +21,14 @@ namespace Atlas
 		vk::raii::Context  m_Context;
 		vk::raii::Instance m_Instance = nullptr;
 
-		const std::vector<char const*> m_ValidationLayers =
+#ifndef NDEBUG
+		void SetupDebugMessenger();
+
+		vk::raii::DebugUtilsMessengerEXT m_DebugMessenger   = nullptr;
+		const std::vector<char const*>   m_ValidationLayers =
 		{
 			"VK_LAYER_KHRONOS_validation"
 		};
-
+#endif // !NDEBUG
 	};
 }

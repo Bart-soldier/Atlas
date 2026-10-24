@@ -6,9 +6,18 @@
 
 namespace Atlas
 {
+    VulkanContext::VulkanContext()
+    {
+        Init();
+    }
+
 	void VulkanContext::Init()
 	{
         CreateInstance();
+
+#ifndef NDEBUG
+        SetupDebugMessenger();
+#endif // !NDEBUG
 	}
 
     void VulkanContext::CreateInstance()
@@ -88,4 +97,39 @@ namespace Atlas
 
         m_Instance = vk::raii::Instance(m_Context, createInfo);
     }
+
+#ifndef NDEBUG
+    static VKAPI_ATTR vk::Bool32 VKAPI_CALL DebugCallback(
+        vk::DebugUtilsMessageSeverityFlagBitsEXT       severity,
+        vk::DebugUtilsMessageTypeFlagsEXT              type,
+        const vk::DebugUtilsMessengerCallbackDataEXT* pCallbackData,
+        void*                                         pUserData)
+    {
+        std::cerr << "validation layer: type " << to_string(type) << " msg: " << pCallbackData->pMessage << std::endl;
+
+        return vk::False;
+    }
+
+    void VulkanContext::SetupDebugMessenger()
+    {
+        constexpr vk::DebugUtilsMessageSeverityFlagsEXT severityFlags(
+            vk::DebugUtilsMessageSeverityFlagBitsEXT::eWarning |
+            vk::DebugUtilsMessageSeverityFlagBitsEXT::eError
+        );
+
+        constexpr vk::DebugUtilsMessageTypeFlagsEXT messageTypeFlags(
+            vk::DebugUtilsMessageTypeFlagBitsEXT::eGeneral |
+            vk::DebugUtilsMessageTypeFlagBitsEXT::ePerformance |
+            vk::DebugUtilsMessageTypeFlagBitsEXT::eValidation
+        );
+
+        constexpr vk::DebugUtilsMessengerCreateInfoEXT debugUtilsMessengerCreateInfoEXT{
+            .messageSeverity = severityFlags,
+            .messageType     = messageTypeFlags,
+            .pfnUserCallback = &DebugCallback
+        };
+
+        m_DebugMessenger = m_Instance.createDebugUtilsMessengerEXT(debugUtilsMessengerCreateInfoEXT);
+    }
+#endif // !NDEBUG
 }
