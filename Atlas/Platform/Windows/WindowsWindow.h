@@ -16,8 +16,10 @@ namespace Atlas
 
 		void OnUpdate() override;
 
-		unsigned int GetWidth() const override { return m_Data.Width; }
-		unsigned int GetHeight() const override { return m_Data.Height; }
+		uint32_t    GetWidth()  const override { return m_Data.Width;  }
+		uint32_t    GetHeight() const override { return m_Data.Height; }
+		std::string GetTitle()  const override { return m_Data.Title;  }
+
 
 		void SetSecondaryTitle(const std::string title) override;
 		void SetVSync(bool enabled) override;
@@ -27,17 +29,18 @@ namespace Atlas
 
 		virtual void* GetNativeWindow() const override { return m_Window; }
 
+		virtual std::vector<const char*> GetRequiredInstanceExtensions() const override;
+
 	private:
 		virtual void Init(const WindowProps& props);
 		virtual void Shutdown();
 
 		GLFWwindow* m_Window;
-		std::unique_ptr<GraphicsContext> m_Context;
 
 		struct WindowData
 		{
 			std::string Title;
-			unsigned int Width, Height;
+			uint32_t Width, Height;
 			int posX, posY;
 			bool VSync;
 		};

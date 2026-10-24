@@ -1,6 +1,8 @@
 #pragma once
 
 #include "Atlas/Core/Window.h"
+
+#include "Atlas/Renderer/GraphicsContext.h"
 #include "Atlas/Renderer/RenderCommand.h"
 
 #include <string>
@@ -43,6 +45,8 @@ namespace Atlas
 
 		ApplicationSpecification m_Specification;
 		std::unique_ptr<Window> m_Window;
+
+		std::unique_ptr<GraphicsContext> m_Context;
 
 		static Application* s_Instance;
 		friend int ::main(int argc, char** argv);

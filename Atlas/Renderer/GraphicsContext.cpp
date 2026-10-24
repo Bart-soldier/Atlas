@@ -5,15 +5,14 @@
 
 namespace Atlas {
 
-	std::unique_ptr<GraphicsContext> GraphicsContext::Create(void* window)
+	std::unique_ptr<GraphicsContext> GraphicsContext::Create()
 	{
 		switch (RenderCommand::GetAPI())
 		{
 		case RendererAPI::API::None:
 			return nullptr;
 		case RendererAPI::API::Vulkan:
-			return nullptr;
-			return std::make_unique<VulkanContext>(static_cast<GLFWwindow*>(window));
+			return std::make_unique<VulkanContext>();
 		}
 
 		return nullptr;

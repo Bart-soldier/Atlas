@@ -9,7 +9,10 @@ namespace Atlas
 	{
 		s_Instance = this;
 
-		m_Window = Window::Create(WindowProps(m_Specification.Name));
+		m_Window  = Window::Create(WindowProps(m_Specification.Name));
+
+		m_Context = GraphicsContext::Create();
+		m_Context->Init();
 
 		RenderCommand::Init();
 	}

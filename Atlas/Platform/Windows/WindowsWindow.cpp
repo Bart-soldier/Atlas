@@ -44,9 +44,6 @@ namespace Atlas
 		m_Window = glfwCreateWindow((int)props.Width, (int)props.Height, m_Data.Title.c_str(), nullptr, nullptr);
 		glfwGetWindowPos(m_Window, &m_Data.posX, &m_Data.posY);
 		++s_GLFWWindowCount;
-
-		//m_Context = GraphicsContext::Create(m_Window);
-		//m_Context->Init();
 	}
 
 	void WindowsWindow::Shutdown()
@@ -89,5 +86,15 @@ namespace Atlas
 	bool WindowsWindow::ShouldClose() const
 	{
 		return glfwWindowShouldClose(m_Window);
+	}
+
+	std::vector<const char*> WindowsWindow::GetRequiredInstanceExtensions() const
+	{
+		uint32_t glfwExtensionCount = 0;
+		auto glfwExtensions = glfwGetRequiredInstanceExtensions(&glfwExtensionCount);
+
+		std::vector extensions(glfwExtensions, glfwExtensions + glfwExtensionCount);
+
+		return extensions;
 	}
 }
