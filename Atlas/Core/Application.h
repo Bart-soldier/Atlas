@@ -1,11 +1,9 @@
 #pragma once
 
+#include "Atlas/atlaspch.h"
+
 #include "Atlas/Core/Window.h"
-
-#include "Atlas/Renderer/GraphicsContext.h"
-#include "Atlas/Renderer/RenderCommand.h"
-
-#include <string>
+#include "Atlas/Renderer/Renderer.h"
 
 int main(int argc, char** argv);
 
@@ -25,6 +23,7 @@ namespace Atlas
 	struct ApplicationSpecification
 	{
 		std::string Name = "Atlas Application";
+		Renderer::API RendererAPI = Renderer::API::Vulkan;
 		ApplicationCommandLineArgs CommandLineArgs;
 	};
 
@@ -46,7 +45,7 @@ namespace Atlas
 		ApplicationSpecification m_Specification;
 		std::unique_ptr<Window> m_Window;
 
-		std::unique_ptr<GraphicsContext> m_Context;
+		std::unique_ptr<Renderer> m_Renderer;
 
 		static Application* s_Instance;
 		friend int ::main(int argc, char** argv);

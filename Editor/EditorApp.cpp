@@ -19,6 +19,7 @@ namespace Atlas
 	{
 		ApplicationSpecification spec;
 		spec.Name = "Atlas Editor";
+		spec.RendererAPI = Renderer::API::Vulkan;
 		spec.CommandLineArgs = args;
 
 		return new AtlasEditor(spec);

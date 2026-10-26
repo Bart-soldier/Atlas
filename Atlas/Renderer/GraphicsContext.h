@@ -1,6 +1,6 @@
 #pragma once
 
-#include <memory>
+#include "Atlas/atlaspch.h"
 
 namespace Atlas
 {
@@ -8,9 +8,5 @@ namespace Atlas
 	{
 	public:
 		virtual ~GraphicsContext() = default;
-
-		virtual void Init() = 0;
-
-		static std::unique_ptr<GraphicsContext> Create();
 	};
 }

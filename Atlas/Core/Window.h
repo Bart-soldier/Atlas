@@ -1,7 +1,6 @@
 #pragma once
 
-#include <sstream>
-#include <vector>
+#include "Atlas/atlaspch.h"
 
 namespace Atlas
 {

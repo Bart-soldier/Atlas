@@ -2,17 +2,10 @@
 
 #include "Atlas/Core/Application.h"
 
-#include <iostream>
-
 namespace Atlas
 {
     VulkanContext::VulkanContext()
     {
-        Init();
-    }
-
-	void VulkanContext::Init()
-	{
         CreateInstance();
 
 #ifndef NDEBUG
@@ -26,7 +19,7 @@ namespace Atlas
 
         CreateSwapChain();
         CreateImageViews();
-	}
+    }
 
     void VulkanContext::CreateInstance()
     {

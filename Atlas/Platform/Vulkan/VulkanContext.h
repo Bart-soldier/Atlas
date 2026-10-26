@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Atlas/atlaspch.h"
+
 #include "Atlas/Renderer/GraphicsContext.h"
 #include "Atlas/Core/Window.h"
 
@@ -12,8 +14,6 @@ namespace Atlas
 	{
 	public:
 		VulkanContext();
-
-		virtual void Init() override;
 
 	private:
 		void CreateInstance();

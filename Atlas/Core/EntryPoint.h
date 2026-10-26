@@ -1,10 +1,8 @@
 #pragma once
 
-#include "Atlas/Core/Application.h"
+#include "Atlas/atlaspch.h"
 
-#include <iostream>
-#include <fstream>
-#include <memory>
+#include "Atlas/Core/Application.h"
 
 extern Atlas::Application* Atlas::CreateApplication(ApplicationCommandLineArgs args);
 

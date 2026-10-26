@@ -1,7 +1,8 @@
 #pragma once
 
+#include "Atlas/atlaspch.h"
+
 #include "Atlas/Core/Window.h"
-#include "Atlas/Renderer/GraphicsContext.h"
 
 #define GLFW_INCLUDE_VULKAN
 #include <GLFW/glfw3.h>

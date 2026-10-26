@@ -11,9 +11,7 @@ namespace Atlas
 
 		m_Window  = Window::Create(WindowProps(m_Specification.Name));
 
-		m_Context = GraphicsContext::Create();
-
-		RenderCommand::Init();
+		m_Renderer = std::make_unique<Renderer>(m_Specification.RendererAPI);
 	}
 
 	Application::~Application()

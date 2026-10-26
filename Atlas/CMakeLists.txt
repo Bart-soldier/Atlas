@@ -53,3 +53,7 @@ target_link_libraries(AtlasEngine PRIVATE
     glfw 
     glm::glm
 )
+
+target_precompile_headers(AtlasEngine PUBLIC 
+    "${CMAKE_CURRENT_SOURCE_DIR}/atlaspch.h"
+)

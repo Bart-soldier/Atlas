@@ -1,9 +1,5 @@
 #include "Atlas/Platform/Windows/WindowsWindow.h"
 
-#include "Atlas/Renderer/RenderCommand.h"
-
-#include "Atlas/Platform/Vulkan/VulkanContext.h"
-
 #include <iostream>
 
 namespace Atlas
