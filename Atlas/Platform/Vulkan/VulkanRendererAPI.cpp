@@ -11,9 +11,9 @@ namespace Atlas
 	{
         const VulkanContext& context = static_cast<const VulkanContext&>(Renderer::GetGraphicsContext());
         
-        const vk::raii::Device&                 device                 = context.GetDevice();
-        const uint32_t&                         queueIndex             = context.GetQueueIndex();
-        const vk::SurfaceFormatKHR&             swapChainSurfaceFormat = context.GetSwapChainSurfaceFormat();
+        const vk::raii::Device&     device                 = context.GetDevice();
+        const uint32_t&             queueIndex             = context.GetQueueIndex();
+        const vk::SurfaceFormatKHR& swapChainSurfaceFormat = context.GetSwapChainSurfaceFormat();
 
 		CreateGraphicsPipeline(device, swapChainSurfaceFormat);
         CreateCommandPool     (device, queueIndex            );
@@ -29,12 +29,12 @@ namespace Atlas
     {
         const VulkanContext& context = static_cast<const VulkanContext&>(Renderer::GetGraphicsContext());
         
-        const vk::raii::Device&                 device                 = context.GetDevice();
-        const vk::raii::Queue&                  queue                  = context.GetQueue();
-        const vk::raii::SwapchainKHR&           swapChain              = context.GetSwapChain();
-        const std::vector<vk::Image>&           swapChainImages        = context.GetSwapChainImages();
-        const vk::Extent2D&                     swapChainExtent        = context.GetSwapChainExtent();
-        const std::vector<vk::raii::ImageView>& swapChainImageViews    = context.GetSwapChainImageViews();
+        const vk::raii::Device&                 device              = context.GetDevice();
+        const vk::raii::Queue&                  queue               = context.GetQueue();
+        const vk::raii::SwapchainKHR&           swapChain           = context.GetSwapChain();
+        const std::vector<vk::Image>&           swapChainImages     = context.GetSwapChainImages();
+        const vk::Extent2D&                     swapChainExtent     = context.GetSwapChainExtent();
+        const std::vector<vk::raii::ImageView>& swapChainImageViews = context.GetSwapChainImageViews();
 
         auto fenceResult = device.waitForFences(*m_DrawFence, vk::True, UINT64_MAX);
         if (fenceResult != vk::Result::eSuccess)
@@ -189,7 +189,7 @@ namespace Atlas
     void VulkanRendererAPI::CreateCommandPool(const vk::raii::Device& device, const uint32_t& queueIndex)
     {
         vk::CommandPoolCreateInfo poolInfo{
-            .flags = vk::CommandPoolCreateFlagBits::eResetCommandBuffer,
+            .flags            = vk::CommandPoolCreateFlagBits::eResetCommandBuffer,
             .queueFamilyIndex = queueIndex
         };
         m_CommandPool = vk::raii::CommandPool(device, poolInfo);
@@ -198,8 +198,8 @@ namespace Atlas
     void VulkanRendererAPI::CreateCommandBuffer(const vk::raii::Device& device)
     {
         vk::CommandBufferAllocateInfo allocInfo{
-            .commandPool = m_CommandPool,
-            .level = vk::CommandBufferLevel::ePrimary,
+            .commandPool        = m_CommandPool,
+            .level              = vk::CommandBufferLevel::ePrimary,
             .commandBufferCount = 1
         };
 
