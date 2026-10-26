@@ -23,9 +23,10 @@ namespace Atlas
 		while (!m_Window->ShouldClose())
 		{
 			m_Window->OnUpdate();
-			//DrawFrame();
+
+			m_Renderer->DrawFrame();
 		}
 
-		//m_device.waitIdle();
+		m_Renderer->WaitIdle();
 	}
 }

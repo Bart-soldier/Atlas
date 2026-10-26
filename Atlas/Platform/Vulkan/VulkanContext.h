@@ -15,6 +15,15 @@ namespace Atlas
 	public:
 		VulkanContext();
 
+		const vk::raii::Device&                 GetDevice()                 const { return m_Device;                 }
+		const vk::raii::Queue&                  GetQueue()                  const { return m_Queue;                  }
+		const uint32_t&                         GetQueueIndex()             const { return m_QueueIndex;             }
+		const vk::raii::SwapchainKHR&           GetSwapChain()              const { return m_SwapChain;              }
+		const std::vector<vk::Image>&           GetSwapChainImages()        const { return m_SwapChainImages;        }
+		const vk::SurfaceFormatKHR&             GetSwapChainSurfaceFormat() const { return m_SwapChainSurfaceFormat; }
+		const vk::Extent2D&                     GetSwapChainExtent()        const { return m_SwapChainExtent;        }
+		const std::vector<vk::raii::ImageView>& GetSwapChainImageViews()    const { return m_SwapChainImageViews;    }
+
 	private:
 		void CreateInstance();
 		void CreateSurface();

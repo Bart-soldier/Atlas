@@ -1,13 +1,337 @@
 #include "Atlas/Platform/Vulkan/VulkanRendererAPI.h"
 
+#include "Atlas/Platform/Vulkan/VulkanContext.h"
+#include "Atlas/Renderer/Renderer.h"
+
+#include <fstream>
+
 namespace Atlas
 {
 	VulkanRendererAPI::VulkanRendererAPI()
 	{
+        const VulkanContext& context = static_cast<const VulkanContext&>(Renderer::GetGraphicsContext());
+        
+        const vk::raii::Device&                 device                 = context.GetDevice();
+        const uint32_t&                         queueIndex             = context.GetQueueIndex();
+        const vk::SurfaceFormatKHR&             swapChainSurfaceFormat = context.GetSwapChainSurfaceFormat();
 
+		CreateGraphicsPipeline(device, swapChainSurfaceFormat);
+        CreateCommandPool     (device, queueIndex            );
+        CreateCommandBuffer   (device);
+        CreateSyncObjects     (device);
 	}
 
 	void VulkanRendererAPI::SetViewport(uint32_t x, uint32_t y, uint32_t width, uint32_t height)
 	{
 	}
+
+    void VulkanRendererAPI::DrawFrame()
+    {
+        const VulkanContext& context = static_cast<const VulkanContext&>(Renderer::GetGraphicsContext());
+        
+        const vk::raii::Device&                 device                 = context.GetDevice();
+        const vk::raii::Queue&                  queue                  = context.GetQueue();
+        const vk::raii::SwapchainKHR&           swapChain              = context.GetSwapChain();
+        const std::vector<vk::Image>&           swapChainImages        = context.GetSwapChainImages();
+        const vk::Extent2D&                     swapChainExtent        = context.GetSwapChainExtent();
+        const std::vector<vk::raii::ImageView>& swapChainImageViews    = context.GetSwapChainImageViews();
+
+        auto fenceResult = device.waitForFences(*m_DrawFence, vk::True, UINT64_MAX);
+        if (fenceResult != vk::Result::eSuccess)
+        {
+            throw std::runtime_error("failed to wait for fence!");
+        }
+        device.resetFences(*m_DrawFence);
+
+        auto [result, imageIndex] = swapChain.acquireNextImage(UINT64_MAX, *m_PresentCompleteSemaphore, nullptr);
+
+        RecordCommandBuffer(imageIndex, swapChainImages,swapChainExtent, swapChainImageViews);
+
+        queue.waitIdle();        // NOTE: for simplicity, wait for the queue to be idle before starting the frame
+        // In the next chapter you see how to use multiple frames in flight and fences to sync
+
+        vk::PipelineStageFlags waitDestinationStageMask(vk::PipelineStageFlagBits::eColorAttachmentOutput);
+
+        const vk::SubmitInfo submitInfo{
+            .waitSemaphoreCount   = 1,
+            .pWaitSemaphores      = &*m_PresentCompleteSemaphore,
+            .pWaitDstStageMask    = &waitDestinationStageMask,
+            .commandBufferCount   = 1,
+            .pCommandBuffers      = &*m_CommandBuffer,
+            .signalSemaphoreCount = 1,
+            .pSignalSemaphores    = &*m_RenderFinishedSemaphore
+        };
+
+        queue.submit(submitInfo, *m_DrawFence);
+
+        const vk::PresentInfoKHR presentInfoKHR{
+            .waitSemaphoreCount = 1,
+            .pWaitSemaphores    = &*m_RenderFinishedSemaphore,
+            .swapchainCount     = 1,
+            .pSwapchains        = &*swapChain,
+            .pImageIndices      = &imageIndex
+        };
+
+        result = queue.presentKHR(presentInfoKHR);
+
+        switch (result)
+        {
+        case vk::Result::eSuccess:
+            break;
+        case vk::Result::eSuboptimalKHR:
+            std::cout << "vk::Queue::presentKHR returned vk::Result::eSuboptimalKHR !\n";
+            break;
+        default:
+            break;        // an unexpected result is returned!
+        }
+    }
+
+    void VulkanRendererAPI::WaitIdle()
+    {
+        const vk::raii::Device& device = (static_cast<const VulkanContext&>(Renderer::GetGraphicsContext())).GetDevice();
+        
+        device.waitIdle();
+    }
+
+    // TODO: Change with something generic when utils are added
+    static std::vector<char> readFile(const std::string& filename);
+
+	void VulkanRendererAPI::CreateGraphicsPipeline(const vk::raii::Device& device, const vk::SurfaceFormatKHR& swapChainSurfaceFormat)
+    {
+        vk::raii::ShaderModule shaderModule = CreateShaderModule(readFile("D:/VulkanEngine/Atlas/shaders/slang.spv"), device);
+
+        vk::PipelineShaderStageCreateInfo vertShaderStageInfo{
+            .stage  = vk::ShaderStageFlagBits::eVertex,
+            .module = shaderModule,
+            .pName  = "vertMain"
+        };
+        vk::PipelineShaderStageCreateInfo fragShaderStageInfo{
+            .stage  = vk::ShaderStageFlagBits::eFragment,
+            .module = shaderModule,
+            .pName  = "fragMain" };
+        vk::PipelineShaderStageCreateInfo shaderStages[] = { vertShaderStageInfo, fragShaderStageInfo };
+
+        vk::PipelineVertexInputStateCreateInfo vertexInputInfo;
+        vk::PipelineInputAssemblyStateCreateInfo inputAssembly{
+            .topology = vk::PrimitiveTopology::eTriangleList
+        };
+        vk::PipelineViewportStateCreateInfo viewportState{
+            .viewportCount = 1,
+            .scissorCount  = 1
+        };
+
+        vk::PipelineRasterizationStateCreateInfo rasterizer{
+            .depthClampEnable        = vk::False,
+            .rasterizerDiscardEnable = vk::False,
+            .polygonMode             = vk::PolygonMode::eFill,
+            .cullMode                = vk::CullModeFlagBits::eBack,
+            .frontFace               = vk::FrontFace::eClockwise,
+            .depthBiasEnable         = vk::False,
+            .lineWidth               = 1.0f
+        };
+
+        vk::PipelineMultisampleStateCreateInfo multisampling{
+            .rasterizationSamples = vk::SampleCountFlagBits::e1,
+            .sampleShadingEnable  = vk::False
+        };
+
+        vk::PipelineColorBlendAttachmentState colorBlendAttachment{
+            .blendEnable    = vk::False,
+            .colorWriteMask = vk::ColorComponentFlagBits::eR |
+                              vk::ColorComponentFlagBits::eG |
+                              vk::ColorComponentFlagBits::eB |
+                              vk::ColorComponentFlagBits::eA
+        };
+
+        vk::PipelineColorBlendStateCreateInfo colorBlending{
+            .logicOpEnable   = vk::False,
+            .logicOp         = vk::LogicOp::eCopy,
+            .attachmentCount = 1,
+            .pAttachments    = &colorBlendAttachment
+        };
+
+        std::vector<vk::DynamicState> dynamicStates = {
+            vk::DynamicState::eViewport,
+            vk::DynamicState::eScissor
+        };
+        vk::PipelineDynamicStateCreateInfo dynamicState{
+            .dynamicStateCount = static_cast<uint32_t>(dynamicStates.size()),
+            .pDynamicStates    = dynamicStates.data()
+        };
+
+        vk::PipelineLayoutCreateInfo pipelineLayoutInfo{
+            .setLayoutCount         = 0,
+            .pushConstantRangeCount = 0
+        };
+        m_PipelineLayout = vk::raii::PipelineLayout(device, pipelineLayoutInfo);
+
+        vk::StructureChain<vk::GraphicsPipelineCreateInfo, vk::PipelineRenderingCreateInfo> pipelineCreateInfoChain = {
+            {.stageCount              = 2,
+             .pStages                 = shaderStages,
+             .pVertexInputState       = &vertexInputInfo,
+             .pInputAssemblyState     = &inputAssembly,
+             .pViewportState          = &viewportState,
+             .pRasterizationState     = &rasterizer,
+             .pMultisampleState       = &multisampling,
+             .pColorBlendState        = &colorBlending,
+             .pDynamicState           = &dynamicState,
+             .layout                  = m_PipelineLayout,
+             .renderPass              = nullptr
+            },
+            {.colorAttachmentCount    = 1,
+             .pColorAttachmentFormats = &swapChainSurfaceFormat.format
+        }
+        };
+
+        m_GraphicsPipeline = vk::raii::Pipeline(device, nullptr, pipelineCreateInfoChain.get<vk::GraphicsPipelineCreateInfo>());
+    }
+
+    void VulkanRendererAPI::CreateCommandPool(const vk::raii::Device& device, const uint32_t& queueIndex)
+    {
+        vk::CommandPoolCreateInfo poolInfo{
+            .flags = vk::CommandPoolCreateFlagBits::eResetCommandBuffer,
+            .queueFamilyIndex = queueIndex
+        };
+        m_CommandPool = vk::raii::CommandPool(device, poolInfo);
+    }
+
+    void VulkanRendererAPI::CreateCommandBuffer(const vk::raii::Device& device)
+    {
+        vk::CommandBufferAllocateInfo allocInfo{
+            .commandPool = m_CommandPool,
+            .level = vk::CommandBufferLevel::ePrimary,
+            .commandBufferCount = 1
+        };
+
+        m_CommandBuffer = std::move(vk::raii::CommandBuffers(device, allocInfo).front());
+    }
+
+    void VulkanRendererAPI::CreateSyncObjects(const vk::raii::Device& device)
+    {
+        m_PresentCompleteSemaphore = vk::raii::Semaphore(device, vk::SemaphoreCreateInfo());
+        m_RenderFinishedSemaphore  = vk::raii::Semaphore(device, vk::SemaphoreCreateInfo());
+        m_DrawFence                = vk::raii::Fence    (device, { .flags = vk::FenceCreateFlagBits::eSignaled });
+    }
+
+    void VulkanRendererAPI::RecordCommandBuffer(
+              uint32_t                          imageIndex,
+        const std::vector<vk::Image>&           swapChainImages,
+        const vk::Extent2D&                     swapChainExtent,
+        const std::vector<vk::raii::ImageView>& swapChainImageViews)
+    {
+        m_CommandBuffer.begin({});
+
+        // Before starting rendering, transition the swapchain image to vk::ImageLayout::eColorAttachmentOptimal
+        TransitionImageLayout(
+            swapChainImages,
+            imageIndex,
+            vk::ImageLayout::eUndefined,
+            vk::ImageLayout::eColorAttachmentOptimal,
+            {},                                                  // srcAccessMask (no need to wait for previous operations)
+            vk::AccessFlagBits2::eColorAttachmentWrite,          // dstAccessMask
+            vk::PipelineStageFlagBits2::eColorAttachmentOutput,  // srcStage
+            vk::PipelineStageFlagBits2::eColorAttachmentOutput   // dstStage
+        );
+
+        vk::ClearValue clearColor = vk::ClearColorValue(0.0f, 0.0f, 0.0f, 1.0f);
+
+        vk::RenderingAttachmentInfo attachmentInfo = {
+            .imageView   = swapChainImageViews[imageIndex],
+            .imageLayout = vk::ImageLayout::eColorAttachmentOptimal,
+            .loadOp      = vk::AttachmentLoadOp::eClear,
+            .storeOp     = vk::AttachmentStoreOp::eStore,
+            .clearValue  = clearColor
+        };
+
+        vk::RenderingInfo renderingInfo = {
+            .renderArea = {
+                .offset = {0, 0},
+                .extent = swapChainExtent
+            },
+            .layerCount           = 1,
+            .colorAttachmentCount = 1,
+            .pColorAttachments    = &attachmentInfo
+        };
+
+        m_CommandBuffer.beginRendering(renderingInfo);
+        m_CommandBuffer.bindPipeline  (vk::PipelineBindPoint::eGraphics, *m_GraphicsPipeline);
+        m_CommandBuffer.setViewport   (0, vk::Viewport(0.0f, 0.0f, static_cast<float>(swapChainExtent.width), static_cast<float>(swapChainExtent.height), 0.0f, 1.0f));
+        m_CommandBuffer.setScissor    (0, vk::Rect2D(vk::Offset2D(0, 0), swapChainExtent));
+        m_CommandBuffer.draw          (3, 1, 0, 0);
+        m_CommandBuffer.endRendering  ();
+
+        // After rendering, transition the swapchain image to vk::ImageLayout::ePresentSrcKHR
+        TransitionImageLayout(
+            swapChainImages,
+            imageIndex,
+            vk::ImageLayout::eColorAttachmentOptimal,
+            vk::ImageLayout::ePresentSrcKHR,
+            vk::AccessFlagBits2::eColorAttachmentWrite,                // srcAccessMask
+            {},                                                        // dstAccessMask
+            vk::PipelineStageFlagBits2::eColorAttachmentOutput,        // srcStage
+            vk::PipelineStageFlagBits2::eBottomOfPipe                  // dstStage
+        );
+
+        m_CommandBuffer.end();
+    }
+
+	vk::raii::ShaderModule VulkanRendererAPI::CreateShaderModule(const std::vector<char>& code, const vk::raii::Device& device) const
+	{
+		vk::ShaderModuleCreateInfo createInfo{ .codeSize = code.size() * sizeof(char), .pCode = reinterpret_cast<const uint32_t*>(code.data()) };
+		vk::raii::ShaderModule     shaderModule{ device, createInfo };
+
+		return shaderModule;
+	}
+
+    void VulkanRendererAPI::TransitionImageLayout(
+        const std::vector<vk::Image>& swapChainImages,
+        uint32_t                      imageIndex,
+        vk::ImageLayout               old_layout,
+        vk::ImageLayout               new_layout,
+        vk::AccessFlags2              src_access_mask,
+        vk::AccessFlags2              dst_access_mask,
+        vk::PipelineStageFlags2       src_stage_mask,
+        vk::PipelineStageFlags2       dst_stage_mask)
+    {
+        vk::ImageMemoryBarrier2 barrier = {
+            .srcStageMask        = src_stage_mask,
+            .srcAccessMask       = src_access_mask,
+            .dstStageMask        = dst_stage_mask,
+            .dstAccessMask       = dst_access_mask,
+            .oldLayout           = old_layout,
+            .newLayout           = new_layout,
+            .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+            .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+            .image               = swapChainImages[imageIndex],
+            .subresourceRange    = {
+                   .aspectMask     = vk::ImageAspectFlagBits::eColor,
+                   .baseMipLevel   = 0,
+                   .levelCount     = 1,
+                   .baseArrayLayer = 0,
+                   .layerCount     = 1}
+        };
+
+        vk::DependencyInfo dependency_info = {
+            .dependencyFlags         = {},
+            .imageMemoryBarrierCount = 1,
+            .pImageMemoryBarriers    = &barrier
+        };
+
+        m_CommandBuffer.pipelineBarrier2(dependency_info);
+    }
+
+    // TODO: Change with something generic when utils are added
+    std::vector<char> readFile(const std::string& filename)
+    {
+        std::ifstream file(filename, std::ios::ate | std::ios::binary);
+        if (!file.is_open())
+        {
+            throw std::runtime_error("failed to open file!");
+        }
+        std::vector<char> buffer(file.tellg());
+        file.seekg(0, std::ios::beg);
+        file.read(buffer.data(), static_cast<std::streamsize>(buffer.size()));
+        file.close();
+        return buffer;
+    }
 }

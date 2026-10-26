@@ -9,6 +9,11 @@ namespace Atlas
 	std::unique_ptr<GraphicsContext> Renderer::s_GraphicsContext = nullptr;
 	std::unique_ptr<RendererAPI>     Renderer::s_RendererAPI     = nullptr;
 
+	const GraphicsContext& Renderer::GetGraphicsContext()
+	{
+		return *s_GraphicsContext;
+	}
+
 	void Renderer::SetAPI(const API& api)
 	{
 		s_API = api;
@@ -28,5 +33,15 @@ namespace Atlas
 	void Renderer::SetViewport(uint32_t x, uint32_t y, uint32_t width, uint32_t height)
 	{
 		s_RendererAPI->SetViewport(x, y, width, height);
+	}
+
+	void Renderer::DrawFrame()
+	{
+		s_RendererAPI->DrawFrame();
+	}
+
+	void Renderer::WaitIdle()
+	{
+		s_RendererAPI->WaitIdle();
 	}
 }
