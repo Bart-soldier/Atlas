@@ -16,10 +16,14 @@ namespace Atlas
 
 		void OnUpdate() override;
 
-		uint32_t    GetWidth()  const override { return m_Data.Width;  }
-		uint32_t    GetHeight() const override { return m_Data.Height; }
-		std::string GetTitle()  const override { return m_Data.Title;  }
+		uint32_t CreateWindowSurface(void* instance, void* surface) const override;
 
+		uint32_t      GetWidth()        const override { return m_Data.Width;  }
+		uint32_t      GetHeight()       const override { return m_Data.Height; }
+		std::string   GetTitle()        const override { return m_Data.Title;  }
+		virtual void* GetNativeWindow() const override { return m_Window;      }
+		virtual std::vector<const char*> GetRequiredInstanceExtensions() const override;
+		virtual std::pair<int, int>      GetFramebufferSize()            const override;
 
 		void SetSecondaryTitle(const std::string title) override;
 		void SetVSync(bool enabled) override;
@@ -27,9 +31,6 @@ namespace Atlas
 
 		bool ShouldClose() const override;
 
-		virtual void* GetNativeWindow() const override { return m_Window; }
-
-		virtual std::vector<const char*> GetRequiredInstanceExtensions() const override;
 
 	private:
 		virtual void Init(const WindowProps& props);

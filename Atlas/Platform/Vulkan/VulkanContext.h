@@ -17,9 +17,39 @@ namespace Atlas
 
 	private:
 		void CreateInstance();
+		void CreateSurface();
+		void PickPhysicalDevice();
+		void CreateLogicalDevice();
+		void CreateSwapChain();
+		void CreateImageViews();
 
-		vk::raii::Context  m_Context;
-		vk::raii::Instance m_Instance = nullptr;
+		bool IsDeviceSuitable(const vk::raii::PhysicalDevice& physicalDevice) const;
+
+		static uint32_t             ChooseSwapMinImageCount(vk::SurfaceCapabilitiesKHR        const& surfaceCapabilities  );
+		static vk::SurfaceFormatKHR ChooseSwapSurfaceFormat(std::vector<vk::SurfaceFormatKHR> const& availableFormats     );
+		static vk::PresentModeKHR   ChooseSwapPresentMode  (std::vector<vk::PresentModeKHR>   const& availablePresentModes);
+		       vk::Extent2D         ChooseSwapExtent       (vk::SurfaceCapabilitiesKHR        const& capabilities         );
+
+		const uint32_t m_ApiVersion = vk::ApiVersion14;
+
+		vk::raii::Context        m_Context;
+		vk::raii::Instance       m_Instance       = nullptr;
+		vk::raii::SurfaceKHR     m_Surface        = nullptr;
+		vk::raii::PhysicalDevice m_PhysicalDevice = nullptr;
+		vk::raii::Device         m_Device         = nullptr;
+		uint32_t                 m_QueueIndex     = ~0;
+		vk::raii::Queue          m_Queue          = nullptr;
+
+		vk::raii::SwapchainKHR           m_SwapChain = nullptr;
+		std::vector<vk::Image>           m_SwapChainImages;
+		vk::SurfaceFormatKHR             m_SwapChainSurfaceFormat;
+		vk::Extent2D                     m_SwapChainExtent;
+		std::vector<vk::raii::ImageView> m_SwapChainImageViews;
+
+		const std::vector<const char*> m_RequiredDeviceExtension =
+		{
+			vk::KHRSwapchainExtensionName
+		};
 
 #ifndef NDEBUG
 		void SetupDebugMessenger();

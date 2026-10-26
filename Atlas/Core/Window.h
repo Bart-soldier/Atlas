@@ -25,19 +25,20 @@ namespace Atlas
 
 		virtual void OnUpdate() = 0;
 
-		virtual uint32_t    GetWidth()  const = 0;
-		virtual uint32_t    GetHeight() const = 0;
-		virtual std::string GetTitle()  const = 0;
+		virtual uint32_t CreateWindowSurface(void* instance, void* surface) const = 0;
+
+		virtual uint32_t    GetWidth()        const = 0;
+		virtual uint32_t    GetHeight()       const = 0;
+		virtual std::string GetTitle()        const = 0;
+		virtual void*       GetNativeWindow() const = 0;
+		virtual std::vector<const char*> GetRequiredInstanceExtensions() const = 0;
+		virtual std::pair<int, int>      GetFramebufferSize()            const = 0;
 
 		virtual void SetSecondaryTitle(const std::string title) = 0;
 		virtual void SetVSync(bool enabled) = 0;
 		virtual bool IsVSync() const = 0;
 
 		virtual bool ShouldClose() const = 0;
-
-		virtual void* GetNativeWindow() const = 0;
-
-		virtual std::vector<const char*> GetRequiredInstanceExtensions() const = 0;
 
 		static std::unique_ptr<Window> Create(const WindowProps& props = WindowProps());
 	};

@@ -62,6 +62,34 @@ namespace Atlas
 		glfwPollEvents();
 	}
 
+	uint32_t WindowsWindow::CreateWindowSurface(void* instance, void* surface) const
+	{
+		return static_cast<uint32_t>(glfwCreateWindowSurface(
+			static_cast<VkInstance>(instance),
+			m_Window,
+			nullptr,
+			static_cast<VkSurfaceKHR*>(surface)
+		));
+	}
+
+	std::vector<const char*> WindowsWindow::GetRequiredInstanceExtensions() const
+	{
+		uint32_t glfwExtensionCount = 0;
+		auto glfwExtensions = glfwGetRequiredInstanceExtensions(&glfwExtensionCount);
+
+		std::vector extensions(glfwExtensions, glfwExtensions + glfwExtensionCount);
+
+		return extensions;
+	}
+
+	std::pair<int, int> WindowsWindow::GetFramebufferSize() const
+	{
+		int width, height;
+		glfwGetFramebufferSize(m_Window, &width, &height);
+
+		return std::pair<int, int>(width, height);
+	}
+
 	void WindowsWindow::SetVSync(bool enabled)
 	{
 		if (enabled)
@@ -86,15 +114,5 @@ namespace Atlas
 	bool WindowsWindow::ShouldClose() const
 	{
 		return glfwWindowShouldClose(m_Window);
-	}
-
-	std::vector<const char*> WindowsWindow::GetRequiredInstanceExtensions() const
-	{
-		uint32_t glfwExtensionCount = 0;
-		auto glfwExtensions = glfwGetRequiredInstanceExtensions(&glfwExtensionCount);
-
-		std::vector extensions(glfwExtensions, glfwExtensions + glfwExtensionCount);
-
-		return extensions;
 	}
 }
