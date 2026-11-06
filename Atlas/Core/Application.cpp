@@ -54,7 +54,7 @@ namespace Atlas
 
 	bool Application::OnWindowResize(WindowResizeEvent& e)
 	{
-		m_Renderer->FramebufferReiszed();
+		m_Renderer->FramebufferResized();
 
 		if (e.GetWidth() == 0 || e.GetHeight() == 0)
 		{

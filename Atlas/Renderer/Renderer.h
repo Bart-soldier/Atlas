@@ -30,7 +30,7 @@ namespace Atlas
 
 		static void DrawFrame();
 		static void WaitIdle();
-		static void FramebufferReiszed();
+		static void FramebufferResized();
 
 	private:
 		static API s_API;

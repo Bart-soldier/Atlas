@@ -45,7 +45,7 @@ namespace Atlas
 		s_RendererAPI->WaitIdle();
 	}
 
-	void Renderer::FramebufferReiszed()
+	void Renderer::FramebufferResized()
 	{
 		s_RendererAPI->FramebufferResized();
 	}
