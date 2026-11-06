@@ -2,6 +2,8 @@
 
 #include "Atlas/atlaspch.h"
 
+#include "Atlas/Events/Event.h"
+
 namespace Atlas
 {
 	struct WindowProps
@@ -20,6 +22,8 @@ namespace Atlas
 	class Window
 	{
 	public:
+		using EventCallbackFn = std::function<void(Event&)>;
+
 		virtual ~Window() = default;
 
 		virtual void OnUpdate() = 0;
@@ -33,11 +37,10 @@ namespace Atlas
 		virtual std::vector<const char*> GetRequiredInstanceExtensions() const = 0;
 		virtual std::pair<int, int>      GetFramebufferSize()            const = 0;
 
+		virtual void SetEventCallback(const EventCallbackFn& callback) = 0;
 		virtual void SetSecondaryTitle(const std::string title) = 0;
 		virtual void SetVSync(bool enabled) = 0;
 		virtual bool IsVSync() const = 0;
-
-		virtual bool ShouldClose() const = 0;
 
 		static std::unique_ptr<Window> Create(const WindowProps& props = WindowProps());
 	};

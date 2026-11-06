@@ -16,8 +16,9 @@ namespace Atlas
 
 		virtual void SetViewport(uint32_t x, uint32_t y, uint32_t width, uint32_t height) override;
 		
-		virtual void DrawFrame() override;
-		virtual void WaitIdle () override;
+		virtual void DrawFrame         () override;
+		virtual void WaitIdle          () override;
+		virtual void FramebufferResized() override;
 	
 	private:
 		void CreateGraphicsPipeline(const vk::raii::Device& device, const vk::SurfaceFormatKHR&   swapChainSurfaceFormat);
@@ -53,6 +54,7 @@ namespace Atlas
 
 		const int m_MaxFramesInFlight;
 
-		uint32_t m_FrameIndex = 0;
+		uint32_t m_FrameIndex         = 0;
+		bool     m_FrameBufferResized = false;
 	};
 }

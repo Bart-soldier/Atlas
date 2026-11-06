@@ -29,7 +29,7 @@ namespace Atlas
 
     void VulkanRendererAPI::DrawFrame()
     {
-        const VulkanContext& context = static_cast<const VulkanContext&>(Renderer::GetGraphicsContext());
+        VulkanContext& context = static_cast<VulkanContext&>(Renderer::GetGraphicsContext());
         
         const vk::raii::Device&                 device              = context.GetDevice();
         const vk::raii::Queue&                  queue               = context.GetQueue();
@@ -43,9 +43,21 @@ namespace Atlas
         {
             throw std::runtime_error("failed to wait for fence!");
         }
-        device.resetFences(*m_InFlightFences[m_FrameIndex]);
 
         auto [result, imageIndex] = swapChain.acquireNextImage(UINT64_MAX, *m_PresentCompleteSemaphores[m_FrameIndex], nullptr);
+
+        if (result == vk::Result::eErrorOutOfDateKHR)
+        {
+            context.RecreateSwapChain();
+            return;
+        }
+        if (result != vk::Result::eSuccess && result != vk::Result::eSuboptimalKHR)
+        {
+            assert(result == vk::Result::eTimeout || result == vk::Result::eNotReady);
+            throw std::runtime_error("failed to acquire swap chain image!");
+        }
+
+        device.resetFences(*m_InFlightFences[m_FrameIndex]);
 
         m_CommandBuffers[m_FrameIndex].reset();
         RecordCommandBuffer(imageIndex, swapChainImages, swapChainExtent, swapChainImageViews);
@@ -74,6 +86,17 @@ namespace Atlas
 
         result = queue.presentKHR(presentInfoKHR);
 
+        if ((result == vk::Result::eSuboptimalKHR) || (result == vk::Result::eErrorOutOfDateKHR) || m_FrameBufferResized)
+        {
+            m_FrameBufferResized = false;
+            context.RecreateSwapChain();
+        }
+        else
+        {
+            // There are no other success codes than eSuccess; on any error code, presentKHR already threw an exception.
+            assert(result == vk::Result::eSuccess);
+        }
+
         switch (result)
         {
         case vk::Result::eSuccess:
@@ -93,6 +116,11 @@ namespace Atlas
         const vk::raii::Device& device = (static_cast<const VulkanContext&>(Renderer::GetGraphicsContext())).GetDevice();
         
         device.waitIdle();
+    }
+
+    void VulkanRendererAPI::FramebufferResized()
+    {
+        m_FrameBufferResized = true;
     }
 
     // TODO: Change with something generic when utils are added

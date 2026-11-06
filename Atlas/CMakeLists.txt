@@ -35,6 +35,7 @@ file(GLOB_RECURSE ATLAS_SOURCES
 
 file(GLOB_RECURSE ATLAS_HEADERS
     "${CMAKE_CURRENT_SOURCE_DIR}/Core/*.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Events/*.h"
     "${CMAKE_CURRENT_SOURCE_DIR}/Renderer/*.h"
     "${CMAKE_CURRENT_SOURCE_DIR}/Platform/Vulkan/*.h"
     "${CMAKE_CURRENT_SOURCE_DIR}/Platform/Windows/*.h"

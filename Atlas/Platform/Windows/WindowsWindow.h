@@ -26,12 +26,10 @@ namespace Atlas
 		virtual std::vector<const char*> GetRequiredInstanceExtensions() const override;
 		virtual std::pair<int, int>      GetFramebufferSize()            const override;
 
+		void SetEventCallback(const EventCallbackFn& callback) override { m_Data.EventCallback = callback; }
 		void SetSecondaryTitle(const std::string title) override;
 		void SetVSync(bool enabled) override;
 		bool IsVSync() const override;
-
-		bool ShouldClose() const override;
-
 
 	private:
 		virtual void Init(const WindowProps& props);
@@ -45,6 +43,8 @@ namespace Atlas
 			uint32_t Width, Height;
 			int posX, posY;
 			bool VSync;
+
+			EventCallbackFn EventCallback;
 		};
 
 		WindowData m_Data;

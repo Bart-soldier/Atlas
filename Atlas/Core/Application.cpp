@@ -10,6 +10,7 @@ namespace Atlas
 		s_Instance = this;
 
 		m_Window  = Window::Create(WindowProps(m_Specification.Name));
+		m_Window->SetEventCallback(ATLAS_BIND_EVENT_FN(Application::OnEvent));
 
 		m_Renderer = std::make_unique<Renderer>(m_Specification.RendererAPI);
 	}
@@ -20,13 +21,49 @@ namespace Atlas
 
 	void Application::Run()
 	{
-		while (!m_Window->ShouldClose())
+		while (m_Running)
 		{
-			m_Window->OnUpdate();
+			if (!m_Minimized)
+			{
+				m_Renderer->DrawFrame();
+			}
 
-			m_Renderer->DrawFrame();
+			m_Window->OnUpdate();
 		}
 
 		m_Renderer->WaitIdle();
+	}
+
+	void Application::Close()
+	{
+		m_Running = false;
+	}
+
+	void Application::OnEvent(Event& e)
+	{
+		EventDispatcher dispatcher(e);
+		dispatcher.Dispatch<WindowCloseEvent> (ATLAS_BIND_EVENT_FN(Application::OnWindowClose));
+		dispatcher.Dispatch<WindowResizeEvent>(ATLAS_BIND_EVENT_FN(Application::OnWindowResize));
+	}
+
+	bool Application::OnWindowClose(WindowCloseEvent& e)
+	{
+		m_Running = false;
+		return true;
+	}
+
+	bool Application::OnWindowResize(WindowResizeEvent& e)
+	{
+		m_Renderer->FramebufferReiszed();
+
+		if (e.GetWidth() == 0 || e.GetHeight() == 0)
+		{
+			m_Minimized = true;
+			return false;
+		}
+
+		m_Minimized = false;
+
+		return false;
 	}
 }

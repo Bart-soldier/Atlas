@@ -1,6 +1,6 @@
 #include "Atlas/Platform/Windows/WindowsWindow.h"
 
-#include <iostream>
+#include "Atlas/Events/ApplicationEvent.h"
 
 namespace Atlas
 {
@@ -33,13 +33,43 @@ namespace Atlas
 			glfwSetErrorCallback(GLFWErrorCallback);
 		}
 
-		glfwWindowHint(GLFW_MAXIMIZED, GLFW_TRUE);
+		glfwWindowHint(GLFW_MAXIMIZED,  GLFW_TRUE);
 		glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
-		glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
+		glfwWindowHint(GLFW_RESIZABLE,  GLFW_TRUE);
 
 		m_Window = glfwCreateWindow((int)props.Width, (int)props.Height, m_Data.Title.c_str(), nullptr, nullptr);
 		glfwGetWindowPos(m_Window, &m_Data.posX, &m_Data.posY);
 		++s_GLFWWindowCount;
+
+		glfwSetWindowUserPointer(m_Window, &m_Data);
+
+		// Set GLFW callbacks
+		glfwSetWindowSizeCallback(m_Window, [](GLFWwindow* window, int width, int height)
+		{
+			WindowData& data = *(WindowData*)glfwGetWindowUserPointer(window);
+			data.Width  = width;
+			data.Height = height;
+
+			WindowResizeEvent event(width, height);
+			data.EventCallback(event);
+		});
+
+		glfwSetWindowPosCallback(m_Window, [](GLFWwindow* window, int xpos, int ypos)
+		{
+			WindowData& data = *(WindowData*)glfwGetWindowUserPointer(window);
+			data.posX = xpos;
+			data.posY = ypos;
+
+			WindowMovedEvent event(xpos, ypos);
+			data.EventCallback(event);
+		});
+
+		glfwSetWindowCloseCallback(m_Window, [](GLFWwindow* window)
+		{
+			WindowData& data = *(WindowData*)glfwGetWindowUserPointer(window);
+			WindowCloseEvent event;
+			data.EventCallback(event);
+		});
 	}
 
 	void WindowsWindow::Shutdown()
@@ -105,10 +135,5 @@ namespace Atlas
 	bool WindowsWindow::IsVSync() const
 	{
 		return m_Data.VSync;
-	}
-
-	bool WindowsWindow::ShouldClose() const
-	{
-		return glfwWindowShouldClose(m_Window);
 	}
 }

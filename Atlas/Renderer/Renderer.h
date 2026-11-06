@@ -22,14 +22,15 @@ namespace Atlas
 		}
 
 		static API GetAPI() { return s_API; }
-		static const GraphicsContext& GetGraphicsContext();
+		static GraphicsContext& GetGraphicsContext();
 
 		static void SetAPI(const API& api);
 
 		static void SetViewport(uint32_t x, uint32_t y, uint32_t width, uint32_t height);
 
 		static void DrawFrame();
-		static void WaitIdle ();
+		static void WaitIdle();
+		static void FramebufferReiszed();
 
 	private:
 		static API s_API;

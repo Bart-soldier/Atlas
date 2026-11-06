@@ -2,7 +2,10 @@
 
 #include "Atlas/atlaspch.h"
 
+#include "Atlas/Core/Base.h"
+
 #include "Atlas/Core/Window.h"
+#include "Atlas/Events/ApplicationEvent.h"
 #include "Atlas/Renderer/Renderer.h"
 
 int main(int argc, char** argv);
@@ -33,7 +36,11 @@ namespace Atlas
 		Application(const ApplicationSpecification& specification);
 		virtual ~Application();
 
+		void OnEvent(Event& e);
+
 		Window& GetWindow() { return *m_Window; }
+
+		void Close();
 
 		static Application& Get() { return *s_Instance; }
 
@@ -42,10 +49,14 @@ namespace Atlas
 	private:
 		void Run();
 
-		ApplicationSpecification m_Specification;
-		std::unique_ptr<Window> m_Window;
+		bool OnWindowClose (WindowCloseEvent & e);
+		bool OnWindowResize(WindowResizeEvent& e);
 
+		ApplicationSpecification  m_Specification;
+		std::unique_ptr<Window>   m_Window;
 		std::unique_ptr<Renderer> m_Renderer;
+		bool m_Running   = true;
+		bool m_Minimized = false;
 
 		static Application* s_Instance;
 		friend int ::main(int argc, char** argv);

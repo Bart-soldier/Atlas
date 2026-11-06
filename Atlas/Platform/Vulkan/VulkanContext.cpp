@@ -21,6 +21,10 @@ namespace Atlas
         CreateImageViews();
     }
 
+    VulkanContext::~VulkanContext()
+    {
+    }
+
     void VulkanContext::CreateInstance()
     {
         Application& app = Application::Get();
@@ -226,6 +230,22 @@ namespace Atlas
             imageViewCreateInfo.image = image;
             m_SwapChainImageViews.emplace_back(m_Device, imageViewCreateInfo);
         }
+    }
+
+    void VulkanContext::CleanupSwapChain()
+    {
+        m_SwapChainImageViews.clear();
+        m_SwapChain = nullptr;
+    }
+
+    void VulkanContext::RecreateSwapChain()
+    {
+        m_Device.waitIdle();
+
+        CleanupSwapChain();
+
+        CreateSwapChain();
+        CreateImageViews();
     }
 
     bool VulkanContext::IsDeviceSuitable(const vk::raii::PhysicalDevice& physicalDevice) const

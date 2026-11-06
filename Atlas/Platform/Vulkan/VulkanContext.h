@@ -14,6 +14,7 @@ namespace Atlas
 	{
 	public:
 		VulkanContext();
+		virtual ~VulkanContext();
 
 		const vk::raii::Device&                 GetDevice()                 const { return m_Device;                 }
 		const vk::raii::Queue&                  GetQueue()                  const { return m_Queue;                  }
@@ -24,6 +25,8 @@ namespace Atlas
 		const vk::Extent2D&                     GetSwapChainExtent()        const { return m_SwapChainExtent;        }
 		const std::vector<vk::raii::ImageView>& GetSwapChainImageViews()    const { return m_SwapChainImageViews;    }
 
+		void RecreateSwapChain();
+
 	private:
 		void CreateInstance();
 		void CreateSurface();
@@ -31,6 +34,8 @@ namespace Atlas
 		void CreateLogicalDevice();
 		void CreateSwapChain();
 		void CreateImageViews();
+
+		void CleanupSwapChain();
 
 		bool IsDeviceSuitable(const vk::raii::PhysicalDevice& physicalDevice) const;
 

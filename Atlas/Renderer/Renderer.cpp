@@ -9,7 +9,7 @@ namespace Atlas
 	std::unique_ptr<GraphicsContext> Renderer::s_GraphicsContext = nullptr;
 	std::unique_ptr<RendererAPI>     Renderer::s_RendererAPI     = nullptr;
 
-	const GraphicsContext& Renderer::GetGraphicsContext()
+	GraphicsContext& Renderer::GetGraphicsContext()
 	{
 		return *s_GraphicsContext;
 	}
@@ -43,5 +43,10 @@ namespace Atlas
 	void Renderer::WaitIdle()
 	{
 		s_RendererAPI->WaitIdle();
+	}
+
+	void Renderer::FramebufferReiszed()
+	{
+		s_RendererAPI->FramebufferResized();
 	}
 }
