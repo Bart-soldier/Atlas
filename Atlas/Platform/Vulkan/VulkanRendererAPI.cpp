@@ -7,18 +7,20 @@
 
 namespace Atlas
 {
-	VulkanRendererAPI::VulkanRendererAPI()
+	VulkanRendererAPI::VulkanRendererAPI() :
+        m_MaxFramesInFlight(2)
 	{
         const VulkanContext& context = static_cast<const VulkanContext&>(Renderer::GetGraphicsContext());
         
-        const vk::raii::Device&     device                 = context.GetDevice();
-        const uint32_t&             queueIndex             = context.GetQueueIndex();
-        const vk::SurfaceFormatKHR& swapChainSurfaceFormat = context.GetSwapChainSurfaceFormat();
+        const vk::raii::Device&       device                 = context.GetDevice();
+        const uint32_t&               queueIndex             = context.GetQueueIndex();
+        const vk::SurfaceFormatKHR&   swapChainSurfaceFormat = context.GetSwapChainSurfaceFormat();
+        const std::vector<vk::Image>& swapChainImages        = context.GetSwapChainImages();
 
 		CreateGraphicsPipeline(device, swapChainSurfaceFormat);
         CreateCommandPool     (device, queueIndex            );
-        CreateCommandBuffer   (device);
-        CreateSyncObjects     (device);
+        CreateCommandBuffers  (device);
+        CreateSyncObjects     (device, swapChainImages       );
 	}
 
 	void VulkanRendererAPI::SetViewport(uint32_t x, uint32_t y, uint32_t width, uint32_t height)
@@ -36,37 +38,35 @@ namespace Atlas
         const vk::Extent2D&                     swapChainExtent     = context.GetSwapChainExtent();
         const std::vector<vk::raii::ImageView>& swapChainImageViews = context.GetSwapChainImageViews();
 
-        auto fenceResult = device.waitForFences(*m_DrawFence, vk::True, UINT64_MAX);
+        auto fenceResult = device.waitForFences(*m_InFlightFences[m_FrameIndex], vk::True, UINT64_MAX);
         if (fenceResult != vk::Result::eSuccess)
         {
             throw std::runtime_error("failed to wait for fence!");
         }
-        device.resetFences(*m_DrawFence);
+        device.resetFences(*m_InFlightFences[m_FrameIndex]);
 
-        auto [result, imageIndex] = swapChain.acquireNextImage(UINT64_MAX, *m_PresentCompleteSemaphore, nullptr);
+        auto [result, imageIndex] = swapChain.acquireNextImage(UINT64_MAX, *m_PresentCompleteSemaphores[m_FrameIndex], nullptr);
 
-        RecordCommandBuffer(imageIndex, swapChainImages,swapChainExtent, swapChainImageViews);
-
-        queue.waitIdle();        // NOTE: for simplicity, wait for the queue to be idle before starting the frame
-        // In the next chapter you see how to use multiple frames in flight and fences to sync
+        m_CommandBuffers[m_FrameIndex].reset();
+        RecordCommandBuffer(imageIndex, swapChainImages, swapChainExtent, swapChainImageViews);
 
         vk::PipelineStageFlags waitDestinationStageMask(vk::PipelineStageFlagBits::eColorAttachmentOutput);
 
         const vk::SubmitInfo submitInfo{
             .waitSemaphoreCount   = 1,
-            .pWaitSemaphores      = &*m_PresentCompleteSemaphore,
+            .pWaitSemaphores      = &*m_PresentCompleteSemaphores[m_FrameIndex],
             .pWaitDstStageMask    = &waitDestinationStageMask,
             .commandBufferCount   = 1,
-            .pCommandBuffers      = &*m_CommandBuffer,
+            .pCommandBuffers      = &*m_CommandBuffers[m_FrameIndex],
             .signalSemaphoreCount = 1,
-            .pSignalSemaphores    = &*m_RenderFinishedSemaphore
+            .pSignalSemaphores    = &*m_RenderFinishedSemaphores[imageIndex]
         };
 
-        queue.submit(submitInfo, *m_DrawFence);
+        queue.submit(submitInfo, *m_InFlightFences[m_FrameIndex]);
 
         const vk::PresentInfoKHR presentInfoKHR{
             .waitSemaphoreCount = 1,
-            .pWaitSemaphores    = &*m_RenderFinishedSemaphore,
+            .pWaitSemaphores    = &*m_RenderFinishedSemaphores[imageIndex],
             .swapchainCount     = 1,
             .pSwapchains        = &*swapChain,
             .pImageIndices      = &imageIndex
@@ -84,6 +84,8 @@ namespace Atlas
         default:
             break;        // an unexpected result is returned!
         }
+
+        m_FrameIndex = (m_FrameIndex + 1) % m_MaxFramesInFlight;
     }
 
     void VulkanRendererAPI::WaitIdle()
@@ -195,22 +197,40 @@ namespace Atlas
         m_CommandPool = vk::raii::CommandPool(device, poolInfo);
     }
 
-    void VulkanRendererAPI::CreateCommandBuffer(const vk::raii::Device& device)
+    void VulkanRendererAPI::CreateCommandBuffers(const vk::raii::Device& device)
     {
         vk::CommandBufferAllocateInfo allocInfo{
             .commandPool        = m_CommandPool,
             .level              = vk::CommandBufferLevel::ePrimary,
-            .commandBufferCount = 1
+            .commandBufferCount = static_cast<uint32_t>(m_MaxFramesInFlight)
         };
 
-        m_CommandBuffer = std::move(vk::raii::CommandBuffers(device, allocInfo).front());
+        m_CommandBuffers = vk::raii::CommandBuffers(device, allocInfo);
     }
 
-    void VulkanRendererAPI::CreateSyncObjects(const vk::raii::Device& device)
+    void VulkanRendererAPI::CreateSyncObjects(
+        const vk::raii::Device&       device,
+        const std::vector<vk::Image>& swapChainImages)
     {
-        m_PresentCompleteSemaphore = vk::raii::Semaphore(device, vk::SemaphoreCreateInfo());
-        m_RenderFinishedSemaphore  = vk::raii::Semaphore(device, vk::SemaphoreCreateInfo());
-        m_DrawFence                = vk::raii::Fence    (device, { .flags = vk::FenceCreateFlagBits::eSignaled });
+        assert(m_PresentCompleteSemaphores.empty() &&
+               m_RenderFinishedSemaphores .empty() &&
+               m_InFlightFences           .empty()   );
+
+        m_RenderFinishedSemaphores.reserve(swapChainImages.size());
+
+        for (size_t i = 0; i < swapChainImages.size(); ++i)
+        {
+            m_RenderFinishedSemaphores.emplace_back(device, vk::SemaphoreCreateInfo());
+        }
+
+        m_PresentCompleteSemaphores.reserve(m_MaxFramesInFlight);
+        m_InFlightFences           .reserve(m_MaxFramesInFlight);
+
+        for (size_t i = 0; i < m_MaxFramesInFlight; ++i)
+        {
+            m_PresentCompleteSemaphores.emplace_back(device, vk::SemaphoreCreateInfo());
+            m_InFlightFences           .emplace_back(device, vk::FenceCreateInfo{ .flags = vk::FenceCreateFlagBits::eSignaled });
+        }
     }
 
     void VulkanRendererAPI::RecordCommandBuffer(
@@ -219,7 +239,8 @@ namespace Atlas
         const vk::Extent2D&                     swapChainExtent,
         const std::vector<vk::raii::ImageView>& swapChainImageViews)
     {
-        m_CommandBuffer.begin({});
+        auto& commandBuffer = m_CommandBuffers[m_FrameIndex];
+        commandBuffer.begin({});
 
         // Before starting rendering, transition the swapchain image to vk::ImageLayout::eColorAttachmentOptimal
         TransitionImageLayout(
@@ -253,12 +274,12 @@ namespace Atlas
             .pColorAttachments    = &attachmentInfo
         };
 
-        m_CommandBuffer.beginRendering(renderingInfo);
-        m_CommandBuffer.bindPipeline  (vk::PipelineBindPoint::eGraphics, *m_GraphicsPipeline);
-        m_CommandBuffer.setViewport   (0, vk::Viewport(0.0f, 0.0f, static_cast<float>(swapChainExtent.width), static_cast<float>(swapChainExtent.height), 0.0f, 1.0f));
-        m_CommandBuffer.setScissor    (0, vk::Rect2D(vk::Offset2D(0, 0), swapChainExtent));
-        m_CommandBuffer.draw          (3, 1, 0, 0);
-        m_CommandBuffer.endRendering  ();
+        commandBuffer.beginRendering(renderingInfo);
+        commandBuffer.bindPipeline  (vk::PipelineBindPoint::eGraphics, *m_GraphicsPipeline);
+        commandBuffer.setViewport   (0, vk::Viewport(0.0f, 0.0f, static_cast<float>(swapChainExtent.width), static_cast<float>(swapChainExtent.height), 0.0f, 1.0f));
+        commandBuffer.setScissor    (0, vk::Rect2D(vk::Offset2D(0, 0), swapChainExtent));
+        commandBuffer.draw          (3, 1, 0, 0);
+        commandBuffer.endRendering  ();
 
         // After rendering, transition the swapchain image to vk::ImageLayout::ePresentSrcKHR
         TransitionImageLayout(
@@ -272,7 +293,7 @@ namespace Atlas
             vk::PipelineStageFlagBits2::eBottomOfPipe                  // dstStage
         );
 
-        m_CommandBuffer.end();
+        commandBuffer.end();
     }
 
 	vk::raii::ShaderModule VulkanRendererAPI::CreateShaderModule(const std::vector<char>& code, const vk::raii::Device& device) const
@@ -317,7 +338,7 @@ namespace Atlas
             .pImageMemoryBarriers    = &barrier
         };
 
-        m_CommandBuffer.pipelineBarrier2(dependency_info);
+        m_CommandBuffers[m_FrameIndex].pipelineBarrier2(dependency_info);
     }
 
     // TODO: Change with something generic when utils are added

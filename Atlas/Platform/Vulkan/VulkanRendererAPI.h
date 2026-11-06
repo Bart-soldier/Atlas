@@ -20,10 +20,10 @@ namespace Atlas
 		virtual void WaitIdle () override;
 	
 	private:
-		void CreateGraphicsPipeline(const vk::raii::Device& device, const vk::SurfaceFormatKHR& swapChainSurfaceFormat);
-		void CreateCommandPool     (const vk::raii::Device& device, const uint32_t&             queueIndex            );
-		void CreateCommandBuffer   (const vk::raii::Device& device);
-		void CreateSyncObjects     (const vk::raii::Device& device);
+		void CreateGraphicsPipeline(const vk::raii::Device& device, const vk::SurfaceFormatKHR&   swapChainSurfaceFormat);
+		void CreateCommandPool     (const vk::raii::Device& device, const uint32_t&               queueIndex            );
+		void CreateCommandBuffers  (const vk::raii::Device& device);
+		void CreateSyncObjects     (const vk::raii::Device& device, const std::vector<vk::Image>& swapChainImages       );
 		
 		void RecordCommandBuffer(
 			      uint32_t                          imageIndex,
@@ -42,12 +42,17 @@ namespace Atlas
 			vk::PipelineStageFlags2       src_stage_mask,
 			vk::PipelineStageFlags2       dst_stage_mask);
 
-		vk::raii::PipelineLayout m_PipelineLayout           = nullptr;
-		vk::raii::Pipeline       m_GraphicsPipeline         = nullptr;
-		vk::raii::CommandPool    m_CommandPool              = nullptr;
-		vk::raii::CommandBuffer  m_CommandBuffer            = nullptr;
-		vk::raii::Semaphore      m_PresentCompleteSemaphore = nullptr;
-		vk::raii::Semaphore      m_RenderFinishedSemaphore  = nullptr;
-		vk::raii::Fence          m_DrawFence                = nullptr;
+		vk::raii::PipelineLayout m_PipelineLayout   = nullptr;
+		vk::raii::Pipeline       m_GraphicsPipeline = nullptr;
+		vk::raii::CommandPool    m_CommandPool      = nullptr;
+
+		std::vector<vk::raii::CommandBuffer>  m_CommandBuffers;
+		std::vector<vk::raii::Semaphore>      m_PresentCompleteSemaphores;
+		std::vector<vk::raii::Semaphore>      m_RenderFinishedSemaphores;
+		std::vector<vk::raii::Fence>          m_InFlightFences;
+
+		const int m_MaxFramesInFlight;
+
+		uint32_t m_FrameIndex = 0;
 	};
 }
