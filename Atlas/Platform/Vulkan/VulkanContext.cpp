@@ -1,3 +1,5 @@
+#include "Atlas/atlaspch.h"
+
 #include "Atlas/Platform/Vulkan/VulkanContext.h"
 
 #include "Atlas/Core/Application.h"

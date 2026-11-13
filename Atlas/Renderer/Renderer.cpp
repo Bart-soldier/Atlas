@@ -2,6 +2,7 @@
 
 #include "Atlas/Platform/Vulkan/VulkanContext.h"
 #include "Atlas/Platform/Vulkan/VulkanRendererAPI.h"
+#include "Atlas/Platform/Vulkan/VulkanBuffer.h"
 
 namespace Atlas
 {
@@ -48,5 +49,19 @@ namespace Atlas
 	void Renderer::FramebufferResized()
 	{
 		s_RendererAPI->FramebufferResized();
+	}
+
+	void Renderer::DrawTriangle()
+	{
+		//const std::vector<Vertex> vertices = {
+		//	{{ 0.0f, -0.5f}, {1.0f, 0.0f, 0.0f}},
+		//	{{ 0.5f,  0.5f}, {0.0f, 1.0f, 0.0f}},
+		//	{{-0.5f,  0.5f}, {0.0f, 0.0f, 1.0f}}
+		//};
+
+		//uint32_t size = sizeof(vertices[0]) * vertices.size();
+
+		//VulkanVertexBuffer vertexBuffer { size };
+		//vertexBuffer.SetData(vertices.data(), size);
 	}
 }

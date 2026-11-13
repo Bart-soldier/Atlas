@@ -1,11 +1,11 @@
 #pragma once
 
-#include "Atlas/atlaspch.h"
-
 #include "Atlas/Renderer/RendererAPI.h"
 
 #define VULKAN_HPP_NO_STRUCT_CONSTRUCTORS
 #include <vulkan/vulkan_raii.hpp>
+
+#include "Atlas/Platform/Vulkan/VulkanBuffer.h"
 
 namespace Atlas
 {
@@ -56,5 +56,8 @@ namespace Atlas
 
 		uint32_t m_FrameIndex         = 0;
 		bool     m_FrameBufferResized = false;
+		
+		// TODO: Remove; this is TEMP
+		std::unique_ptr<VulkanVertexBuffer> vertexBuffer = nullptr;
 	};
 }

@@ -1,7 +1,5 @@
 #pragma once
 
-#include "Atlas/atlaspch.h"
-
 #include "Atlas/Renderer/GraphicsContext.h"
 #include "Atlas/Core/Window.h"
 
@@ -17,6 +15,7 @@ namespace Atlas
 		virtual ~VulkanContext();
 
 		const vk::raii::Device&                 GetDevice()                 const { return m_Device;                 }
+		const vk::raii::PhysicalDevice&         GetPhysicalDevice()         const { return m_PhysicalDevice;         }
 		const vk::raii::Queue&                  GetQueue()                  const { return m_Queue;                  }
 		const uint32_t&                         GetQueueIndex()             const { return m_QueueIndex;             }
 		const vk::raii::SwapchainKHR&           GetSwapChain()              const { return m_SwapChain;              }

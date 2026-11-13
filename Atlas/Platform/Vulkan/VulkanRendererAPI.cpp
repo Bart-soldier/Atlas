@@ -1,9 +1,9 @@
+#include "Atlas/atlaspch.h"
+
 #include "Atlas/Platform/Vulkan/VulkanRendererAPI.h"
 
 #include "Atlas/Platform/Vulkan/VulkanContext.h"
 #include "Atlas/Renderer/Renderer.h"
-
-#include <fstream>
 
 namespace Atlas
 {
@@ -21,6 +21,20 @@ namespace Atlas
         CreateCommandPool     (device, queueIndex            );
         CreateCommandBuffers  (device);
         CreateSyncObjects     (device, swapChainImages       );
+
+        //TODO: Remove
+        const std::vector<Vertex> vertices = {
+            {{0.0f, -0.5f}, {1.0f, 1.0f, 1.0f}},
+            {{0.5f, 0.5f}, {0.0f, 1.0f, 0.0f}},
+            {{-0.5f, 0.5f}, {0.0f, 0.0f, 1.0f}}
+        };
+
+		uint32_t size = sizeof(vertices[0]) * vertices.size();
+
+		//VulkanVertexBuffer vertexBuffer { size };
+        vertexBuffer = std::make_unique<VulkanVertexBuffer>(size);
+		vertexBuffer->SetData(vertices.data(), size);
+        //END TODO
 	}
 
 	void VulkanRendererAPI::SetViewport(uint32_t x, uint32_t y, uint32_t width, uint32_t height)
@@ -130,18 +144,26 @@ namespace Atlas
     {
         vk::raii::ShaderModule shaderModule = CreateShaderModule(readFile("D:/VulkanEngine/Atlas/shaders/slang.spv"), device);
 
-        vk::PipelineShaderStageCreateInfo vertShaderStageInfo{
+        vk::PipelineShaderStageCreateInfo vertShaderStageInfo {
             .stage  = vk::ShaderStageFlagBits::eVertex,
             .module = shaderModule,
             .pName  = "vertMain"
         };
-        vk::PipelineShaderStageCreateInfo fragShaderStageInfo{
+        vk::PipelineShaderStageCreateInfo fragShaderStageInfo {
             .stage  = vk::ShaderStageFlagBits::eFragment,
             .module = shaderModule,
             .pName  = "fragMain" };
         vk::PipelineShaderStageCreateInfo shaderStages[] = { vertShaderStageInfo, fragShaderStageInfo };
 
-        vk::PipelineVertexInputStateCreateInfo vertexInputInfo;
+        auto bindingDescription    = Vertex::GetBindingDescription();
+        auto attributeDescriptions = Vertex::GetAttributeDescriptions();
+        vk::PipelineVertexInputStateCreateInfo vertexInputInfo {
+            .vertexBindingDescriptionCount   = 1,
+            .pVertexBindingDescriptions      = &bindingDescription,
+            .vertexAttributeDescriptionCount = static_cast<uint32_t>(attributeDescriptions.size()),
+            .pVertexAttributeDescriptions    = attributeDescriptions.data()
+        };
+
         vk::PipelineInputAssemblyStateCreateInfo inputAssembly{
             .topology = vk::PrimitiveTopology::eTriangleList
         };
@@ -306,6 +328,9 @@ namespace Atlas
         commandBuffer.bindPipeline  (vk::PipelineBindPoint::eGraphics, *m_GraphicsPipeline);
         commandBuffer.setViewport   (0, vk::Viewport(0.0f, 0.0f, static_cast<float>(swapChainExtent.width), static_cast<float>(swapChainExtent.height), 0.0f, 1.0f));
         commandBuffer.setScissor    (0, vk::Rect2D(vk::Offset2D(0, 0), swapChainExtent));
+
+        commandBuffer.bindVertexBuffers(0, *vertexBuffer->GetBuffer(), {0});
+
         commandBuffer.draw          (3, 1, 0, 0);
         commandBuffer.endRendering  ();
 
