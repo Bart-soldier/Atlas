@@ -5,6 +5,8 @@
 #include "Atlas/Platform/Vulkan/VulkanContext.h"
 #include "Atlas/Renderer/Renderer.h"
 
+#include "Atlas/Platform/Vulkan/VulkanBuffer.h"
+
 namespace Atlas
 {
 	VulkanRendererAPI::VulkanRendererAPI() :
@@ -21,27 +23,13 @@ namespace Atlas
         CreateCommandPool     (device, queueIndex            );
         CreateCommandBuffers  (device);
         CreateSyncObjects     (device, swapChainImages       );
-
-        //TODO: Remove
-        const std::vector<Vertex> vertices = {
-            {{0.0f, -0.5f}, {1.0f, 1.0f, 1.0f}},
-            {{0.5f, 0.5f}, {0.0f, 1.0f, 0.0f}},
-            {{-0.5f, 0.5f}, {0.0f, 0.0f, 1.0f}}
-        };
-
-		uint32_t size = sizeof(vertices[0]) * vertices.size();
-
-		//VulkanVertexBuffer vertexBuffer { size };
-        vertexBuffer = std::make_unique<VulkanVertexBuffer>(size);
-		vertexBuffer->SetData(vertices.data(), size);
-        //END TODO
 	}
 
 	void VulkanRendererAPI::SetViewport(uint32_t x, uint32_t y, uint32_t width, uint32_t height)
 	{
 	}
 
-    void VulkanRendererAPI::DrawFrame()
+    void VulkanRendererAPI::BeginRenderPass()
     {
         VulkanContext& context = static_cast<VulkanContext&>(Renderer::GetGraphicsContext());
         
@@ -59,6 +47,7 @@ namespace Atlas
         }
 
         auto [result, imageIndex] = swapChain.acquireNextImage(UINT64_MAX, *m_PresentCompleteSemaphores[m_FrameIndex], nullptr);
+        m_ImageIndex = imageIndex;
 
         if (result == vk::Result::eErrorOutOfDateKHR)
         {
@@ -74,7 +63,20 @@ namespace Atlas
         device.resetFences(*m_InFlightFences[m_FrameIndex]);
 
         m_CommandBuffers[m_FrameIndex].reset();
-        RecordCommandBuffer(imageIndex, swapChainImages, swapChainExtent, swapChainImageViews);
+
+        StartRecordingCommandBuffer(m_ImageIndex, swapChainImages, swapChainExtent, swapChainImageViews);
+    }
+
+    void VulkanRendererAPI::EndRenderPass()
+    {
+        VulkanContext& context = static_cast<VulkanContext&>(Renderer::GetGraphicsContext());
+        
+        const vk::raii::Device&                 device              = context.GetDevice();
+        const vk::raii::Queue&                  queue               = context.GetQueue();
+        const vk::raii::SwapchainKHR&           swapChain           = context.GetSwapChain();
+        const std::vector<vk::Image>&           swapChainImages     = context.GetSwapChainImages();
+
+        StopRecordingCommandBuffer(m_ImageIndex, swapChainImages);
 
         vk::PipelineStageFlags waitDestinationStageMask(vk::PipelineStageFlagBits::eColorAttachmentOutput);
 
@@ -85,20 +87,20 @@ namespace Atlas
             .commandBufferCount   = 1,
             .pCommandBuffers      = &*m_CommandBuffers[m_FrameIndex],
             .signalSemaphoreCount = 1,
-            .pSignalSemaphores    = &*m_RenderFinishedSemaphores[imageIndex]
+            .pSignalSemaphores    = &*m_RenderFinishedSemaphores[m_ImageIndex]
         };
 
         queue.submit(submitInfo, *m_InFlightFences[m_FrameIndex]);
 
         const vk::PresentInfoKHR presentInfoKHR{
             .waitSemaphoreCount = 1,
-            .pWaitSemaphores    = &*m_RenderFinishedSemaphores[imageIndex],
+            .pWaitSemaphores    = &*m_RenderFinishedSemaphores[m_ImageIndex],
             .swapchainCount     = 1,
             .pSwapchains        = &*swapChain,
-            .pImageIndices      = &imageIndex
+            .pImageIndices      = &m_ImageIndex
         };
 
-        result = queue.presentKHR(presentInfoKHR);
+        vk::Result result = queue.presentKHR(presentInfoKHR);
 
         if ((result == vk::Result::eSuboptimalKHR) || (result == vk::Result::eErrorOutOfDateKHR) || m_FrameBufferResized)
         {
@@ -155,6 +157,7 @@ namespace Atlas
             .pName  = "fragMain" };
         vk::PipelineShaderStageCreateInfo shaderStages[] = { vertShaderStageInfo, fragShaderStageInfo };
 
+        // TODO: Generalize?
         auto bindingDescription    = Vertex::GetBindingDescription();
         auto attributeDescriptions = Vertex::GetAttributeDescriptions();
         vk::PipelineVertexInputStateCreateInfo vertexInputInfo {
@@ -283,7 +286,7 @@ namespace Atlas
         }
     }
 
-    void VulkanRendererAPI::RecordCommandBuffer(
+    void VulkanRendererAPI::StartRecordingCommandBuffer(
               uint32_t                          imageIndex,
         const std::vector<vk::Image>&           swapChainImages,
         const vk::Extent2D&                     swapChainExtent,
@@ -328,11 +331,15 @@ namespace Atlas
         commandBuffer.bindPipeline  (vk::PipelineBindPoint::eGraphics, *m_GraphicsPipeline);
         commandBuffer.setViewport   (0, vk::Viewport(0.0f, 0.0f, static_cast<float>(swapChainExtent.width), static_cast<float>(swapChainExtent.height), 0.0f, 1.0f));
         commandBuffer.setScissor    (0, vk::Rect2D(vk::Offset2D(0, 0), swapChainExtent));
+    }
 
-        commandBuffer.bindVertexBuffers(0, *vertexBuffer->GetBuffer(), {0});
+    void VulkanRendererAPI::StopRecordingCommandBuffer(
+              uint32_t                          imageIndex,
+        const std::vector<vk::Image>&           swapChainImages)
+    {
+        auto& commandBuffer = m_CommandBuffers[m_FrameIndex];
 
-        commandBuffer.draw          (3, 1, 0, 0);
-        commandBuffer.endRendering  ();
+        commandBuffer.endRendering();
 
         // After rendering, transition the swapchain image to vk::ImageLayout::ePresentSrcKHR
         TransitionImageLayout(
@@ -407,5 +414,15 @@ namespace Atlas
         file.read(buffer.data(), static_cast<std::streamsize>(buffer.size()));
         file.close();
         return buffer;
+    }
+
+    void VulkanRendererAPI::Draw(const std::shared_ptr<VertexBuffer>& vertexBuffer)
+    {
+        auto& commandBuffer = m_CommandBuffers[m_FrameIndex];
+
+        VkBuffer buffer = reinterpret_cast<VkBuffer>(vertexBuffer->GetRendererID());
+
+        commandBuffer.bindVertexBuffers(0, { buffer }, { 0 });
+        commandBuffer.draw(3, 1, 0, 0);
     }
 }

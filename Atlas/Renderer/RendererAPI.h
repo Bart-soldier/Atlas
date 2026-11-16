@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Atlas/atlaspch.h"
+#include "Atlas/Renderer/Buffer.h"
 
 namespace Atlas
 {
@@ -11,8 +11,12 @@ namespace Atlas
 
 		virtual void SetViewport(uint32_t x, uint32_t y, uint32_t width, uint32_t height) = 0;
 	
-		virtual void DrawFrame         () = 0;
 		virtual void WaitIdle          () = 0;
 		virtual void FramebufferResized() = 0;
+
+		virtual void BeginRenderPass() = 0;
+		virtual void EndRenderPass()   = 0;
+
+		virtual void Draw(const std::shared_ptr<VertexBuffer>& vertexBuffer) = 0;
 	};
 }

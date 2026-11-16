@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Atlas/atlaspch.h"
+
 #include "Atlas/Renderer/Buffer.h"
 
 #define VULKAN_HPP_NO_STRUCT_CONSTRUCTORS
@@ -7,7 +9,7 @@
 
 namespace Atlas
 {
-		struct Vertex
+	struct Vertex
 	{
 		glm::vec2 Position;
 		glm::vec3 Color;
@@ -48,16 +50,17 @@ namespace Atlas
 	{
 	public:
 		VulkanVertexBuffer(uint32_t size);
-		//VulkanVertexBuffer(const void* data, uint32_t size);
+		VulkanVertexBuffer(const void* data, uint32_t size);
 		virtual ~VulkanVertexBuffer();
 
 		virtual void Bind() const override;
 
 		virtual void SetData(const void* data, uint32_t size) override;
 
-		const vk::raii::Buffer& GetBuffer() const { return m_Buffer; }
+		virtual const uint64_t GetRendererID() const override;
 
 	private:
+		void CreateBuffer(uint32_t size);
 		uint32_t FindMemoryType(uint32_t typeFilter, vk::MemoryPropertyFlags properties);
 
 		vk::raii::Buffer       m_Buffer       = nullptr;

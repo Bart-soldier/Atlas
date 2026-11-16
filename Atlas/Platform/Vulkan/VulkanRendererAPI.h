@@ -5,7 +5,7 @@
 #define VULKAN_HPP_NO_STRUCT_CONSTRUCTORS
 #include <vulkan/vulkan_raii.hpp>
 
-#include "Atlas/Platform/Vulkan/VulkanBuffer.h"
+#include "Atlas/Renderer/Buffer.h"
 
 namespace Atlas
 {
@@ -16,9 +16,13 @@ namespace Atlas
 
 		virtual void SetViewport(uint32_t x, uint32_t y, uint32_t width, uint32_t height) override;
 		
-		virtual void DrawFrame         () override;
 		virtual void WaitIdle          () override;
 		virtual void FramebufferResized() override;
+
+		virtual void BeginRenderPass() override;
+		virtual void EndRenderPass()   override;
+
+		virtual void Draw(const std::shared_ptr<VertexBuffer>& vertexBuffer) override;
 	
 	private:
 		void CreateGraphicsPipeline(const vk::raii::Device& device, const vk::SurfaceFormatKHR&   swapChainSurfaceFormat);
@@ -26,11 +30,14 @@ namespace Atlas
 		void CreateCommandBuffers  (const vk::raii::Device& device);
 		void CreateSyncObjects     (const vk::raii::Device& device, const std::vector<vk::Image>& swapChainImages       );
 		
-		void RecordCommandBuffer(
+		void StartRecordingCommandBuffer(
 			      uint32_t                          imageIndex,
 			const std::vector<vk::Image>&           swapChainImages,
 			const vk::Extent2D&                     swapChainExtent,
 			const std::vector<vk::raii::ImageView>& swapChainImageViews);
+		void StopRecordingCommandBuffer(
+			      uint32_t                          imageIndex,
+			const std::vector<vk::Image>&           swapChainImages);
 
 		[[nodiscard]] vk::raii::ShaderModule CreateShaderModule(const std::vector<char>& code, const vk::raii::Device& device) const;
 		void TransitionImageLayout(
@@ -54,10 +61,8 @@ namespace Atlas
 
 		const int m_MaxFramesInFlight;
 
+		uint32_t m_ImageIndex         = 0;
 		uint32_t m_FrameIndex         = 0;
 		bool     m_FrameBufferResized = false;
-		
-		// TODO: Remove; this is TEMP
-		std::unique_ptr<VulkanVertexBuffer> vertexBuffer = nullptr;
 	};
 }

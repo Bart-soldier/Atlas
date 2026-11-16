@@ -1,5 +1,3 @@
-#include "Atlas/atlaspch.h"
-
 #include "Atlas/Platform/Vulkan/VulkanBuffer.h"
 
 #include "Atlas/Platform/Vulkan/VulkanContext.h"
@@ -8,6 +6,21 @@
 namespace Atlas
 {
 	VulkanVertexBuffer::VulkanVertexBuffer(uint32_t size)
+	{
+		CreateBuffer(size);
+	}
+
+	VulkanVertexBuffer::VulkanVertexBuffer(const void* data, uint32_t size)
+	{
+		CreateBuffer(size);
+		SetData(data, size);
+	}
+
+	VulkanVertexBuffer::~VulkanVertexBuffer()
+	{
+	}
+
+	void VulkanVertexBuffer::CreateBuffer(uint32_t size)
 	{
 		vk::BufferCreateInfo bufferInfo {
 			.size        = size,
@@ -31,21 +44,6 @@ namespace Atlas
 		m_Buffer.bindMemory(*m_BufferMemory, 0);
 	}
 
-	VulkanVertexBuffer::~VulkanVertexBuffer()
-	{
-	}
-
-	void VulkanVertexBuffer::Bind() const
-	{
-	}
-
-	void VulkanVertexBuffer::SetData(const void* data, uint32_t size)
-	{
-		void* memory = m_BufferMemory.mapMemory(0, size);
-		memcpy(memory, data, size);
-		m_BufferMemory.unmapMemory();
-	}
-
 	uint32_t VulkanVertexBuffer::FindMemoryType(uint32_t typeFilter, vk::MemoryPropertyFlags properties)
 	{
 		const auto& physicalDevice = (static_cast<const VulkanContext&>(Renderer::GetGraphicsContext())).GetPhysicalDevice();
@@ -61,5 +59,22 @@ namespace Atlas
 		}
 
 		throw std::runtime_error("Failed to find suitable memory type!");
+	}
+
+	void VulkanVertexBuffer::Bind() const
+	{
+	}
+
+	void VulkanVertexBuffer::SetData(const void* data, uint32_t size)
+	{
+		void* memory = m_BufferMemory.mapMemory(0, size);
+		memcpy(memory, data, size);
+		m_BufferMemory.unmapMemory();
+	}
+
+	const uint64_t VulkanVertexBuffer::GetRendererID() const
+	{
+		VkBuffer buffer = static_cast<VkBuffer>(*m_Buffer);
+		return reinterpret_cast<uint64_t>(buffer);
 	}
 }

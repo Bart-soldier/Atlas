@@ -6,9 +6,55 @@
 
 namespace Atlas
 {
+	struct SimpleVertex
+	{
+		glm::vec3 Position;
+		glm::vec4 Color;
+	};
+
+	struct RendererData
+	{
+		std::shared_ptr<VertexBuffer> TriangleVertexBuffer;
+	};
+
+	static RendererData s_RendererData;
+
 	Renderer::API                    Renderer::s_API             = Renderer::API::None;
 	std::unique_ptr<GraphicsContext> Renderer::s_GraphicsContext = nullptr;
 	std::unique_ptr<RendererAPI>     Renderer::s_RendererAPI     = nullptr;
+
+	Renderer::Renderer(const API& api)
+	{
+		SetAPI(api);
+
+		Init();
+	}
+
+	Renderer::~Renderer()
+	{
+		Shutdown();
+	}
+
+	void Renderer::Init()
+	{
+		InitArrays();
+	}
+
+	void Renderer::InitArrays()
+	{
+		const std::vector<Vertex> vertices = {
+			{{ 0.0f, -0.5f}, {1.0f, 1.0f, 1.0f}},
+			{{ 0.5f,  0.5f}, {0.0f, 1.0f, 0.0f}},
+			{{-0.5f,  0.5f}, {0.0f, 0.0f, 1.0f}}
+		};
+
+		s_RendererData.TriangleVertexBuffer = VertexBuffer::Create(vertices.data(), sizeof(vertices[0]) * vertices.size());
+	}
+
+	void Renderer::Shutdown()
+	{
+		s_RendererData.TriangleVertexBuffer = nullptr;
+	}
 
 	GraphicsContext& Renderer::GetGraphicsContext()
 	{
@@ -36,11 +82,6 @@ namespace Atlas
 		s_RendererAPI->SetViewport(x, y, width, height);
 	}
 
-	void Renderer::DrawFrame()
-	{
-		s_RendererAPI->DrawFrame();
-	}
-
 	void Renderer::WaitIdle()
 	{
 		s_RendererAPI->WaitIdle();
@@ -51,17 +92,18 @@ namespace Atlas
 		s_RendererAPI->FramebufferResized();
 	}
 
+	void Renderer::BeginRenderPass()
+	{
+		s_RendererAPI->BeginRenderPass();
+	}
+
+	void Renderer::EndRenderPass()
+	{
+		s_RendererAPI->EndRenderPass();
+	}
+
 	void Renderer::DrawTriangle()
 	{
-		//const std::vector<Vertex> vertices = {
-		//	{{ 0.0f, -0.5f}, {1.0f, 0.0f, 0.0f}},
-		//	{{ 0.5f,  0.5f}, {0.0f, 1.0f, 0.0f}},
-		//	{{-0.5f,  0.5f}, {0.0f, 0.0f, 1.0f}}
-		//};
-
-		//uint32_t size = sizeof(vertices[0]) * vertices.size();
-
-		//VulkanVertexBuffer vertexBuffer { size };
-		//vertexBuffer.SetData(vertices.data(), size);
+		s_RendererAPI->Draw(s_RendererData.TriangleVertexBuffer);
 	}
 }
