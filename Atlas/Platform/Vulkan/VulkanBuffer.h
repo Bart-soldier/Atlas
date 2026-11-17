@@ -60,10 +60,11 @@ namespace Atlas
 		virtual const uint64_t GetRendererID() const override;
 
 	private:
-		void CreateBuffer(uint32_t size);
-		uint32_t FindMemoryType(uint32_t typeFilter, vk::MemoryPropertyFlags properties);
+		void Init(uint32_t size);
 
-		vk::raii::Buffer       m_Buffer       = nullptr;
-		vk::raii::DeviceMemory m_BufferMemory = nullptr;
+		vk::raii::Buffer       m_StagingBuffer       = nullptr;
+		vk::raii::DeviceMemory m_StagingBufferMemory = nullptr;
+		vk::raii::Buffer       m_VertexBuffer        = nullptr;
+		vk::raii::DeviceMemory m_VertexBufferMemory  = nullptr;
 	};
 }

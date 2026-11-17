@@ -12,13 +12,13 @@ namespace Atlas
 		switch (Renderer::GetAPI())
 		{
 		case Renderer::API::None:
-			assert(false, "Renderer::None is currently not supported!");
+			assert(false);
 			return nullptr;
 		case Renderer::API::Vulkan:
 			return std::make_shared<VulkanVertexBuffer>(size);
 		}
 
-		assert(false, "Unknown RendererAPI!");
+		assert(false);
 		return nullptr;
 	}
 
@@ -27,13 +27,13 @@ namespace Atlas
 		switch (Renderer::GetAPI())
 		{
 		case Renderer::API::None:
-			assert(false, "Renderer::None is currently not supported!");
+			assert(false);
 			return nullptr;
 		case Renderer::API::Vulkan:
 			return std::make_shared<VulkanVertexBuffer>(data, size);
 		}
 
-		assert(false, "Unknown RendererAPI!");
+		assert(false);
 		return nullptr;
 	}
 }

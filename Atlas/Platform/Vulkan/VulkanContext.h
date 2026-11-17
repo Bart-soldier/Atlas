@@ -23,6 +23,7 @@ namespace Atlas
 		const vk::SurfaceFormatKHR&             GetSwapChainSurfaceFormat() const { return m_SwapChainSurfaceFormat; }
 		const vk::Extent2D&                     GetSwapChainExtent()        const { return m_SwapChainExtent;        }
 		const std::vector<vk::raii::ImageView>& GetSwapChainImageViews()    const { return m_SwapChainImageViews;    }
+		const vk::raii::CommandPool&            GetTransferCommandPool()    const { return m_TransferCommandPool;    }
 
 		void RecreateSwapChain();
 
@@ -33,6 +34,7 @@ namespace Atlas
 		void CreateLogicalDevice();
 		void CreateSwapChain();
 		void CreateImageViews();
+		void CreateTransferCommandPool();
 
 		void CleanupSwapChain();
 
@@ -58,6 +60,8 @@ namespace Atlas
 		vk::SurfaceFormatKHR             m_SwapChainSurfaceFormat;
 		vk::Extent2D                     m_SwapChainExtent;
 		std::vector<vk::raii::ImageView> m_SwapChainImageViews;
+
+		vk::raii::CommandPool m_TransferCommandPool = nullptr;
 
 		const std::vector<const char*> m_RequiredDeviceExtension =
 		{

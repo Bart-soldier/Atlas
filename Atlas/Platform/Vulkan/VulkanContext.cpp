@@ -21,6 +21,8 @@ namespace Atlas
 
         CreateSwapChain();
         CreateImageViews();
+
+        CreateTransferCommandPool();
     }
 
     VulkanContext::~VulkanContext()
@@ -232,6 +234,15 @@ namespace Atlas
             imageViewCreateInfo.image = image;
             m_SwapChainImageViews.emplace_back(m_Device, imageViewCreateInfo);
         }
+    }
+
+    void VulkanContext::CreateTransferCommandPool()
+    {
+        vk::CommandPoolCreateInfo transferPoolInfo{
+            .flags            = vk::CommandPoolCreateFlagBits::eTransient,
+            .queueFamilyIndex = m_QueueIndex
+        };
+        m_TransferCommandPool = vk::raii::CommandPool(m_Device, transferPoolInfo);
     }
 
     void VulkanContext::CleanupSwapChain()
