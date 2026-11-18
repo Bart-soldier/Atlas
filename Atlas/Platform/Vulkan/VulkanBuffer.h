@@ -67,4 +67,30 @@ namespace Atlas
 		vk::raii::Buffer       m_VertexBuffer        = nullptr;
 		vk::raii::DeviceMemory m_VertexBufferMemory  = nullptr;
 	};
+
+	class VulkanIndexBuffer : public IndexBuffer
+	{
+	public:
+		VulkanIndexBuffer(uint32_t size);
+		VulkanIndexBuffer(const void* data, uint32_t size);
+		virtual ~VulkanIndexBuffer();
+
+		virtual void Bind()   const override;
+		virtual void Unbind() const override;
+
+		virtual void SetData(const void* data, uint32_t size) override;
+
+		virtual const uint32_t GetMaxCount()   const override { return m_MaxCount; }
+		virtual const uint64_t GetRendererID() const override;
+
+	private:
+		void Init(uint32_t size);
+
+		vk::raii::Buffer       m_StagingBuffer       = nullptr;
+		vk::raii::DeviceMemory m_StagingBufferMemory = nullptr;
+		vk::raii::Buffer       m_IndexBuffer         = nullptr;
+		vk::raii::DeviceMemory m_IndexBufferMemory   = nullptr;
+
+		uint32_t m_MaxCount;
+	};
 }

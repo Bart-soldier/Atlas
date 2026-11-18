@@ -26,7 +26,7 @@ namespace Atlas
 			if (!m_Minimized)
 			{
 				m_Renderer->BeginRenderPass();
-				m_Renderer->DrawTriangle();
+				m_Renderer->DrawQuad();
 				m_Renderer->EndRenderPass();
 			}
 

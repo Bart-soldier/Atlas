@@ -22,7 +22,9 @@ namespace Atlas
 		virtual void BeginRenderPass() override;
 		virtual void EndRenderPass()   override;
 
-		virtual void Draw(const std::shared_ptr<VertexBuffer>& vertexBuffer) override;
+		virtual void Draw(
+			const std::shared_ptr<VertexBuffer>& vertexBuffer,
+			const std::shared_ptr<IndexBuffer> & indexBuffer) override;
 	
 	private:
 		void CreateGraphicsPipeline(const vk::raii::Device& device, const vk::SurfaceFormatKHR&   swapChainSurfaceFormat);

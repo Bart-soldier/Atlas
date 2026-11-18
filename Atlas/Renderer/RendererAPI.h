@@ -17,6 +17,8 @@ namespace Atlas
 		virtual void BeginRenderPass() = 0;
 		virtual void EndRenderPass()   = 0;
 
-		virtual void Draw(const std::shared_ptr<VertexBuffer>& vertexBuffer) = 0;
+		virtual void Draw(
+			const std::shared_ptr<VertexBuffer>& vertexBuffer,
+			const std::shared_ptr<IndexBuffer> & indexBuffer) = 0;
 	};
 }

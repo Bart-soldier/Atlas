@@ -14,7 +14,8 @@ namespace Atlas
 
 	struct RendererData
 	{
-		std::shared_ptr<VertexBuffer> TriangleVertexBuffer;
+		std::shared_ptr<VertexBuffer> QuadVertexBuffer;
+		std::shared_ptr<IndexBuffer>  QuadIndexBuffer;
 	};
 
 	static RendererData s_RendererData;
@@ -43,17 +44,24 @@ namespace Atlas
 	void Renderer::InitArrays()
 	{
 		const std::vector<Vertex> vertices = {
-			{{ 0.0f, -0.5f}, {1.0f, 1.0f, 1.0f}},
-			{{ 0.5f,  0.5f}, {0.0f, 1.0f, 0.0f}},
-			{{-0.5f,  0.5f}, {0.0f, 0.0f, 1.0f}}
+			{{-0.5f, -0.5f}, {1.0f, 0.0f, 0.0f}},
+			{{ 0.5f, -0.5f}, {0.0f, 1.0f, 0.0f}},
+			{{ 0.5f,  0.5f}, {0.0f, 0.0f, 1.0f}},
+			{{-0.5f,  0.5f}, {1.0f, 1.0f, 1.0f}}
 		};
 
-		s_RendererData.TriangleVertexBuffer = VertexBuffer::Create(vertices.data(), sizeof(vertices[0]) * vertices.size());
+		std::vector<uint32_t> indices = {
+			0, 1, 2, 2, 3, 0
+		};
+
+		s_RendererData.QuadVertexBuffer = VertexBuffer::Create(vertices.data(), sizeof(vertices[0]) * vertices.size());
+		s_RendererData.QuadIndexBuffer  = IndexBuffer ::Create(indices .data(), sizeof(indices [0]) * indices .size());
 	}
 
 	void Renderer::Shutdown()
 	{
-		s_RendererData.TriangleVertexBuffer = nullptr;
+		s_RendererData.QuadVertexBuffer = nullptr;
+		s_RendererData.QuadIndexBuffer  = nullptr;
 	}
 
 	GraphicsContext& Renderer::GetGraphicsContext()
@@ -102,8 +110,8 @@ namespace Atlas
 		s_RendererAPI->EndRenderPass();
 	}
 
-	void Renderer::DrawTriangle()
+	void Renderer::DrawQuad()
 	{
-		s_RendererAPI->Draw(s_RendererData.TriangleVertexBuffer);
+		s_RendererAPI->Draw(s_RendererData.QuadVertexBuffer, s_RendererData.QuadIndexBuffer);
 	}
 }

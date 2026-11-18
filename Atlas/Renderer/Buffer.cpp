@@ -36,4 +36,34 @@ namespace Atlas
 		assert(false);
 		return nullptr;
 	}
+
+	std::shared_ptr<IndexBuffer> IndexBuffer::Create(uint32_t size)
+	{
+		switch (Renderer::GetAPI())
+		{
+		case Renderer::API::None:
+			assert(false);
+			return nullptr;
+		case Renderer::API::Vulkan:
+			return std::make_shared<VulkanIndexBuffer>(size);
+		}
+
+		assert(false);
+		return nullptr;
+	}
+
+	std::shared_ptr<IndexBuffer> IndexBuffer::Create(const void* data, uint32_t size)
+	{
+		switch (Renderer::GetAPI())
+		{
+		case Renderer::API::None:
+			assert(false);
+			return nullptr;
+		case Renderer::API::Vulkan:
+			return std::make_shared<VulkanIndexBuffer>(data, size);
+		}
+
+		assert(false);
+		return nullptr;
+	}
 }

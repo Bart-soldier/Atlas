@@ -416,13 +416,17 @@ namespace Atlas
         return buffer;
     }
 
-    void VulkanRendererAPI::Draw(const std::shared_ptr<VertexBuffer>& vertexBuffer)
+    void VulkanRendererAPI::Draw(
+        const std::shared_ptr<VertexBuffer>& vertexBuffer,
+        const std::shared_ptr<IndexBuffer> & indexBuffer)
     {
         auto& commandBuffer = m_CommandBuffers[m_FrameIndex];
 
-        VkBuffer buffer = reinterpret_cast<VkBuffer>(vertexBuffer->GetRendererID());
+        VkBuffer vkVertexBuffer = reinterpret_cast<VkBuffer>(vertexBuffer->GetRendererID());
+        VkBuffer vkIndexBuffer  = reinterpret_cast<VkBuffer>(indexBuffer ->GetRendererID());
 
-        commandBuffer.bindVertexBuffers(0, { buffer }, { 0 });
-        commandBuffer.draw(3, 1, 0, 0);
+        commandBuffer.bindVertexBuffers(0, { vkVertexBuffer }, { 0 });
+        commandBuffer.bindIndexBuffer(vkIndexBuffer, 0, vk::IndexType::eUint32);
+        commandBuffer.drawIndexed(indexBuffer->GetMaxCount(), 1, 0, 0, 0);
     }
 }

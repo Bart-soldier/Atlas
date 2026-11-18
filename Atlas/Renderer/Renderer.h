@@ -32,7 +32,7 @@ namespace Atlas
 		static void BeginRenderPass();
 		static void EndRenderPass();
 
-		static void DrawTriangle();
+		static void DrawQuad();
 
 	private:
 		static void Init();
