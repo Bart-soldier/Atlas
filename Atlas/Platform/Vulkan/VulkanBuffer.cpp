@@ -1,90 +1,9 @@
 #include "Atlas/Platform/Vulkan/VulkanBuffer.h"
 
-#include "Atlas/Platform/Vulkan/VulkanContext.h"
-#include "Atlas/Renderer/Renderer.h"
+#include "Atlas/Platform/Vulkan/VulkanUtils.h"
 
 namespace Atlas
 {
-	namespace Utils
-	{
-		static uint32_t FindMemoryType(uint32_t typeFilter, vk::MemoryPropertyFlags properties)
-		{
-			const auto& physicalDevice = (static_cast<const VulkanContext&>(Renderer::GetGraphicsContext())).GetPhysicalDevice();
-
-			vk::PhysicalDeviceMemoryProperties memProperties = physicalDevice.getMemoryProperties();
-
-			for (uint32_t i = 0; i < memProperties.memoryTypeCount; ++i)
-			{
-				if ((typeFilter & (1 << i)) && (memProperties.memoryTypes[i].propertyFlags & properties) == properties)
-				{
-					return i;
-				}
-			}
-
-			throw std::runtime_error("Failed to find suitable memory type!");
-		}
-
-		static std::pair<vk::raii::Buffer, vk::raii::DeviceMemory> CreateBuffer(vk::DeviceSize size, vk::BufferUsageFlags usage, vk::MemoryPropertyFlags properties)
-		{
-			vk::BufferCreateInfo bufferInfo{
-				.size        = size,
-				.usage       = usage,
-				.sharingMode = vk::SharingMode::eExclusive
-			};
-
-			const auto& device = (static_cast<const VulkanContext&>(Renderer::GetGraphicsContext())).GetDevice();
-
-			vk::raii::Buffer buffer = vk::raii::Buffer(device, bufferInfo);
-
-			vk::MemoryRequirements memRequirements = buffer.getMemoryRequirements();
-
-			vk::MemoryAllocateInfo memoryAllocateInfo{
-				.allocationSize  = memRequirements.size,
-				.memoryTypeIndex = FindMemoryType(memRequirements.memoryTypeBits, properties)
-			};
-
-			vk::raii::DeviceMemory bufferMemory = vk::raii::DeviceMemory(device, memoryAllocateInfo);
-
-			buffer.bindMemory(*bufferMemory, 0);
-
-			return { std::move(buffer), std::move(bufferMemory) };
-		}
-
-		vk::raii::CommandBuffer BeginSingleTimeCommands(
-			const vk::raii::Device&      device,
-			const vk::raii::CommandPool& commandPool)
-		{
-			vk::CommandBufferAllocateInfo allocInfo {
-				.commandPool        = commandPool,
-				.level              = vk::CommandBufferLevel::ePrimary,
-				.commandBufferCount = 1
-			};
-
-			vk::raii::CommandBuffer commandBuffer = std::move(device.allocateCommandBuffers(allocInfo).front());
-
-			commandBuffer.begin({.flags = vk::CommandBufferUsageFlagBits::eOneTimeSubmit });
-
-			return std::move(commandBuffer);
-		}
-
-		void EndSingleTimeCommands(
-			const vk::raii::Device&        device,
-			const vk::raii::Queue&         graphicsQueue,
-			const vk::raii::CommandBuffer& commandBuffer)
-		{
-			commandBuffer.end();
-
-			graphicsQueue.submit(
-				vk::SubmitInfo {
-					.commandBufferCount = 1,
-					.pCommandBuffers    = &*commandBuffer
-				},
-				nullptr);
-
-			graphicsQueue.waitIdle();
-		}
-	}
-
 	VulkanVertexBuffer::VulkanVertexBuffer(uint32_t size)
 	{
 		Init(size);

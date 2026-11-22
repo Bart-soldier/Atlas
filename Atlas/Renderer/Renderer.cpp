@@ -1,8 +1,21 @@
+#include "Atlas/atlaspch.h"
+
 #include "Atlas/Renderer/Renderer.h"
 
 #include "Atlas/Platform/Vulkan/VulkanContext.h"
 #include "Atlas/Platform/Vulkan/VulkanRendererAPI.h"
+
+//TODO: REMOVE
 #include "Atlas/Platform/Vulkan/VulkanBuffer.h"
+
+#include "Atlas/Renderer/Buffer.h"
+#include "Atlas/Renderer/UniformBuffer.h"
+
+#include <glm/gtc/matrix_transform.hpp>
+
+//TODO: REMOVE
+#include "Atlas/Core/Application.h"
+#include "Atlas/Core/Window.h"
 
 namespace Atlas
 {
@@ -16,6 +29,17 @@ namespace Atlas
 	{
 		std::shared_ptr<VertexBuffer> QuadVertexBuffer;
 		std::shared_ptr<IndexBuffer>  QuadIndexBuffer;
+
+		// Camera
+		struct CameraData
+		{
+			glm::mat4 ViewProjection;
+			glm::mat4 Projection;
+			glm::mat4 View;
+			glm::vec3 Position;
+		};
+		CameraData CameraBuffer;
+		std::shared_ptr<UniformBuffer> CameraUniformBuffer;
 	};
 
 	static RendererData s_RendererData;
@@ -56,17 +80,26 @@ namespace Atlas
 
 		s_RendererData.QuadVertexBuffer = VertexBuffer::Create(vertices.data(), sizeof(vertices[0]) * vertices.size());
 		s_RendererData.QuadIndexBuffer  = IndexBuffer ::Create(indices .data(), sizeof(indices [0]) * indices .size());
+
+		s_RendererData.CameraUniformBuffer = UniformBuffer::Create(sizeof(RendererData::CameraData), 0);
 	}
 
 	void Renderer::Shutdown()
 	{
 		s_RendererData.QuadVertexBuffer = nullptr;
 		s_RendererData.QuadIndexBuffer  = nullptr;
+
+		s_RendererData.CameraUniformBuffer = nullptr;
 	}
 
 	GraphicsContext& Renderer::GetGraphicsContext()
 	{
 		return *s_GraphicsContext;
+	}
+
+	RendererAPI& Renderer::GetRendererAPI()
+	{
+		return *s_RendererAPI;
 	}
 
 	void Renderer::SetAPI(const API& api)
@@ -103,6 +136,22 @@ namespace Atlas
 	void Renderer::BeginRenderPass()
 	{
 		s_RendererAPI->BeginRenderPass();
+
+		// TEMP: TODO: REMOVE
+		static auto startTime = std::chrono::high_resolution_clock::now();
+
+		auto  currentTime = std::chrono::high_resolution_clock::now();
+		float time = std::chrono::duration<float>(currentTime - startTime).count();
+
+		auto& window = Application::Get().GetWindow();
+
+		s_RendererData.CameraBuffer.ViewProjection = rotate(glm::mat4(1.0f), time * glm::radians(90.0f), glm::vec3(0.0f, 0.0f, 1.0f));
+		s_RendererData.CameraBuffer.Projection     = glm::perspective(glm::radians(45.0f), static_cast<float>(window.GetWidth()) / static_cast<float>(window.GetHeight()), 0.1f, 10.0f);
+		s_RendererData.CameraBuffer.View           = lookAt(glm::vec3(2.0f, 2.0f, 2.0f), glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 0.0f, 1.0f));
+		s_RendererData.CameraBuffer.Position       = glm::vec3(0.0f);
+		s_RendererData.CameraUniformBuffer->SetData(&s_RendererData.CameraBuffer, sizeof(RendererData::CameraData));
+
+		//SetUniformBuffers(ubo.Projection, ubo.View, glm::vec3(0.0f));
 	}
 
 	void Renderer::EndRenderPass()
@@ -112,6 +161,15 @@ namespace Atlas
 
 	void Renderer::DrawQuad()
 	{
-		s_RendererAPI->Draw(s_RendererData.QuadVertexBuffer, s_RendererData.QuadIndexBuffer);
+		s_RendererAPI->Draw(s_RendererData.QuadVertexBuffer, s_RendererData.QuadIndexBuffer, s_RendererData.CameraUniformBuffer);
+	}
+
+	void Renderer::SetUniformBuffers(const glm::mat4& cameraProjection, const glm::mat4& cameraView, const glm::vec3& cameraPosition)
+	{
+		s_RendererData.CameraBuffer.ViewProjection = cameraProjection * cameraView;
+		s_RendererData.CameraBuffer.Projection     = cameraProjection;
+		s_RendererData.CameraBuffer.View           = cameraView;
+		s_RendererData.CameraBuffer.Position       = cameraPosition;
+		s_RendererData.CameraUniformBuffer->SetData(&s_RendererData.CameraBuffer, sizeof(RendererData::CameraData));
 	}
 }

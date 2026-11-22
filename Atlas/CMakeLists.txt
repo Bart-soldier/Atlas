@@ -49,10 +49,12 @@ target_include_directories(AtlasEngine PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/..
 )
 
-target_link_libraries(AtlasEngine PRIVATE 
-    Vulkan::Vulkan 
-    glfw 
-    glm::glm
+target_link_libraries(AtlasEngine 
+    PUBLIC
+        glm::glm
+    PRIVATE
+        Vulkan::Vulkan
+        glfw
 )
 
 target_precompile_headers(AtlasEngine PUBLIC 

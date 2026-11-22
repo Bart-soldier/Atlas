@@ -6,6 +6,7 @@
 #include "Atlas/Renderer/Renderer.h"
 
 #include "Atlas/Platform/Vulkan/VulkanBuffer.h"
+#include "Atlas/Platform/Vulkan/VulkanUniformBuffer.h"
 
 namespace Atlas
 {
@@ -19,10 +20,12 @@ namespace Atlas
         const vk::SurfaceFormatKHR&   swapChainSurfaceFormat = context.GetSwapChainSurfaceFormat();
         const std::vector<vk::Image>& swapChainImages        = context.GetSwapChainImages();
 
-		CreateGraphicsPipeline(device, swapChainSurfaceFormat);
-        CreateCommandPool     (device, queueIndex            );
-        CreateCommandBuffers  (device);
-        CreateSyncObjects     (device, swapChainImages       );
+        CreateDescriptorSetLayout(device);
+		CreateGraphicsPipeline   (device, swapChainSurfaceFormat);
+        CreateCommandPool        (device, queueIndex            );
+        CreateCommandBuffers     (device);
+        CreateSyncObjects        (device, swapChainImages       );
+        CreateDescriptorPool     (device);
 	}
 
 	void VulkanRendererAPI::SetViewport(uint32_t x, uint32_t y, uint32_t width, uint32_t height)
@@ -139,8 +142,37 @@ namespace Atlas
         m_FrameBufferResized = true;
     }
 
+    void VulkanRendererAPI::CreateDescriptorSetLayout(const vk::raii::Device& device)
+    {
+        vk::DescriptorSetLayoutBinding uboLayoutBinding {
+            .binding         = 0,
+            .descriptorType  = vk::DescriptorType::eUniformBuffer,
+            .descriptorCount = 1,
+            .stageFlags      = vk::ShaderStageFlagBits::eVertex
+        };
+
+        vk::DescriptorSetLayoutCreateInfo layoutInfo {
+            .bindingCount = 1,
+            .pBindings    = &uboLayoutBinding
+        };
+
+        m_DescriptorSetLayout = vk::raii::DescriptorSetLayout(device, layoutInfo);
+    }
+
     // TODO: Change with something generic when utils are added
-    static std::vector<char> readFile(const std::string& filename);
+    std::vector<char> readFile(const std::string& filename)
+    {
+        std::ifstream file(filename, std::ios::ate | std::ios::binary);
+        if (!file.is_open())
+        {
+            throw std::runtime_error("failed to open file!");
+        }
+        std::vector<char> buffer(file.tellg());
+        file.seekg(0, std::ios::beg);
+        file.read(buffer.data(), static_cast<std::streamsize>(buffer.size()));
+        file.close();
+        return buffer;
+    }
 
 	void VulkanRendererAPI::CreateGraphicsPipeline(const vk::raii::Device& device, const vk::SurfaceFormatKHR& swapChainSurfaceFormat)
     {
@@ -180,7 +212,7 @@ namespace Atlas
             .rasterizerDiscardEnable = vk::False,
             .polygonMode             = vk::PolygonMode::eFill,
             .cullMode                = vk::CullModeFlagBits::eBack,
-            .frontFace               = vk::FrontFace::eClockwise,
+            .frontFace               = vk::FrontFace::eCounterClockwise,
             .depthBiasEnable         = vk::False,
             .lineWidth               = 1.0f
         };
@@ -215,7 +247,8 @@ namespace Atlas
         };
 
         vk::PipelineLayoutCreateInfo pipelineLayoutInfo{
-            .setLayoutCount         = 0,
+            .setLayoutCount         = 1,
+            .pSetLayouts            = &*m_DescriptorSetLayout,
             .pushConstantRangeCount = 0
         };
         m_PipelineLayout = vk::raii::PipelineLayout(device, pipelineLayoutInfo);
@@ -286,6 +319,23 @@ namespace Atlas
         }
     }
 
+    void VulkanRendererAPI::CreateDescriptorPool(const vk::raii::Device& device)
+    {
+        vk::DescriptorPoolSize poolSize {
+            .type            = vk::DescriptorType::eUniformBuffer,
+            .descriptorCount = m_MaxFramesInFlight
+        };
+
+        vk::DescriptorPoolCreateInfo poolInfo {
+            .flags         = vk::DescriptorPoolCreateFlagBits::eFreeDescriptorSet,
+            .maxSets       = m_MaxFramesInFlight,
+            .poolSizeCount = 1,
+            .pPoolSizes    = &poolSize
+        };
+
+        m_DescriptorPool = vk::raii::DescriptorPool(device, poolInfo);
+    }
+
     void VulkanRendererAPI::StartRecordingCommandBuffer(
               uint32_t                          imageIndex,
         const std::vector<vk::Image>&           swapChainImages,
@@ -329,7 +379,7 @@ namespace Atlas
 
         commandBuffer.beginRendering(renderingInfo);
         commandBuffer.bindPipeline  (vk::PipelineBindPoint::eGraphics, *m_GraphicsPipeline);
-        commandBuffer.setViewport   (0, vk::Viewport(0.0f, 0.0f, static_cast<float>(swapChainExtent.width), static_cast<float>(swapChainExtent.height), 0.0f, 1.0f));
+        commandBuffer.setViewport   (0, vk::Viewport(0.0f, static_cast<float>(swapChainExtent.height), static_cast<float>(swapChainExtent.width), -static_cast<float>(swapChainExtent.height), 0.0f, 1.0f));
         commandBuffer.setScissor    (0, vk::Rect2D(vk::Offset2D(0, 0), swapChainExtent));
     }
 
@@ -401,24 +451,10 @@ namespace Atlas
         m_CommandBuffers[m_FrameIndex].pipelineBarrier2(dependency_info);
     }
 
-    // TODO: Change with something generic when utils are added
-    std::vector<char> readFile(const std::string& filename)
-    {
-        std::ifstream file(filename, std::ios::ate | std::ios::binary);
-        if (!file.is_open())
-        {
-            throw std::runtime_error("failed to open file!");
-        }
-        std::vector<char> buffer(file.tellg());
-        file.seekg(0, std::ios::beg);
-        file.read(buffer.data(), static_cast<std::streamsize>(buffer.size()));
-        file.close();
-        return buffer;
-    }
-
     void VulkanRendererAPI::Draw(
-        const std::shared_ptr<VertexBuffer>& vertexBuffer,
-        const std::shared_ptr<IndexBuffer> & indexBuffer)
+        const std::shared_ptr<VertexBuffer> & vertexBuffer,
+        const std::shared_ptr<IndexBuffer>  & indexBuffer,
+        const std::shared_ptr<UniformBuffer>& uniformBuffer)
     {
         auto& commandBuffer = m_CommandBuffers[m_FrameIndex];
 
@@ -427,6 +463,11 @@ namespace Atlas
 
         commandBuffer.bindVertexBuffers(0, { vkVertexBuffer }, { 0 });
         commandBuffer.bindIndexBuffer(vkIndexBuffer, 0, vk::IndexType::eUint32);
+
+        const vk::raii::DescriptorSet& descriptorSet = static_cast<const VulkanUniformBuffer&>(*uniformBuffer).GetDescriptorSet(m_FrameIndex);
+
+        commandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, m_PipelineLayout, 0, *descriptorSet, nullptr);
+
         commandBuffer.drawIndexed(indexBuffer->GetMaxCount(), 1, 0, 0, 0);
     }
 }

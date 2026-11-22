@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Atlas/Renderer/Buffer.h"
+#include "Atlas/Renderer/UniformBuffer.h"
 
 namespace Atlas
 {
@@ -18,7 +19,8 @@ namespace Atlas
 		virtual void EndRenderPass()   = 0;
 
 		virtual void Draw(
-			const std::shared_ptr<VertexBuffer>& vertexBuffer,
-			const std::shared_ptr<IndexBuffer> & indexBuffer) = 0;
+			const std::shared_ptr<VertexBuffer> & vertexBuffer,
+			const std::shared_ptr<IndexBuffer>  & indexBuffer,
+			const std::shared_ptr<UniformBuffer>& uniformBuffer) = 0;
 	};
 }

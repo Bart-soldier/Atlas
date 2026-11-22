@@ -6,6 +6,7 @@
 #include <vulkan/vulkan_raii.hpp>
 
 #include "Atlas/Renderer/Buffer.h"
+#include "Atlas/Renderer/UniformBuffer.h"
 
 namespace Atlas
 {
@@ -23,14 +24,23 @@ namespace Atlas
 		virtual void EndRenderPass()   override;
 
 		virtual void Draw(
-			const std::shared_ptr<VertexBuffer>& vertexBuffer,
-			const std::shared_ptr<IndexBuffer> & indexBuffer) override;
+			const std::shared_ptr<VertexBuffer> & vertexBuffer,
+			const std::shared_ptr<IndexBuffer>  & indexBuffer,
+			const std::shared_ptr<UniformBuffer>& uniformBuffer) override;
+
+		const uint32_t                       GetMaxFramesInFlight()   const { return m_MaxFramesInFlight; }
+		const uint32_t                       GetFrameIndex()          const { return m_FrameIndex; }
+		const vk::raii::DescriptorPool&      GetDescriptorPool()      const { return m_DescriptorPool; }
+		const vk::raii::DescriptorSetLayout& GetDescriptorSetLayout() const { return m_DescriptorSetLayout; }
 	
 	private:
-		void CreateGraphicsPipeline(const vk::raii::Device& device, const vk::SurfaceFormatKHR&   swapChainSurfaceFormat);
-		void CreateCommandPool     (const vk::raii::Device& device, const uint32_t&               queueIndex            );
-		void CreateCommandBuffers  (const vk::raii::Device& device);
-		void CreateSyncObjects     (const vk::raii::Device& device, const std::vector<vk::Image>& swapChainImages       );
+		void CreateDescriptorSetLayout(const vk::raii::Device& device);
+		void CreateGraphicsPipeline   (const vk::raii::Device& device, const vk::SurfaceFormatKHR&   swapChainSurfaceFormat);
+		void CreateCommandPool        (const vk::raii::Device& device, const uint32_t&               queueIndex            );
+		void CreateCommandBuffers     (const vk::raii::Device& device);
+		void CreateSyncObjects        (const vk::raii::Device& device, const std::vector<vk::Image>& swapChainImages       );
+		void CreateDescriptorPool     (const vk::raii::Device& device);
+		void CreateDescriptorSets     (const vk::raii::Device& device);
 		
 		void StartRecordingCommandBuffer(
 			      uint32_t                          imageIndex,
@@ -52,16 +62,18 @@ namespace Atlas
 			vk::PipelineStageFlags2       src_stage_mask,
 			vk::PipelineStageFlags2       dst_stage_mask);
 
-		vk::raii::PipelineLayout m_PipelineLayout   = nullptr;
-		vk::raii::Pipeline       m_GraphicsPipeline = nullptr;
-		vk::raii::CommandPool    m_CommandPool      = nullptr;
+		vk::raii::DescriptorSetLayout m_DescriptorSetLayout = nullptr;
+		vk::raii::PipelineLayout      m_PipelineLayout      = nullptr;
+		vk::raii::Pipeline            m_GraphicsPipeline    = nullptr;
+		vk::raii::CommandPool         m_CommandPool         = nullptr;
+		vk::raii::DescriptorPool      m_DescriptorPool      = nullptr;
 
 		std::vector<vk::raii::CommandBuffer>  m_CommandBuffers;
 		std::vector<vk::raii::Semaphore>      m_PresentCompleteSemaphores;
 		std::vector<vk::raii::Semaphore>      m_RenderFinishedSemaphores;
 		std::vector<vk::raii::Fence>          m_InFlightFences;
 
-		const int m_MaxFramesInFlight;
+		const uint32_t m_MaxFramesInFlight;
 
 		uint32_t m_ImageIndex         = 0;
 		uint32_t m_FrameIndex         = 0;

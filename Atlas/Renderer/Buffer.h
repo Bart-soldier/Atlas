@@ -1,6 +1,6 @@
 #pragma once
 
-#include <glm/glm.hpp>
+#include "Atlas/Core/Base.h"
 
 namespace Atlas
 {

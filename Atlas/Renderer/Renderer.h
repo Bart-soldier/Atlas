@@ -1,7 +1,5 @@
 #pragma once
 
-#include "Atlas/atlaspch.h"
-
 namespace Atlas
 {
 	class GraphicsContext;
@@ -21,6 +19,7 @@ namespace Atlas
 
 		static API GetAPI() { return s_API; }
 		static GraphicsContext& GetGraphicsContext();
+		static RendererAPI& GetRendererAPI();
 
 		static void SetAPI(const API& api);
 
@@ -39,6 +38,8 @@ namespace Atlas
 		static void Shutdown();
 
 		static void InitArrays();
+
+		static void SetUniformBuffers(const glm::mat4& cameraProjection, const glm::mat4& cameraView, const glm::vec3& cameraPosition);
 
 		static API s_API;
 
