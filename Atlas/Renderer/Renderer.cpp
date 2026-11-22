@@ -4,8 +4,6 @@
 
 #include "Atlas/Platform/Vulkan/VulkanContext.h"
 #include "Atlas/Platform/Vulkan/VulkanRendererAPI.h"
-
-//TODO: REMOVE
 #include "Atlas/Platform/Vulkan/VulkanBuffer.h"
 
 #include "Atlas/Renderer/Buffer.h"
@@ -13,18 +11,11 @@
 
 #include <glm/gtc/matrix_transform.hpp>
 
-//TODO: REMOVE
 #include "Atlas/Core/Application.h"
 #include "Atlas/Core/Window.h"
 
 namespace Atlas
 {
-	struct SimpleVertex
-	{
-		glm::vec3 Position;
-		glm::vec4 Color;
-	};
-
 	struct RendererData
 	{
 		std::shared_ptr<VertexBuffer> QuadVertexBuffer;
@@ -36,8 +27,9 @@ namespace Atlas
 			glm::mat4 ViewProjection;
 			glm::mat4 Projection;
 			glm::mat4 View;
-			glm::vec3 Position;
+			glm::vec4 Position;
 		};
+		static_assert(sizeof(CameraData) % 16 == 0);
 		CameraData CameraBuffer;
 		std::shared_ptr<UniformBuffer> CameraUniformBuffer;
 	};
@@ -62,10 +54,10 @@ namespace Atlas
 
 	void Renderer::Init()
 	{
-		InitArrays();
+		CreateDefaultResources();
 	}
 
-	void Renderer::InitArrays()
+	void Renderer::CreateDefaultResources()
 	{
 		const std::vector<Vertex> vertices = {
 			{{-0.5f, -0.5f}, {1.0f, 0.0f, 0.0f}},
@@ -136,22 +128,19 @@ namespace Atlas
 	void Renderer::BeginRenderPass()
 	{
 		s_RendererAPI->BeginRenderPass();
+		UpdateCamera();
+	}
 
-		// TEMP: TODO: REMOVE
-		static auto startTime = std::chrono::high_resolution_clock::now();
-
-		auto  currentTime = std::chrono::high_resolution_clock::now();
-		float time = std::chrono::duration<float>(currentTime - startTime).count();
-
+	void Renderer::UpdateCamera()
+	{
 		auto& window = Application::Get().GetWindow();
 
-		s_RendererData.CameraBuffer.ViewProjection = rotate(glm::mat4(1.0f), time * glm::radians(90.0f), glm::vec3(0.0f, 0.0f, 1.0f));
 		s_RendererData.CameraBuffer.Projection     = glm::perspective(glm::radians(45.0f), static_cast<float>(window.GetWidth()) / static_cast<float>(window.GetHeight()), 0.1f, 10.0f);
 		s_RendererData.CameraBuffer.View           = lookAt(glm::vec3(2.0f, 2.0f, 2.0f), glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 0.0f, 1.0f));
-		s_RendererData.CameraBuffer.Position       = glm::vec3(0.0f);
+		s_RendererData.CameraBuffer.ViewProjection = s_RendererData.CameraBuffer.Projection * s_RendererData.CameraBuffer.View;
+		s_RendererData.CameraBuffer.Position       = glm::vec4(0.0f);
 		s_RendererData.CameraUniformBuffer->SetData(&s_RendererData.CameraBuffer, sizeof(RendererData::CameraData));
 
-		//SetUniformBuffers(ubo.Projection, ubo.View, glm::vec3(0.0f));
 	}
 
 	void Renderer::EndRenderPass()
@@ -169,7 +158,7 @@ namespace Atlas
 		s_RendererData.CameraBuffer.ViewProjection = cameraProjection * cameraView;
 		s_RendererData.CameraBuffer.Projection     = cameraProjection;
 		s_RendererData.CameraBuffer.View           = cameraView;
-		s_RendererData.CameraBuffer.Position       = cameraPosition;
+		s_RendererData.CameraBuffer.Position       = glm::vec4(cameraPosition, 0.0f);
 		s_RendererData.CameraUniformBuffer->SetData(&s_RendererData.CameraBuffer, sizeof(RendererData::CameraData));
 	}
 }

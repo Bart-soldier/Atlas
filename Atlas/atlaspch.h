@@ -16,5 +16,8 @@
 #include <tuple>
 #include <cassert>
 #include <chrono>
+#include <cstddef>
+#include <filesystem>
+#include <stdexcept>
 
 #include <glm/glm.hpp>

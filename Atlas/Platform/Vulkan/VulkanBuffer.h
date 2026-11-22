@@ -57,7 +57,7 @@ namespace Atlas
 
 		virtual void SetData(const void* data, uint32_t size) override;
 
-		virtual const uint64_t GetRendererID() const override;
+		const vk::raii::Buffer& GetBuffer() const { return m_VertexBuffer; }
 
 	private:
 		void Init(uint32_t size);
@@ -81,7 +81,7 @@ namespace Atlas
 		virtual void SetData(const void* data, uint32_t size) override;
 
 		virtual const uint32_t GetMaxCount()   const override { return m_MaxCount; }
-		virtual const uint64_t GetRendererID() const override;
+		const vk::raii::Buffer& GetBuffer() const { return m_IndexBuffer; }
 
 	private:
 		void Init(uint32_t size);

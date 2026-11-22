@@ -7,6 +7,10 @@
 
 #include "Atlas/Renderer/Buffer.h"
 #include "Atlas/Renderer/UniformBuffer.h"
+#include "Atlas/Platform/Vulkan/VulkanDescriptorAllocator.h"
+#include "Atlas/Platform/Vulkan/VulkanPipeline.h"
+#include "Atlas/Platform/Vulkan/VulkanFrameManager.h"
+#include "Atlas/Platform/Vulkan/VulkanDescriptorSet.h"
 
 namespace Atlas
 {
@@ -28,19 +32,13 @@ namespace Atlas
 			const std::shared_ptr<IndexBuffer>  & indexBuffer,
 			const std::shared_ptr<UniformBuffer>& uniformBuffer) override;
 
-		const uint32_t                       GetMaxFramesInFlight()   const { return m_MaxFramesInFlight; }
+		const uint32_t                       GetMaxFramesInFlight()   const { return m_FrameManager->GetFramesInFlight(); }
 		const uint32_t                       GetFrameIndex()          const { return m_FrameIndex; }
-		const vk::raii::DescriptorPool&      GetDescriptorPool()      const { return m_DescriptorPool; }
-		const vk::raii::DescriptorSetLayout& GetDescriptorSetLayout() const { return m_DescriptorSetLayout; }
+		VulkanDescriptorAllocator&            GetDescriptorAllocator()       { return *m_DescriptorAllocator; }
+		const vk::raii::DescriptorSetLayout& GetDescriptorSetLayout() const { return m_DescriptorSetLayout->GetLayout(); }
 	
 	private:
 		void CreateDescriptorSetLayout(const vk::raii::Device& device);
-		void CreateGraphicsPipeline   (const vk::raii::Device& device, const vk::SurfaceFormatKHR&   swapChainSurfaceFormat);
-		void CreateCommandPool        (const vk::raii::Device& device, const uint32_t&               queueIndex            );
-		void CreateCommandBuffers     (const vk::raii::Device& device);
-		void CreateSyncObjects        (const vk::raii::Device& device, const std::vector<vk::Image>& swapChainImages       );
-		void CreateDescriptorPool     (const vk::raii::Device& device);
-		void CreateDescriptorSets     (const vk::raii::Device& device);
 		
 		void StartRecordingCommandBuffer(
 			      uint32_t                          imageIndex,
@@ -51,7 +49,6 @@ namespace Atlas
 			      uint32_t                          imageIndex,
 			const std::vector<vk::Image>&           swapChainImages);
 
-		[[nodiscard]] vk::raii::ShaderModule CreateShaderModule(const std::vector<char>& code, const vk::raii::Device& device) const;
 		void TransitionImageLayout(
 			const std::vector<vk::Image>& swapChainImages,
 			uint32_t                      imageIndex,
@@ -61,22 +58,19 @@ namespace Atlas
 			vk::AccessFlags2              dst_access_mask,
 			vk::PipelineStageFlags2       src_stage_mask,
 			vk::PipelineStageFlags2       dst_stage_mask);
+		void RecreateSwapchainResources();
 
-		vk::raii::DescriptorSetLayout m_DescriptorSetLayout = nullptr;
-		vk::raii::PipelineLayout      m_PipelineLayout      = nullptr;
-		vk::raii::Pipeline            m_GraphicsPipeline    = nullptr;
-		vk::raii::CommandPool         m_CommandPool         = nullptr;
-		vk::raii::DescriptorPool      m_DescriptorPool      = nullptr;
-
-		std::vector<vk::raii::CommandBuffer>  m_CommandBuffers;
-		std::vector<vk::raii::Semaphore>      m_PresentCompleteSemaphores;
-		std::vector<vk::raii::Semaphore>      m_RenderFinishedSemaphores;
-		std::vector<vk::raii::Fence>          m_InFlightFences;
+		std::unique_ptr<VulkanDescriptorSetLayout> m_DescriptorSetLayout;
+		std::unique_ptr<VulkanPipeline> m_GraphicsPipeline;
+		std::unique_ptr<VulkanDescriptorAllocator> m_DescriptorAllocator;
+		std::unique_ptr<VulkanFrameManager> m_FrameManager;
 
 		const uint32_t m_MaxFramesInFlight;
 
 		uint32_t m_ImageIndex         = 0;
 		uint32_t m_FrameIndex         = 0;
+		bool     m_FrameActive        = false;
 		bool     m_FrameBufferResized = false;
+		std::vector<vk::Fence> m_ImagesInFlight;
 	};
 }

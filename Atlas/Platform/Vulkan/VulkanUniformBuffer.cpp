@@ -8,7 +8,17 @@
 namespace Atlas
 {
 	VulkanUniformBuffer::VulkanUniformBuffer(uint32_t size, uint32_t binding)
+		: m_Size(size), m_Binding(binding)
 	{
+		if (size == 0)
+		{
+			throw std::invalid_argument("Uniform buffer size must be greater than zero");
+		}
+		if (binding != 0)
+		{
+			throw std::invalid_argument("The current Vulkan descriptor layout only supports binding 0");
+		}
+
 		const VulkanRendererAPI& rendererAPI = static_cast<const VulkanRendererAPI&>(Renderer::GetRendererAPI());
 
 		for (size_t i = 0; i < rendererAPI.GetMaxFramesInFlight(); ++i)
@@ -24,7 +34,7 @@ namespace Atlas
 			m_UniformBuffersMapped.emplace_back(m_UniformBuffersMemory.back().mapMemory(0, size));
 		}
 
-		CreateDescriptorSets(size, binding);
+		CreateDescriptorSets(size);
 	}
 
 	VulkanUniformBuffer::~VulkanUniformBuffer()
@@ -35,47 +45,31 @@ namespace Atlas
 	{
 		const VulkanRendererAPI& rendererAPI = static_cast<const VulkanRendererAPI&>(Renderer::GetRendererAPI());
 
-		memcpy(m_UniformBuffersMapped[rendererAPI.GetFrameIndex()], data, size);
+		if (data == nullptr || offset > m_Size || size > m_Size - offset)
+		{
+			throw std::out_of_range("Uniform buffer write exceeds the allocated buffer");
+		}
 
+		std::byte* destination = static_cast<std::byte*>(m_UniformBuffersMapped[rendererAPI.GetFrameIndex()]);
+		memcpy(destination + offset, data, size);
 	}
 
-	void VulkanUniformBuffer::CreateDescriptorSets(uint32_t size, uint32_t binding)
+	void VulkanUniformBuffer::CreateDescriptorSets(uint32_t size)
 	{
-		const VulkanRendererAPI& rendererAPI = static_cast<const VulkanRendererAPI&>(Renderer::GetRendererAPI());
-		const vk::raii::DescriptorPool&      descriptorPool      = rendererAPI.GetDescriptorPool();
+		VulkanRendererAPI& rendererAPI = static_cast<VulkanRendererAPI&>(Renderer::GetRendererAPI());
 		const vk::raii::DescriptorSetLayout& descriptorSetLayout = rendererAPI.GetDescriptorSetLayout();
-
 		const VulkanContext& context = static_cast<const VulkanContext&>(Renderer::GetGraphicsContext());
 		const vk::raii::Device& device = context.GetDevice();
 
-		std::vector<vk::DescriptorSetLayout> layouts(rendererAPI.GetMaxFramesInFlight(), *descriptorSetLayout);
-
-        vk::DescriptorSetAllocateInfo allocInfo {
-            .descriptorPool     = descriptorPool,
-            .descriptorSetCount = static_cast<uint32_t>(layouts.size()),
-            .pSetLayouts        = layouts.data()
-        };
-
-        m_DescriptorSets = device.allocateDescriptorSets(allocInfo);
+		m_DescriptorSets = std::make_unique<VulkanDescriptorSet>(
+			device,
+			rendererAPI.GetDescriptorAllocator(),
+			descriptorSetLayout,
+			rendererAPI.GetMaxFramesInFlight());
 
         for (size_t i = 0; i < rendererAPI.GetMaxFramesInFlight(); i++)
         {
-            vk::DescriptorBufferInfo bufferInfo {
-                .buffer = m_UniformBuffers[i],
-                .offset = 0,
-                .range  = size
-            };
-
-            vk::WriteDescriptorSet descriptorWrite {
-                .dstSet          = m_DescriptorSets[i],
-                .dstBinding      = 0,
-                .dstArrayElement = 0,
-                .descriptorCount = 1,
-                .descriptorType  = vk::DescriptorType::eUniformBuffer,
-                .pBufferInfo     = &bufferInfo
-            };
-
-            device.updateDescriptorSets(descriptorWrite, {});
+			m_DescriptorSets->WriteUniformBuffer(device, static_cast<uint32_t>(i), m_Binding, m_UniformBuffers[i], size);
         }
 	}
 }

@@ -9,8 +9,9 @@ struct UniformBuffer
     float4x4 viewProjection;
     float4x4 projection;
     float4x4 view;
-    float3   position;
+    float4   position;
 };
+[[vk::binding(0, 0)]]
 ConstantBuffer<UniformBuffer> ubo;
 
 struct VSOutput
@@ -23,7 +24,7 @@ struct VSOutput
 VSOutput vertMain(VSInput input) {
     VSOutput output;
 
-    output.position = mul(ubo.projection, mul(ubo.view, mul(ubo.viewProjection, float4(input.position, 0.0, 1.0))));
+    output.position = mul(ubo.viewProjection, float4(input.position, 0.0, 1.0));
     output.color    = input.color;
 
     return output;

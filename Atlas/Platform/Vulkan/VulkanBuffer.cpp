@@ -58,12 +58,6 @@ namespace Atlas
 		Utils::EndSingleTimeCommands(device, queue, commandBuffer);
 	}
 
-	const uint64_t VulkanVertexBuffer::GetRendererID() const
-	{
-		VkBuffer buffer = static_cast<VkBuffer>(*m_VertexBuffer);
-		return reinterpret_cast<uint64_t>(buffer);
-	}
-
 	VulkanIndexBuffer::VulkanIndexBuffer(uint32_t size)
 		: m_MaxCount(size / sizeof(uint32_t))
 	{
@@ -124,9 +118,4 @@ namespace Atlas
 		Utils::EndSingleTimeCommands(device, queue, commandBuffer);
 	}
 
-	const uint64_t VulkanIndexBuffer::GetRendererID() const
-	{
-		VkBuffer buffer = static_cast<VkBuffer>(*m_IndexBuffer);
-		return reinterpret_cast<uint64_t>(buffer);
-	}
 }

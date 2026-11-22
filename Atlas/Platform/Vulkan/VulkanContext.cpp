@@ -156,17 +156,10 @@ namespace Atlas
             throw std::runtime_error("Could not find a queue for graphics and present -> terminating");
         }
 
-        vk::StructureChain<
-            vk::PhysicalDeviceFeatures2,
-            vk::PhysicalDeviceVulkan11Features,
-            vk::PhysicalDeviceVulkan13Features,
-            vk::PhysicalDeviceExtendedDynamicStateFeaturesEXT
-        >
+        vk::StructureChain<vk::PhysicalDeviceFeatures2, vk::PhysicalDeviceVulkan13Features>
             featureChain = {
-                {                                                      },  // vk::PhysicalDeviceFeatures2
-                {.shaderDrawParameters = true                          },  // vk::PhysicalDeviceVulkan11Features
-                {.synchronization2     = true, .dynamicRendering = true},  // vk::PhysicalDeviceVulkan13Features
-                {.extendedDynamicState = true                          }   // vk::PhysicalDeviceExtendedDynamicStateFeaturesEXT
+                {                                                      },
+                {.synchronization2 = true, .dynamicRendering = true}
         };
 
         float queuePriority = 0.5f;
@@ -266,7 +259,17 @@ namespace Atlas
         bool supportsVulkan = physicalDevice.getProperties().apiVersion >= m_ApiVersion;
 
         auto queueFamilies    = physicalDevice.getQueueFamilyProperties();
-        bool supportsGraphics = std::ranges::any_of(queueFamilies, [](auto const& qfp) { return !!(qfp.queueFlags & vk::QueueFlagBits::eGraphics); });
+        bool supportsGraphicsAndPresent = false;
+        for (uint32_t queueIndex = 0; queueIndex < queueFamilies.size(); ++queueIndex)
+        {
+            const auto& queueFamily = queueFamilies[queueIndex];
+            if ((queueFamily.queueFlags & vk::QueueFlagBits::eGraphics) &&
+                physicalDevice.getSurfaceSupportKHR(queueIndex, *m_Surface))
+            {
+                supportsGraphicsAndPresent = true;
+                break;
+            }
+        }
 
         auto availableDeviceExtensions     = physicalDevice.enumerateDeviceExtensionProperties();
         bool supportsAllRequiredExtensions =
@@ -282,19 +285,13 @@ namespace Atlas
                 }
             );
 
-        auto features = physicalDevice.template getFeatures2<
-            vk::PhysicalDeviceFeatures2,
-            vk::PhysicalDeviceVulkan11Features,
-            vk::PhysicalDeviceVulkan13Features,
-            vk::PhysicalDeviceExtendedDynamicStateFeaturesEXT
-        >();
+        auto features = physicalDevice.template getFeatures2<vk::PhysicalDeviceFeatures2, vk::PhysicalDeviceVulkan13Features>();
 
-        bool supportsRequiredFeatures = features.template get<vk::PhysicalDeviceVulkan11Features>().shaderDrawParameters &&
-            features.template get<vk::PhysicalDeviceVulkan13Features>().dynamicRendering &&
+        bool supportsRequiredFeatures = features.template get<vk::PhysicalDeviceVulkan13Features>().dynamicRendering &&
             features.template get<vk::PhysicalDeviceVulkan13Features>().synchronization2 &&
-            features.template get<vk::PhysicalDeviceExtendedDynamicStateFeaturesEXT>().extendedDynamicState;
+            supportsGraphicsAndPresent;
 
-        return supportsVulkan && supportsGraphics && supportsAllRequiredExtensions && supportsRequiredFeatures;
+        return supportsVulkan && supportsAllRequiredExtensions && supportsRequiredFeatures;
     }
 
     uint32_t VulkanContext::ChooseSwapMinImageCount(vk::SurfaceCapabilitiesKHR const& surfaceCapabilities)

@@ -75,13 +75,13 @@ namespace Atlas::Utils
 	{
 		commandBuffer.end();
 
+		vk::raii::Fence fence(device, vk::FenceCreateInfo());
 		graphicsQueue.submit(
 			vk::SubmitInfo {
 				.commandBufferCount = 1,
 				.pCommandBuffers    = &*commandBuffer
 			},
-			nullptr);
-
-		graphicsQueue.waitIdle();
+			*fence);
+		device.waitForFences(*fence, vk::True, UINT64_MAX);
 	}
 }
