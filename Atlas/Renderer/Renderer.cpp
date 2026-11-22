@@ -155,6 +155,31 @@ namespace Atlas
 		s_RendererAPI->EndRenderPass();
 	}
 
+	void Renderer::EndSceneRenderPass()
+	{
+		s_RendererAPI->EndSceneRenderPass();
+	}
+
+	void Renderer::BeginImGuiRenderPass()
+	{
+		s_RendererAPI->BeginImGuiRenderPass();
+	}
+
+	void* Renderer::GetViewportTexture()
+	{
+		return s_RendererAPI->GetViewportTexture();
+	}
+
+	void* Renderer::GetViewportImageView()
+	{
+		return s_RendererAPI->GetViewportImageView();
+	}
+
+	void Renderer::SetViewportTexture(void* texture)
+	{
+		s_RendererAPI->SetViewportTexture(texture);
+	}
+
 	void Renderer::DrawQuad()
 	{
 		s_RendererAPI->Draw(s_RendererData.QuadVertexBuffer, s_RendererData.QuadIndexBuffer, s_RendererData.CameraUniformBuffer);

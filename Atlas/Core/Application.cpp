@@ -29,6 +29,9 @@ namespace Atlas
 				m_ImGuiLayer->Begin();
 				m_Renderer->BeginRenderPass();
 				m_Renderer->DrawQuad();
+				m_Renderer->EndSceneRenderPass();
+				m_Renderer->BeginImGuiRenderPass();
+				OnImGuiRender();
 				m_ImGuiLayer->End();
 				m_Renderer->EndRenderPass();
 			}

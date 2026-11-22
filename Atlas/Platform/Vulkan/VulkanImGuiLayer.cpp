@@ -22,6 +22,29 @@ namespace Atlas
 		ImGui::CreateContext();
 		ImGuiIO& io = ImGui::GetIO();
 		io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
+		ImGui::StyleColorsDark();
+
+		ImGuiStyle& style = ImGui::GetStyle();
+		style.WindowRounding = 0.0f;
+		style.FrameRounding = 2.0f;
+		style.Colors[ImGuiCol_WindowBg] = ImVec4{ 0.165f, 0.188f, 0.208f, 1.0f };
+		style.Colors[ImGuiCol_DockingEmptyBg] = ImVec4{ 0.0f, 0.0f, 0.0f, 0.0f };
+		style.Colors[ImGuiCol_PopupBg] = ImVec4{ 0.130f, 0.153f, 0.173f, 1.0f };
+		style.Colors[ImGuiCol_Text] = ImVec4{ 1.0f, 1.0f, 1.0f, 1.0f };
+		style.Colors[ImGuiCol_TextDisabled] = ImVec4{ 0.522f, 0.600f, 0.679f, 1.0f };
+		style.Colors[ImGuiCol_Border] = ImVec4{ 0.416f, 0.440f, 0.459f, 1.0f };
+		style.Colors[ImGuiCol_MenuBarBg] = ImVec4{ 0.130f, 0.153f, 0.173f, 1.0f };
+		style.Colors[ImGuiCol_TitleBg] = ImVec4{ 0.274f, 0.298f, 0.318f, 1.0f };
+		style.Colors[ImGuiCol_TitleBgActive] = ImVec4{ 0.274f, 0.298f, 0.318f, 1.0f };
+		style.Colors[ImGuiCol_Tab] = ImVec4{ 0.274f, 0.298f, 0.318f, 1.0f };
+		style.Colors[ImGuiCol_TabHovered] = ImVec4{ 0.165f, 0.188f, 0.208f, 1.0f };
+		style.Colors[ImGuiCol_TabSelected] = ImVec4{ 0.204f, 0.227f, 0.247f, 1.0f };
+		style.Colors[ImGuiCol_FrameBg] = ImVec4{ 0.204f, 0.227f, 0.247f, 1.0f };
+		style.Colors[ImGuiCol_FrameBgHovered] = ImVec4{ 0.130f, 0.153f, 0.173f, 1.0f };
+		style.Colors[ImGuiCol_Button] = ImVec4{ 0.130f, 0.153f, 0.173f, 1.0f };
+		style.Colors[ImGuiCol_ButtonHovered] = ImVec4{ 0.090f, 0.114f, 0.133f, 1.0f };
+		style.Colors[ImGuiCol_Header] = ImVec4{ 0.130f, 0.153f, 0.173f, 1.0f };
+		style.Colors[ImGuiCol_HeaderHovered] = ImVec4{ 0.090f, 0.114f, 0.133f, 1.0f };
 
 		ImGui_ImplGlfw_InitForVulkan(
 			static_cast<GLFWwindow*>(Application::Get().GetWindow().GetNativeWindow()),
@@ -72,6 +95,30 @@ namespace Atlas
 			throw std::runtime_error("Failed to initialize ImGui Vulkan backend");
 		}
 
+		RegisterViewportTexture(Renderer::GetViewportImageView());
+	}
+
+	void VulkanImGuiLayer::RegisterViewportTexture(void* imageView)
+	{
+		RemoveViewportTexture();
+		m_RegisteredImageView = imageView;
+		if (imageView == nullptr)
+			return;
+
+		m_ViewportTexture = ImGui_ImplVulkan_AddTexture(
+			static_cast<VkImageView>(imageView),
+			VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+		Renderer::SetViewportTexture(static_cast<void*>(m_ViewportTexture));
+	}
+
+	void VulkanImGuiLayer::RemoveViewportTexture()
+	{
+		if (m_ViewportTexture != VK_NULL_HANDLE)
+		{
+			ImGui_ImplVulkan_RemoveTexture(m_ViewportTexture);
+			m_ViewportTexture = VK_NULL_HANDLE;
+			Renderer::SetViewportTexture(nullptr);
+		}
 	}
 
 	VulkanImGuiLayer::~VulkanImGuiLayer()
@@ -87,6 +134,10 @@ namespace Atlas
 
 	void VulkanImGuiLayer::Begin()
 	{
+		void* imageView = Renderer::GetViewportImageView();
+		if (imageView != m_RegisteredImageView)
+			RegisterViewportTexture(imageView);
+
 		ImGui_ImplVulkan_NewFrame();
 		ImGui_ImplGlfw_NewFrame();
 		ImGui::NewFrame();

@@ -29,7 +29,12 @@ namespace Atlas
 		static void FramebufferResized();
 
 		static void BeginRenderPass();
+		static void EndSceneRenderPass();
+		static void BeginImGuiRenderPass();
 		static void EndRenderPass();
+		static void* GetViewportTexture();
+		static void* GetViewportImageView();
+		static void SetViewportTexture(void* texture);
 
 		static void DrawQuad();
 

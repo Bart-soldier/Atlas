@@ -29,7 +29,71 @@ namespace Atlas
             std::filesystem::path(ATLAS_SHADER_DIR) / "slang.spv");
         m_FrameManager = std::make_unique<VulkanFrameManager>(device, queueIndex, m_MaxFramesInFlight, swapChainImages);
         m_ImagesInFlight.resize(swapChainImages.size(), nullptr);
+        CreateViewportResources();
 	}
+
+    void VulkanRendererAPI::EndSceneRenderPass()
+    {
+        if (!m_FrameActive)
+            return;
+
+        auto& commandBuffer = m_FrameManager->GetCommandBuffer(m_FrameIndex);
+        commandBuffer.endRendering();
+        TransitionViewportImage(
+            vk::ImageLayout::eColorAttachmentOptimal,
+            vk::ImageLayout::eShaderReadOnlyOptimal);
+    }
+
+    void VulkanRendererAPI::BeginImGuiRenderPass()
+    {
+        if (!m_FrameActive)
+            return;
+
+        VulkanContext& context = static_cast<VulkanContext&>(Renderer::GetGraphicsContext());
+        const auto& swapChainImages = context.GetSwapChainImages();
+        const auto& swapChainImageViews = context.GetSwapChainImageViews();
+        const auto& extent = context.GetSwapChainExtent();
+
+        TransitionImageLayout(
+            swapChainImages,
+            m_ImageIndex,
+            vk::ImageLayout::eUndefined,
+            vk::ImageLayout::eColorAttachmentOptimal,
+            {},
+            vk::AccessFlagBits2::eColorAttachmentWrite,
+            vk::PipelineStageFlagBits2::eTopOfPipe,
+            vk::PipelineStageFlagBits2::eColorAttachmentOutput);
+
+        vk::RenderingAttachmentInfo attachmentInfo = {
+            .imageView = swapChainImageViews[m_ImageIndex],
+            .imageLayout = vk::ImageLayout::eColorAttachmentOptimal,
+            .loadOp = vk::AttachmentLoadOp::eClear,
+            .storeOp = vk::AttachmentStoreOp::eStore,
+            .clearValue = vk::ClearColorValue(0.0f, 0.0f, 0.0f, 1.0f)
+        };
+        vk::RenderingInfo renderingInfo = {
+            .renderArea = { .offset = { 0, 0 }, .extent = extent },
+            .layerCount = 1,
+            .colorAttachmentCount = 1,
+            .pColorAttachments = &attachmentInfo
+        };
+        m_FrameManager->GetCommandBuffer(m_FrameIndex).beginRendering(renderingInfo);
+    }
+
+    void* VulkanRendererAPI::GetViewportTexture() const
+    {
+        return m_ViewportTexture;
+    }
+
+    void* VulkanRendererAPI::GetViewportImageView() const
+    {
+        return m_ViewportImageViewHandle;
+    }
+
+    void VulkanRendererAPI::SetViewportTexture(void* texture)
+    {
+        m_ViewportTexture = texture;
+    }
 
 	void VulkanRendererAPI::SetViewport(uint32_t x, uint32_t y, uint32_t width, uint32_t height)
 	{
@@ -98,6 +162,7 @@ namespace Atlas
         const vk::raii::SwapchainKHR&           swapChain           = context.GetSwapChain();
         const std::vector<vk::Image>&           swapChainImages     = context.GetSwapChainImages();
 
+        m_FrameManager->GetCommandBuffer(m_FrameIndex).endRendering();
         StopRecordingCommandBuffer(m_ImageIndex, swapChainImages);
 
         vk::PipelineStageFlags waitDestinationStageMask(vk::PipelineStageFlagBits::eColorAttachmentOutput);
@@ -156,6 +221,8 @@ namespace Atlas
         const VulkanContext& context = static_cast<const VulkanContext&>(Renderer::GetGraphicsContext());
         m_FrameManager->RecreateRenderFinishedSemaphores(context.GetSwapChainImages());
         m_ImagesInFlight.assign(context.GetSwapChainImages().size(), nullptr);
+        DestroyViewportResources();
+        CreateViewportResources();
         m_GraphicsPipeline = std::make_unique<VulkanPipeline>(
             context.GetDevice(),
             context.GetSwapChainSurfaceFormat(),
@@ -199,41 +266,109 @@ namespace Atlas
         commandBuffer.begin({});
 
         // Before starting rendering, transition the swapchain image to vk::ImageLayout::eColorAttachmentOptimal
-        TransitionImageLayout(
-            swapChainImages,
-            imageIndex,
-            vk::ImageLayout::eUndefined,
-            vk::ImageLayout::eColorAttachmentOptimal,
-            {},                                                  // srcAccessMask (no need to wait for previous operations)
-            vk::AccessFlagBits2::eColorAttachmentWrite,          // dstAccessMask
-            vk::PipelineStageFlagBits2::eColorAttachmentOutput,  // srcStage
-            vk::PipelineStageFlagBits2::eColorAttachmentOutput   // dstStage
-        );
-
-        vk::ClearValue clearColor = vk::ClearColorValue(0.0f, 0.0f, 0.0f, 1.0f);
+        TransitionViewportImage(
+            m_ViewportImageLayout,
+            vk::ImageLayout::eColorAttachmentOptimal);
 
         vk::RenderingAttachmentInfo attachmentInfo = {
-            .imageView   = swapChainImageViews[imageIndex],
+            .imageView = m_ViewportImageView,
             .imageLayout = vk::ImageLayout::eColorAttachmentOptimal,
-            .loadOp      = vk::AttachmentLoadOp::eClear,
-            .storeOp     = vk::AttachmentStoreOp::eStore,
-            .clearValue  = clearColor
+            .loadOp = vk::AttachmentLoadOp::eClear,
+            .storeOp = vk::AttachmentStoreOp::eStore,
+            .clearValue = vk::ClearColorValue(0.0f, 0.0f, 0.0f, 1.0f)
         };
-
         vk::RenderingInfo renderingInfo = {
-            .renderArea = {
-                .offset = {0, 0},
-                .extent = swapChainExtent
-            },
-            .layerCount           = 1,
+            .renderArea = { .offset = { 0, 0 }, .extent = swapChainExtent },
+            .layerCount = 1,
             .colorAttachmentCount = 1,
-            .pColorAttachments    = &attachmentInfo
+            .pColorAttachments = &attachmentInfo
         };
-
         commandBuffer.beginRendering(renderingInfo);
         commandBuffer.bindPipeline  (vk::PipelineBindPoint::eGraphics, *m_GraphicsPipeline->GetPipeline());
         commandBuffer.setViewport   (0, vk::Viewport(0.0f, static_cast<float>(swapChainExtent.height), static_cast<float>(swapChainExtent.width), -static_cast<float>(swapChainExtent.height), 0.0f, 1.0f));
         commandBuffer.setScissor    (0, vk::Rect2D(vk::Offset2D(0, 0), swapChainExtent));
+    }
+
+    void VulkanRendererAPI::CreateViewportResources()
+    {
+        const VulkanContext& context = static_cast<const VulkanContext&>(Renderer::GetGraphicsContext());
+        const auto& device = context.GetDevice();
+        const auto extent = context.GetSwapChainExtent();
+        const auto format = context.GetSwapChainSurfaceFormat().format;
+
+        vk::ImageCreateInfo imageInfo = {
+            .imageType = vk::ImageType::e2D,
+            .format = format,
+            .extent = { extent.width, extent.height, 1 },
+            .mipLevels = 1,
+            .arrayLayers = 1,
+            .samples = vk::SampleCountFlagBits::e1,
+            .tiling = vk::ImageTiling::eOptimal,
+            .usage = vk::ImageUsageFlagBits::eColorAttachment | vk::ImageUsageFlagBits::eSampled,
+            .sharingMode = vk::SharingMode::eExclusive,
+            .initialLayout = vk::ImageLayout::eUndefined
+        };
+        m_ViewportImage = vk::raii::Image(device, imageInfo);
+        auto requirements = m_ViewportImage.getMemoryRequirements();
+        auto properties = context.GetPhysicalDevice().getMemoryProperties();
+        uint32_t memoryType = ~0u;
+        for (uint32_t i = 0; i < properties.memoryTypeCount; ++i)
+        {
+            if ((requirements.memoryTypeBits & (1u << i)) &&
+                (properties.memoryTypes[i].propertyFlags & vk::MemoryPropertyFlagBits::eDeviceLocal))
+            {
+                memoryType = i;
+                break;
+            }
+        }
+        if (memoryType == ~0u)
+            throw std::runtime_error("Failed to find viewport image memory type");
+        m_ViewportImageMemory = vk::raii::DeviceMemory(device, vk::MemoryAllocateInfo{
+            .allocationSize = requirements.size,
+            .memoryTypeIndex = memoryType
+        });
+        m_ViewportImage.bindMemory(*m_ViewportImageMemory, 0);
+
+        m_ViewportImageView = vk::raii::ImageView(device, vk::ImageViewCreateInfo{
+            .image = *m_ViewportImage,
+            .viewType = vk::ImageViewType::e2D,
+            .format = format,
+            .subresourceRange = { vk::ImageAspectFlagBits::eColor, 0, 1, 0, 1 }
+        });
+        m_ViewportSampler = vk::raii::Sampler(device, vk::SamplerCreateInfo{
+            .magFilter = vk::Filter::eLinear,
+            .minFilter = vk::Filter::eLinear,
+            .mipmapMode = vk::SamplerMipmapMode::eLinear,
+            .addressModeU = vk::SamplerAddressMode::eClampToEdge,
+            .addressModeV = vk::SamplerAddressMode::eClampToEdge,
+            .addressModeW = vk::SamplerAddressMode::eClampToEdge,
+            .maxLod = 1.0f
+        });
+        m_ViewportImageLayout = vk::ImageLayout::eUndefined;
+        m_ViewportImageViewHandle = static_cast<void*>(static_cast<VkImageView>(*m_ViewportImageView));
+    }
+
+    void VulkanRendererAPI::DestroyViewportResources()
+    {
+        m_ViewportTexture = nullptr;
+        m_ViewportSampler = nullptr;
+        m_ViewportImageView = nullptr;
+        m_ViewportImageMemory = nullptr;
+        m_ViewportImage = nullptr;
+        m_ViewportImageViewHandle = nullptr;
+    }
+
+    void VulkanRendererAPI::TransitionViewportImage(vk::ImageLayout oldLayout, vk::ImageLayout newLayout)
+    {
+        TransitionImageLayout(
+            *m_ViewportImage,
+            oldLayout,
+            newLayout,
+            oldLayout == vk::ImageLayout::eUndefined ? vk::AccessFlags2{} : vk::AccessFlagBits2::eColorAttachmentWrite,
+            newLayout == vk::ImageLayout::eShaderReadOnlyOptimal ? vk::AccessFlagBits2::eShaderSampledRead : vk::AccessFlagBits2::eColorAttachmentWrite,
+            oldLayout == vk::ImageLayout::eUndefined ? vk::PipelineStageFlagBits2::eTopOfPipe : vk::PipelineStageFlagBits2::eColorAttachmentOutput,
+            newLayout == vk::ImageLayout::eShaderReadOnlyOptimal ? vk::PipelineStageFlagBits2::eFragmentShader : vk::PipelineStageFlagBits2::eColorAttachmentOutput);
+        m_ViewportImageLayout = newLayout;
     }
 
     void VulkanRendererAPI::StopRecordingCommandBuffer(
@@ -241,8 +376,6 @@ namespace Atlas
         const std::vector<vk::Image>&           swapChainImages)
     {
         auto& commandBuffer = m_FrameManager->GetCommandBuffer(m_FrameIndex);
-
-        commandBuffer.endRendering();
 
         // After rendering, transition the swapchain image to vk::ImageLayout::ePresentSrcKHR
         TransitionImageLayout(
@@ -293,6 +426,33 @@ namespace Atlas
         };
 
         m_FrameManager->GetCommandBuffer(m_FrameIndex).pipelineBarrier2(dependency_info);
+    }
+
+    void VulkanRendererAPI::TransitionImageLayout(
+        vk::Image               image,
+        vk::ImageLayout         oldLayout,
+        vk::ImageLayout         newLayout,
+        vk::AccessFlags2        srcAccess,
+        vk::AccessFlags2        dstAccess,
+        vk::PipelineStageFlags2 srcStage,
+        vk::PipelineStageFlags2 dstStage)
+    {
+        vk::ImageMemoryBarrier2 barrier = {
+            .srcStageMask = srcStage,
+            .srcAccessMask = srcAccess,
+            .dstStageMask = dstStage,
+            .dstAccessMask = dstAccess,
+            .oldLayout = oldLayout,
+            .newLayout = newLayout,
+            .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+            .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+            .image = image,
+            .subresourceRange = { vk::ImageAspectFlagBits::eColor, 0, 1, 0, 1 }
+        };
+        m_FrameManager->GetCommandBuffer(m_FrameIndex).pipelineBarrier2(vk::DependencyInfo{
+            .imageMemoryBarrierCount = 1,
+            .pImageMemoryBarriers = &barrier
+        });
     }
 
     void VulkanRendererAPI::Draw(

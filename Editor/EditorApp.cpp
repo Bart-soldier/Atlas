@@ -1,4 +1,5 @@
 #include <Atlas/Core/EntryPoint.h>
+#include "EditorLayer.h"
 
 namespace Atlas
 {
@@ -9,6 +10,11 @@ namespace Atlas
 			: Application(spec)
 		{
 		}
+
+		void OnImGuiRender() override { m_EditorLayer.OnImGuiRender(); }
+
+	private:
+		EditorLayer m_EditorLayer;
 
 		~AtlasEditor()
 		{

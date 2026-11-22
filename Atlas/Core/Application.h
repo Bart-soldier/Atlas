@@ -47,6 +47,8 @@ namespace Atlas
 
 		const ApplicationSpecification& GetSpecification() const { return m_Specification; }
 
+		virtual void OnImGuiRender() {}
+
 	private:
 		void Run();
 

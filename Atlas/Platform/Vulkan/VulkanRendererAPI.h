@@ -25,7 +25,12 @@ namespace Atlas
 		virtual void FramebufferResized() override;
 
 		virtual void BeginRenderPass() override;
+		virtual void EndSceneRenderPass() override;
+		virtual void BeginImGuiRenderPass() override;
 		virtual void EndRenderPass()   override;
+		virtual void* GetViewportTexture() const override;
+		virtual void* GetViewportImageView() const override;
+		virtual void SetViewportTexture(void* texture) override;
 
 		virtual void Draw(
 			const std::shared_ptr<VertexBuffer> & vertexBuffer,
@@ -59,7 +64,18 @@ namespace Atlas
 			vk::AccessFlags2              dst_access_mask,
 			vk::PipelineStageFlags2       src_stage_mask,
 			vk::PipelineStageFlags2       dst_stage_mask);
+		void TransitionImageLayout(
+			vk::Image                      image,
+			vk::ImageLayout                oldLayout,
+			vk::ImageLayout                newLayout,
+			vk::AccessFlags2               srcAccess,
+			vk::AccessFlags2               dstAccess,
+			vk::PipelineStageFlags2        srcStage,
+			vk::PipelineStageFlags2        dstStage);
 		void RecreateSwapchainResources();
+		void CreateViewportResources();
+		void DestroyViewportResources();
+		void TransitionViewportImage(vk::ImageLayout oldLayout, vk::ImageLayout newLayout);
 
 		std::unique_ptr<VulkanDescriptorSetLayout> m_DescriptorSetLayout;
 		std::unique_ptr<VulkanPipeline> m_GraphicsPipeline;
@@ -73,5 +89,12 @@ namespace Atlas
 		bool     m_FrameActive        = false;
 		bool     m_FrameBufferResized = false;
 		std::vector<vk::Fence> m_ImagesInFlight;
+		vk::raii::Image m_ViewportImage = nullptr;
+		vk::raii::DeviceMemory m_ViewportImageMemory = nullptr;
+		vk::raii::ImageView m_ViewportImageView = nullptr;
+		vk::raii::Sampler m_ViewportSampler = nullptr;
+		vk::ImageLayout m_ViewportImageLayout = vk::ImageLayout::eUndefined;
+		void* m_ViewportTexture = nullptr;
+		void* m_ViewportImageViewHandle = nullptr;
 	};
 }
