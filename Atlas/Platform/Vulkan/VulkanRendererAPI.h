@@ -34,6 +34,7 @@ namespace Atlas
 
 		const uint32_t                       GetMaxFramesInFlight()   const { return m_FrameManager->GetFramesInFlight(); }
 		const uint32_t                       GetFrameIndex()          const { return m_FrameIndex; }
+		vk::CommandBuffer                    GetCurrentCommandBuffer() const { return *m_FrameManager->GetCommandBuffer(m_FrameIndex); }
 		VulkanDescriptorAllocator&            GetDescriptorAllocator()       { return *m_DescriptorAllocator; }
 		const vk::raii::DescriptorSetLayout& GetDescriptorSetLayout() const { return m_DescriptorSetLayout->GetLayout(); }
 	

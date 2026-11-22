@@ -13,6 +13,7 @@ namespace Atlas
 		m_Window->SetEventCallback(ATLAS_BIND_EVENT_FN(Application::OnEvent));
 
 		m_Renderer = std::make_unique<Renderer>(m_Specification.RendererAPI);
+		m_ImGuiLayer = ImGuiLayer::Create();
 	}
 
 	Application::~Application()
@@ -25,8 +26,10 @@ namespace Atlas
 		{
 			if (!m_Minimized)
 			{
+				m_ImGuiLayer->Begin();
 				m_Renderer->BeginRenderPass();
 				m_Renderer->DrawQuad();
+				m_ImGuiLayer->End();
 				m_Renderer->EndRenderPass();
 			}
 

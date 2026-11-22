@@ -7,6 +7,7 @@
 #include "Atlas/Core/Window.h"
 #include "Atlas/Events/ApplicationEvent.h"
 #include "Atlas/Renderer/Renderer.h"
+#include "Atlas/Renderer/ImGuiLayer.h"
 
 int main(int argc, char** argv);
 
@@ -55,6 +56,7 @@ namespace Atlas
 		ApplicationSpecification  m_Specification;
 		std::unique_ptr<Window>   m_Window;
 		std::unique_ptr<Renderer> m_Renderer;
+		std::unique_ptr<ImGuiLayer> m_ImGuiLayer;
 		bool m_Running   = true;
 		bool m_Minimized = false;
 

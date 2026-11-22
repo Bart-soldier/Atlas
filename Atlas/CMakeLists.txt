@@ -55,6 +55,7 @@ target_compile_definitions(AtlasEngine PRIVATE
 target_link_libraries(AtlasEngine 
     PUBLIC
         glm::glm
+        AtlasImGui
     PRIVATE
         Vulkan::Vulkan
         glfw
