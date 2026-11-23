@@ -1,12 +1,16 @@
 #pragma once
 
-#include "Atlas/atlaspch.h"
-
 #include "Atlas/Core/Base.h"
 
 #include "Atlas/Core/Window.h"
+#include "Atlas/Core/LayerStack.h"
+#include "Atlas/Core/Timestep.h"
+
+#include "Atlas/Events/Event.h"
 #include "Atlas/Events/ApplicationEvent.h"
+
 #include "Atlas/Renderer/Renderer.h"
+
 #include "Atlas/ImGui/ImGuiLayer.h"
 
 int main(int argc, char** argv);
@@ -27,6 +31,7 @@ namespace Atlas
 	struct ApplicationSpecification
 	{
 		std::string Name = "Atlas Application";
+		std::string WorkingDirectory;
 		Renderer::API RendererAPI = Renderer::API::Vulkan;
 		ApplicationCommandLineArgs CommandLineArgs;
 	};
@@ -39,15 +44,18 @@ namespace Atlas
 
 		void OnEvent(Event& e);
 
+		void PushLayer  (Layer* layer);
+		void PushOverlay(Layer* overlay);
+
 		Window& GetWindow() { return *m_Window; }
 
 		void Close();
 
+		ImGuiLayer* GetImGuiLayer() { return m_ImGuiLayer; }
+
 		static Application& Get() { return *s_Instance; }
 
 		const ApplicationSpecification& GetSpecification() const { return m_Specification; }
-
-		virtual void OnImGuiRender() {}
 
 	private:
 		void Run();
@@ -56,11 +64,16 @@ namespace Atlas
 		bool OnWindowResize(WindowResizeEvent& e);
 
 		ApplicationSpecification  m_Specification;
+
 		std::unique_ptr<Window>   m_Window;
 		std::unique_ptr<Renderer> m_Renderer;
-		std::unique_ptr<ImGuiLayer> m_ImGuiLayer;
-		bool m_Running   = true;
-		bool m_Minimized = false;
+
+		LayerStack m_LayerStack;
+		ImGuiLayer* m_ImGuiLayer;
+
+		bool  m_Running       = true;
+		bool  m_Minimized     = false;
+		float m_LastFrameTime = 0.0f;
 
 		static Application* s_Instance;
 		friend int ::main(int argc, char** argv);

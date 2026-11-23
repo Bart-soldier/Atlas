@@ -1,11 +1,42 @@
 #include "EditorLayer.h"
 
+#include "Atlas/Utils/PlatformUtils.h"
+
 #include <imgui.h>
 #include <imgui_internal.h>
 #include <Atlas/Renderer/Renderer.h>
 
 namespace Atlas
 {
+	EditorLayer::EditorLayer()
+		: Layer("EditorLayer")
+	{}
+
+	void EditorLayer::OnAttach()
+	{
+	}
+
+	void EditorLayer::OnDetach()
+	{
+	}
+
+	void EditorLayer::OnUpdate(Timestep ts)
+	{
+	}
+
+	void EditorLayer::OnEvent(Event& e)
+	{
+		//if (m_SceneState == SceneState::Edit && m_ViewportHovered)
+		//{
+		//	m_EditorCamera.OnEvent(e);
+		//}
+
+		//EventDispatcher dispatcher(e);
+		//dispatcher.Dispatch<WindowMovedEvent>(ATLAS_BIND_EVENT_FN(EditorLayer::OnWindowMoved));
+		//dispatcher.Dispatch<KeyPressedEvent>(ATLAS_BIND_EVENT_FN(EditorLayer::OnKeyPressed));
+		//dispatcher.Dispatch<MouseButtonPressedEvent>(ATLAS_BIND_EVENT_FN(EditorLayer::OnMouseButtonPressed));
+	}
+
 	void EditorLayer::OnImGuiRender()
 	{
 		DrawDockspace();

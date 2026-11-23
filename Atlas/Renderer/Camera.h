@@ -9,7 +9,7 @@ namespace Atlas
 	public:
 		enum class ProjectionType
 		{
-			Perspective = 0,
+			Perspective  = 0,
 			Orthographic = 1
 		};
 

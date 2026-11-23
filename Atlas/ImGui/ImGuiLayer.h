@@ -1,26 +1,33 @@
 #pragma once
 
-#include "Atlas/Core/Base.h"
+#include "Atlas/Core/Layer.h"
+
+#include "Atlas/Events/Event.h"
 
 namespace Atlas
 {
-	class Event;
-
-	class ImGuiLayer
+	class ImGuiLayer : public Layer
 	{
 	public:
-		virtual ~ImGuiLayer() = default;
+		ImGuiLayer();
+		~ImGuiLayer() = default;
 
-		virtual void Begin() = 0;
-		virtual void End() = 0;
-		virtual void OnEvent(Event& event);
+		void OnAttach()            override;
+		void OnDetach()            override;
+		void OnEvent(Event& event) override;
 
-		void SetBlockEvents(bool blockEvents) { m_BlockEvents = blockEvents; }
-		bool IsBlockingEvents() const { return m_BlockEvents; }
+		virtual void Begin() {}
+		virtual void End  () {}
 
-		static std::unique_ptr<ImGuiLayer> Create();
+		void BlockEvents(bool block) { m_BlockEvents = block; }
+
+		void SetDarkThemeColors();
+
+		uint32_t GetActiveWidgetID() const;
+
+		static ImGuiLayer* Create();
 
 	protected:
-		bool m_BlockEvents = true;
+		bool m_BlockEvents = false;
 	};
 }
