@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Atlas/Renderer/ImGuiLayer.h"
+#include "Atlas/ImGui/ImGuiLayer.h"
 
 #define VULKAN_HPP_NO_STRUCT_CONSTRUCTORS
 #include <vulkan/vulkan_raii.hpp>

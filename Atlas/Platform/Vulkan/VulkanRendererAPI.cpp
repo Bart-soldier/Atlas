@@ -345,7 +345,7 @@ namespace Atlas
             .maxLod = 1.0f
         });
         m_ViewportImageLayout = vk::ImageLayout::eUndefined;
-        m_ViewportImageViewHandle = static_cast<void*>(static_cast<VkImageView>(*m_ViewportImageView));
+        m_ViewportImageViewHandle = reinterpret_cast<void*>(static_cast<VkImageView>(*m_ViewportImageView));
     }
 
     void VulkanRendererAPI::DestroyViewportResources()

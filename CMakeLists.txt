@@ -32,6 +32,19 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(imgui)
 
+FetchContent_Declare(
+    entt
+    GIT_REPOSITORY https://github.com/skypjack/entt.git
+    GIT_TAG v3.15.0
+    GIT_SHALLOW TRUE
+)
+FetchContent_MakeAvailable(entt)
+
+add_library(AtlasEnTT INTERFACE)
+target_include_directories(AtlasEnTT INTERFACE
+    ${entt_SOURCE_DIR}/src
+)
+
 add_library(AtlasImGui STATIC
     ${imgui_SOURCE_DIR}/imgui.cpp
     ${imgui_SOURCE_DIR}/imgui_draw.cpp

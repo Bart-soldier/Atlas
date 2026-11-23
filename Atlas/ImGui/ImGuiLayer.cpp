@@ -1,6 +1,7 @@
 #include "Atlas/atlaspch.h"
 
-#include "Atlas/Renderer/ImGuiLayer.h"
+#include "Atlas/ImGui/ImGuiLayer.h"
+
 #include "Atlas/Renderer/Renderer.h"
 #include "Atlas/Platform/Vulkan/VulkanImGuiLayer.h"
 

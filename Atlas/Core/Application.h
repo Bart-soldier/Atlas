@@ -7,7 +7,7 @@
 #include "Atlas/Core/Window.h"
 #include "Atlas/Events/ApplicationEvent.h"
 #include "Atlas/Renderer/Renderer.h"
-#include "Atlas/Renderer/ImGuiLayer.h"
+#include "Atlas/ImGui/ImGuiLayer.h"
 
 int main(int argc, char** argv);
 

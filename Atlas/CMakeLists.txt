@@ -30,6 +30,8 @@ file(GLOB_RECURSE ATLAS_SOURCES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/Renderer/*.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Platform/Vulkan/*.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Platform/Windows/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Scene/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/ImGui/*.cpp"
 )
 
 file(GLOB_RECURSE ATLAS_HEADERS CONFIGURE_DEPENDS
@@ -38,6 +40,8 @@ file(GLOB_RECURSE ATLAS_HEADERS CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/Renderer/*.h"
     "${CMAKE_CURRENT_SOURCE_DIR}/Platform/Vulkan/*.h"
     "${CMAKE_CURRENT_SOURCE_DIR}/Platform/Windows/*.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Scene/*.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/ImGui/*.h"
 )
 
 add_library(AtlasEngine STATIC ${ATLAS_SOURCES} ${ATLAS_HEADERS})
@@ -56,6 +60,7 @@ target_link_libraries(AtlasEngine
     PUBLIC
         glm::glm
         AtlasImGui
+        AtlasEnTT
     PRIVATE
         Vulkan::Vulkan
         glfw

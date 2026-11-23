@@ -19,5 +19,6 @@
 #include <cstddef>
 #include <filesystem>
 #include <stdexcept>
+#include <random>
 
 #include <glm/glm.hpp>

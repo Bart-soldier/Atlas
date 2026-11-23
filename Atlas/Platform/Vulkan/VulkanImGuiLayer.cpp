@@ -81,7 +81,7 @@ namespace Atlas
 		initInfo.Device = *device;
 		initInfo.QueueFamily = context.GetQueueIndex();
 		initInfo.Queue = *context.GetQueue();
-		initInfo.DescriptorPool = *m_DescriptorPool;
+		initInfo.DescriptorPool = static_cast<VkDescriptorPool>(*m_DescriptorPool);
 		initInfo.MinImageCount = imageCount;
 		initInfo.ImageCount = imageCount;
 		initInfo.UseDynamicRendering = true;
@@ -106,9 +106,9 @@ namespace Atlas
 			return;
 
 		m_ViewportTexture = ImGui_ImplVulkan_AddTexture(
-			static_cast<VkImageView>(imageView),
+			reinterpret_cast<VkImageView>(imageView),
 			VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
-		Renderer::SetViewportTexture(static_cast<void*>(m_ViewportTexture));
+		Renderer::SetViewportTexture(reinterpret_cast<void*>(m_ViewportTexture));
 	}
 
 	void VulkanImGuiLayer::RemoveViewportTexture()
