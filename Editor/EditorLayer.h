@@ -1,6 +1,9 @@
 #pragma once
 
+#include "Atlas/Renderer/EditorCamera.h"
+#include "Atlas/Scene/Entity.h"
 #include "Atlas/Core/Layer.h"
+#include "Atlas/Events/ApplicationEvent.h"
 
 namespace Atlas
 {
@@ -21,13 +24,22 @@ namespace Atlas
 		//bool OnKeyPressed(KeyPressedEvent& e);
 		//bool OnMouseButtonPressed(MouseButtonPressedEvent& e);
 
-		void DrawDockspace();
-		void DrawSceneWindow();
-		void DrawEntitiesWindow();
-		void DrawPropertiesWindow();
-		void DrawStatsWindow();
-		void DrawContentBrowserWindow();
-		void DrawSettingsWindow();
-		void DrawToolbar();
+		// Events
+		bool OnWindowMoved(WindowMovedEvent& e) { m_ViewportInvalidated = true; return false; }
+
+		// Viewport related
+		glm::vec2 m_ViewportSize = { 0.0f, 0.0f };
+		glm::vec2 m_ViewportBounds[2] = { { 0.0f, 0.0f }, { 0.0f, 0.0f } };
+		bool m_ViewportFocused = false, m_ViewportHovered = false;
+		EditorCamera m_EditorCamera;
+		int m_GizmoType = -1;
+		//Entity* m_HoveredEntity = nullptr;
+		bool m_ViewportInvalidated = false;
+
+		enum class SceneState
+		{
+			Edit = 0, Play = 1
+		};
+		SceneState m_SceneState = SceneState::Edit;
 	};
 }

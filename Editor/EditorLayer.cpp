@@ -1,5 +1,6 @@
 #include "EditorLayer.h"
 
+#include "Atlas/Core/Application.h"
 #include "Atlas/Utils/PlatformUtils.h"
 
 #include <imgui.h>
@@ -22,6 +23,9 @@ namespace Atlas
 
 	void EditorLayer::OnUpdate(Timestep ts)
 	{
+		Renderer::BeginRenderPass();
+		Renderer::DrawQuad();
+		Renderer::EndRenderPass();
 	}
 
 	void EditorLayer::OnEvent(Event& e)
@@ -39,163 +43,249 @@ namespace Atlas
 
 	void EditorLayer::OnImGuiRender()
 	{
-		DrawDockspace();
-		DrawSceneWindow();
-		DrawEntitiesWindow();
-		DrawPropertiesWindow();
-		DrawStatsWindow();
-		DrawContentBrowserWindow();
-		DrawSettingsWindow();
-		DrawToolbar();
-	}
+		/*ImGui::ShowDemoWindow();*/
 
-	void EditorLayer::DrawDockspace()
-	{
 		static bool dockspaceOpen = true;
-		constexpr ImGuiDockNodeFlags dockspaceFlags = ImGuiDockNodeFlags_PassthruCentralNode;
+		static bool opt_fullscreen_persistant = true;
+		bool opt_fullscreen = opt_fullscreen_persistant;
+		static ImGuiDockNodeFlags dockspace_flags = ImGuiDockNodeFlags_None;
 
-		ImGuiWindowFlags windowFlags = ImGuiWindowFlags_MenuBar | ImGuiWindowFlags_NoDocking;
-		windowFlags |= ImGuiWindowFlags_NoBackground;
-		const ImGuiViewport* viewport = ImGui::GetMainViewport();
-		ImGui::SetNextWindowPos(viewport->Pos);
-		ImGui::SetNextWindowSize(viewport->Size);
-		ImGui::SetNextWindowViewport(viewport->ID);
-		ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
-		ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+		// We are using the ImGuiWindowFlags_NoDocking flag to make the parent window not dockable into,
+		// because it would be confusing to have two docking targets within each others.
+		ImGuiWindowFlags window_flags = ImGuiWindowFlags_MenuBar | ImGuiWindowFlags_NoDocking;
+		if (opt_fullscreen)
+		{
+			ImGuiViewport* viewport = ImGui::GetMainViewport();
+			ImGui::SetNextWindowPos(viewport->Pos);
+			ImGui::SetNextWindowSize(viewport->Size);
+			ImGui::SetNextWindowViewport(viewport->ID);
+			ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
+			ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+			window_flags |= ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove;
+			window_flags |= ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoNavFocus;
+		}
+
+		// When using ImGuiDockNodeFlags_PassthruCentralNode, DockSpace() will render our background and handle the pass-thru hole, so we ask Begin() to not render a background.
+		if (dockspace_flags & ImGuiDockNodeFlags_PassthruCentralNode)
+			window_flags |= ImGuiWindowFlags_NoBackground;
+
+		// Important: note that we proceed even if Begin() returns false (aka window is collapsed).
+		// This is because we want to keep our DockSpace() active. If a DockSpace() is inactive, 
+		// all active windows docked into it will lose their parent and become undocked.
+		// We cannot preserve the docking relationship between an active window and an inactive docking, otherwise 
+		// any change of dockspace/settings would lead to windows being stuck in limbo and never being visible.
 		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
-		windowFlags |= ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoCollapse |
-			ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
-			ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoNavFocus;
+		ImGui::Begin("DockSpace Demo", &dockspaceOpen, window_flags);
+		ImGui::PopStyleVar();
 
-		ImGui::Begin("DockSpace Demo", &dockspaceOpen, windowFlags);
-		ImGui::PopStyleVar(3);
+		if (opt_fullscreen)
+			ImGui::PopStyleVar(2);
+
+		// DockSpace
+		ImGuiIO& io = ImGui::GetIO();
+		ImGuiStyle& style = ImGui::GetStyle();
+		float minWinSizeX = style.WindowMinSize.x;
+		style.WindowMinSize.x = 370.0f;
+		if (io.ConfigFlags & ImGuiConfigFlags_DockingEnable)
+		{
+			ImGuiID dockspace_id = ImGui::GetID("MyDockSpace");
+			ImGui::DockSpace(dockspace_id, ImVec2(0.0f, 0.0f), dockspace_flags);
+		}
+
+		style.WindowMinSize.x = minWinSizeX;
 
 		if (ImGui::BeginMenuBar())
 		{
 			if (ImGui::BeginMenu("File"))
 			{
-				ImGui::MenuItem("New Scene");
-				ImGui::MenuItem("Open Scene...");
-				ImGui::MenuItem("Save Scene");
+				if (ImGui::MenuItem("New Project"))
+				{
+					//NewProject();
+				}
+
+				if (ImGui::MenuItem("Open Project...", "Ctrl+O"))
+				{
+					//OpenProject();
+				}
+
+				if (ImGui::MenuItem("Save Project"))
+				{
+					//SaveProject();
+				}
+
 				ImGui::Separator();
-				ImGui::MenuItem("Exit");
+
+				if (ImGui::MenuItem("New Scene", "Ctrl+N"))
+				{
+					//NewScene();
+				}
+
+				if (ImGui::MenuItem("Open Scene"))
+				{
+					//OpenScene();
+				}
+
+				if (ImGui::MenuItem("Save Scene", "Ctrl+S"))
+				{
+					//SaveScene();
+				}
+
+				if (ImGui::MenuItem("Save Scene As...", "Ctrl+Shift+S"))
+				{
+					//SaveSceneAs();
+				}
+
+				ImGui::Separator();
+
+				if (ImGui::MenuItem("Exit"))
+				{
+					Application::Get().Close();
+				}
+
 				ImGui::EndMenu();
 			}
-			if (ImGui::BeginMenu("View"))
+
+			if (ImGui::BeginMenu("Model"))
 			{
-				ImGui::MenuItem("Scene");
-				ImGui::MenuItem("Entities");
-				ImGui::MenuItem("Properties");
-				ImGui::MenuItem("Content Browser");
+				if (ImGui::MenuItem("Load..."))
+				{
+					//LoadModel();
+				}
+
 				ImGui::EndMenu();
 			}
+
 			ImGui::EndMenuBar();
 		}
 
-		if (ImGui::GetIO().ConfigFlags & ImGuiConfigFlags_DockingEnable)
+		//m_SceneHierarchyPanel.OnImGuiRender();
+		//m_SceneSettingsPanel.OnImGuiRender();
+		//m_ContentBrowserPanel->OnImGuiRender();
+
+		ImGui::Begin("Renderer Stats");
+
+		ImGui::Text("API: %s", Renderer::GetAPI() == Renderer::API::Vulkan ? "Vulkan" : "None");
+
+		std::string name = "None";
+		//if (m_HoveredEntity && m_HoveredEntity->HasComponent<TagComponent>())
+		//	name = m_HoveredEntity->GetComponent<TagComponent>().Tag;
+		ImGui::Text("Hovered Entity: %s", name.c_str());
+
+		//auto stats = Renderer::GetStats();
+		//ImGui::Text("\nDraw Calls: %d", stats.DrawCalls);
+		//ImGui::Text("Quad Count: %d", stats.QuadCount);
+		//ImGui::Text("Circle Count: %d", stats.CircleCount);
+		//ImGui::Text("Line Count: %d", stats.LineCount);
+		//ImGui::Text("Mesh Count: %d", stats.MeshCount);
+		//ImGui::Text("Vertices: %d", stats.TotalVertexCount);
+		//ImGui::Text("Indices: %d", stats.TotalIndexCount);
+		//ImGui::Text("Selection Count: %d", stats.SelectionCount);
+
+		ImGui::End();
+
+		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2{ 0, 0 });
+		ImGui::Begin("Viewport");
+
+		if (m_ViewportInvalidated)
 		{
-			const ImGuiID dockspaceId = ImGui::GetID("MyDockSpace");
-			ImGui::DockSpace(dockspaceId, ImVec2(0.0f, 0.0f), dockspaceFlags);
+			auto viewportMinRegion = ImGui::GetWindowContentRegionMin();
+			auto viewportMaxRegion = ImGui::GetWindowContentRegionMax();
+			auto viewportOffset = ImGui::GetWindowPos();
+			m_ViewportBounds[0] = { viewportMinRegion.x + viewportOffset.x, viewportMinRegion.y + viewportOffset.y };
+			m_ViewportBounds[1] = { viewportMaxRegion.x + viewportOffset.x, viewportMaxRegion.y + viewportOffset.y };
+			m_ViewportInvalidated = false;
+		}
 
-			static bool layoutCreated = false;
-			if (!layoutCreated)
+		m_ViewportFocused = ImGui::IsWindowFocused();
+		// TODO : Check blocked shortcut events
+		//Application::Get().GetImGuiLayer()->BlockEvents(!m_ViewportFocused && !m_ViewportHovered);
+
+		ImVec2 viewportPanelSize = ImGui::GetContentRegionAvail();
+		m_ViewportSize = { viewportPanelSize.x, viewportPanelSize.y };
+
+		void* viewportTexture = Renderer::GetViewportTexture();
+
+		ImGui::Image(viewportTexture, ImVec2{ m_ViewportSize.x, m_ViewportSize.y }, ImVec2{ 0, 1 }, ImVec2{ 1, 0 });
+
+		if (ImGui::BeginDragDropTarget())
+		{
+			if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("CONTENT_BROWSER_ITEM"))
 			{
-				layoutCreated = true;
-				ImGui::DockBuilderRemoveNode(dockspaceId);
-				ImGui::DockBuilderAddNode(dockspaceId, ImGuiDockNodeFlags_DockSpace);
-				ImGui::DockBuilderSetNodeSize(dockspaceId, viewport->Size);
+				const wchar_t* path = (const wchar_t*)payload->Data;
+				//OpenScene(path);
+			}
+			ImGui::EndDragDropTarget();
+		}
 
-				ImGuiID centralId = dockspaceId;
-				ImGuiID leftId = 0;
-				ImGuiID rightId = 0;
-				ImGuiID bottomId = 0;
-				ImGuiID toolbarId = 0;
-				ImGui::DockBuilderSplitNode(centralId, ImGuiDir_Left, 0.20f, &leftId, &centralId);
-				ImGui::DockBuilderSplitNode(centralId, ImGuiDir_Right, 0.20f, &rightId, &centralId);
-				ImGui::DockBuilderSplitNode(centralId, ImGuiDir_Down, 0.20f, &bottomId, &centralId);
-				ImGui::DockBuilderSplitNode(centralId, ImGuiDir_Up, 0.05f, &toolbarId, &centralId);
+		// Gizmos
+		/*
+		Entity* selectedEntity = m_SceneHierarchyPanel.GetSelectedEntity();
+		if (selectedEntity && m_GizmoType != -1)
+		{
+			ImGuizmo::SetOrthographic((int)m_EditorCamera.GetProjectionType());
+			ImGuizmo::SetDrawlist();
 
-				ImGui::DockBuilderDockWindow("Entities", leftId);
-				ImGui::DockBuilderDockWindow("Stats", leftId);
-				ImGui::DockBuilderDockWindow("Properties", rightId);
-				ImGui::DockBuilderDockWindow("Settings", rightId);
-				ImGui::DockBuilderDockWindow("Content Browser", bottomId);
-				ImGui::DockBuilderDockWindow("Toolbar", toolbarId);
-				ImGui::DockBuilderDockWindow("Scene", centralId);
-				ImGui::DockBuilderFinish(dockspaceId);
+			ImGuizmo::SetRect(m_ViewportBounds[0].x, m_ViewportBounds[0].y, m_ViewportBounds[1].x - m_ViewportBounds[0].x, m_ViewportBounds[1].y - m_ViewportBounds[0].y);
+
+			// Editor camera
+			const glm::mat4& cameraProjection = m_EditorCamera.GetProjection();
+			glm::mat4 cameraView = m_EditorCamera.GetViewMatrix();
+
+			// Entity transform
+			auto& transformComponent = selectedEntity->GetComponent<TransformComponent>();
+			glm::mat4 transform = m_ActiveScene->GetEntityTransform(selectedEntity);
+
+			// Snapping
+			bool snap = Input::IsKeyPressed(Key::LeftControl);
+			float snapValue = 0.5f; // Snap to 0.5m for translation/scale
+			// Snap to 45 degrees for rotation
+			if (m_GizmoType == ImGuizmo::OPERATION::ROTATE)
+			{
+				snapValue = 45.0f;
+			}
+
+			float snapValues[3] = { snapValue, snapValue, snapValue };
+
+			ImGuizmo::Manipulate(glm::value_ptr(cameraView), glm::value_ptr(cameraProjection),
+				(ImGuizmo::OPERATION)m_GizmoType, ImGuizmo::LOCAL, glm::value_ptr(transform),
+				nullptr, snap ? snapValues : nullptr);
+
+			if (ImGuizmo::IsUsing())
+			{
+				glm::vec3 translation, rotation, scale;
+				Math::DecomposeTransform(transform, translation, rotation, scale);
+
+				glm::vec3 deltaRotation = rotation - transformComponent.Rotation;
+				transformComponent.Translation = translation;
+				transformComponent.Rotation += deltaRotation;
+				transformComponent.Scale = scale;
 			}
 		}
+		*/
 
-		ImGui::End();
-	}
-
-	void EditorLayer::DrawSceneWindow()
-	{
-		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
-		ImGui::SetNextWindowBgAlpha(0.0f);
-		ImGui::Begin("Scene", nullptr, ImGuiWindowFlags_NoBackground);
-		const ImVec2 viewportSize = ImGui::GetContentRegionAvail();
-		if (void* viewportTexture = Renderer::GetViewportTexture())
-		{
-			ImGui::Image(viewportTexture, viewportSize, ImVec2(0.0f, 1.0f), ImVec2(1.0f, 0.0f));
-		}
-		ImGui::End();
 		ImGui::PopStyleVar();
-	}
 
-	void EditorLayer::DrawEntitiesWindow()
-	{
-		ImGui::Begin("Entities");
-		ImGui::TextDisabled("Scene entities");
-		ImGui::Separator();
-		ImGui::BulletText("Rotating Quad");
+		/*
+		if (IsViewportClickable() && ImGui::BeginPopupContextWindow())
+		{
+			if (ImGui::MenuItem("Duplicate Entity"))
+			{
+				OnDuplicateEntity();
+			}
+
+			if (ImGui::MenuItem("Delete Entity"))
+			{
+				OnDestroyEntity();
+			}
+
+			ImGui::EndPopup();
+		}
+		*/
+		
 		ImGui::End();
-	}
 
-	void EditorLayer::DrawPropertiesWindow()
-	{
-		ImGui::Begin("Properties");
-		ImGui::TextDisabled("Entity properties");
-		ImGui::Separator();
-		ImGui::Text("No entity selected");
-		ImGui::End();
-	}
+		//UI_Toolbar();
 
-	void EditorLayer::DrawStatsWindow()
-	{
-		ImGui::Begin("Stats");
-		ImGui::Text("Renderer: Vulkan");
-		ImGui::Text("Draw calls: --");
-		ImGui::Text("Frame time: --");
-		ImGui::End();
-	}
-
-	void EditorLayer::DrawContentBrowserWindow()
-	{
-		ImGui::Begin("Content Browser");
-		ImGui::TextDisabled("Assets");
-		ImGui::Separator();
-		ImGui::Text("No content browser is connected yet.");
-		ImGui::End();
-	}
-
-	void EditorLayer::DrawSettingsWindow()
-	{
-		ImGui::Begin("Settings");
-		ImGui::TextDisabled("Editor settings");
-		static bool vsync = true;
-		ImGui::Checkbox("VSync", &vsync);
-		ImGui::End();
-	}
-
-	void EditorLayer::DrawToolbar()
-	{
-		ImGui::Begin("Toolbar", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoScrollbar);
-		ImGui::Button("Play");
-		ImGui::SameLine();
-		ImGui::Button("Stop");
-		ImGui::SameLine();
-		ImGui::TextDisabled("Edit mode");
 		ImGui::End();
 	}
 }

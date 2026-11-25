@@ -23,7 +23,7 @@ namespace Atlas
 
 		m_Renderer = std::make_unique<Renderer>(m_Specification.RendererAPI);
 		
-		m_ImGuiLayer = new ImGuiLayer();
+		m_ImGuiLayer = ImGuiLayer::Create();
 		PushOverlay(m_ImGuiLayer);
 	}
 
@@ -57,22 +57,14 @@ namespace Atlas
 				{
 					layer->OnUpdate(timestep);
 				}
-
-				m_ImGuiLayer->Begin();
-
-				m_Renderer->BeginRenderPass();
-				m_Renderer->DrawQuad();
-				m_Renderer->EndSceneRenderPass();
-				m_Renderer->BeginImGuiRenderPass();
-
-				for (Layer* layer : m_LayerStack)
-				{
-					layer->OnImGuiRender();
-				}
-
-				m_ImGuiLayer->End();
-				m_Renderer->EndRenderPass();
 			}
+
+			m_ImGuiLayer->Begin();
+			for (Layer* layer : m_LayerStack)
+			{
+				layer->OnImGuiRender();
+			}
+			m_ImGuiLayer->End();
 
 			m_Window->OnUpdate();
 		}

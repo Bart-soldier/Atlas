@@ -200,7 +200,7 @@ namespace Atlas
             .imageColorSpace  = m_SwapChainSurfaceFormat.colorSpace,
             .imageExtent      = m_SwapChainExtent,
             .imageArrayLayers = 1,
-            .imageUsage       = vk::ImageUsageFlagBits::eColorAttachment,
+            .imageUsage       = vk::ImageUsageFlagBits::eColorAttachment | vk::ImageUsageFlagBits::eSampled,
             .imageSharingMode = vk::SharingMode::eExclusive,
             .preTransform     = surfaceCapabilities.currentTransform,
             .compositeAlpha   = vk::CompositeAlphaFlagBitsKHR::eOpaque,

@@ -29,55 +29,6 @@ namespace Atlas
             std::filesystem::path(ATLAS_SHADER_DIR) / "slang.spv");
         m_FrameManager = std::make_unique<VulkanFrameManager>(device, queueIndex, m_MaxFramesInFlight, swapChainImages);
         m_ImagesInFlight.resize(swapChainImages.size(), nullptr);
-        CreateViewportResources();
-	}
-
-    void VulkanRendererAPI::EndSceneRenderPass()
-    {
-        if (!m_FrameActive)
-            return;
-
-        auto& commandBuffer = m_FrameManager->GetCommandBuffer(m_FrameIndex);
-        commandBuffer.endRendering();
-        TransitionViewportImage(
-            vk::ImageLayout::eColorAttachmentOptimal,
-            vk::ImageLayout::eShaderReadOnlyOptimal);
-    }
-
-    void VulkanRendererAPI::BeginImGuiRenderPass()
-    {
-        if (!m_FrameActive)
-            return;
-
-        VulkanContext& context = static_cast<VulkanContext&>(Renderer::GetGraphicsContext());
-        const auto& swapChainImages = context.GetSwapChainImages();
-        const auto& swapChainImageViews = context.GetSwapChainImageViews();
-        const auto& extent = context.GetSwapChainExtent();
-
-        TransitionImageLayout(
-            swapChainImages,
-            m_ImageIndex,
-            vk::ImageLayout::eUndefined,
-            vk::ImageLayout::eColorAttachmentOptimal,
-            {},
-            vk::AccessFlagBits2::eColorAttachmentWrite,
-            vk::PipelineStageFlagBits2::eTopOfPipe,
-            vk::PipelineStageFlagBits2::eColorAttachmentOutput);
-
-        vk::RenderingAttachmentInfo attachmentInfo = {
-            .imageView = swapChainImageViews[m_ImageIndex],
-            .imageLayout = vk::ImageLayout::eColorAttachmentOptimal,
-            .loadOp = vk::AttachmentLoadOp::eClear,
-            .storeOp = vk::AttachmentStoreOp::eStore,
-            .clearValue = vk::ClearColorValue(0.0f, 0.0f, 0.0f, 1.0f)
-        };
-        vk::RenderingInfo renderingInfo = {
-            .renderArea = { .offset = { 0, 0 }, .extent = extent },
-            .layerCount = 1,
-            .colorAttachmentCount = 1,
-            .pColorAttachments = &attachmentInfo
-        };
-        m_FrameManager->GetCommandBuffer(m_FrameIndex).beginRendering(renderingInfo);
     }
 
     void* VulkanRendererAPI::GetViewportTexture() const
@@ -119,6 +70,7 @@ namespace Atlas
 
         auto [result, imageIndex] = swapChain.acquireNextImage(UINT64_MAX, *m_FrameManager->GetImageAvailableSemaphore(m_FrameIndex), nullptr);
         m_ImageIndex = imageIndex;
+        m_ViewportImageViewHandle = reinterpret_cast<void*>(static_cast<VkImageView>(*swapChainImageViews[m_ImageIndex]));
 
         if (result == vk::Result::eErrorOutOfDateKHR)
         {
@@ -221,8 +173,6 @@ namespace Atlas
         const VulkanContext& context = static_cast<const VulkanContext&>(Renderer::GetGraphicsContext());
         m_FrameManager->RecreateRenderFinishedSemaphores(context.GetSwapChainImages());
         m_ImagesInFlight.assign(context.GetSwapChainImages().size(), nullptr);
-        DestroyViewportResources();
-        CreateViewportResources();
         m_GraphicsPipeline = std::make_unique<VulkanPipeline>(
             context.GetDevice(),
             context.GetSwapChainSurfaceFormat(),
@@ -265,13 +215,18 @@ namespace Atlas
         auto& commandBuffer = m_FrameManager->GetCommandBuffer(m_FrameIndex);
         commandBuffer.begin({});
 
-        // Before starting rendering, transition the swapchain image to vk::ImageLayout::eColorAttachmentOptimal
-        TransitionViewportImage(
-            m_ViewportImageLayout,
-            vk::ImageLayout::eColorAttachmentOptimal);
+        TransitionImageLayout(
+            swapChainImages,
+            imageIndex,
+            vk::ImageLayout::eUndefined,
+            vk::ImageLayout::eColorAttachmentOptimal,
+            {},
+            vk::AccessFlagBits2::eColorAttachmentWrite,
+            vk::PipelineStageFlagBits2::eTopOfPipe,
+            vk::PipelineStageFlagBits2::eColorAttachmentOutput);
 
         vk::RenderingAttachmentInfo attachmentInfo = {
-            .imageView = m_ViewportImageView,
+            .imageView = swapChainImageViews[imageIndex],
             .imageLayout = vk::ImageLayout::eColorAttachmentOptimal,
             .loadOp = vk::AttachmentLoadOp::eClear,
             .storeOp = vk::AttachmentStoreOp::eStore,
@@ -287,88 +242,6 @@ namespace Atlas
         commandBuffer.bindPipeline  (vk::PipelineBindPoint::eGraphics, *m_GraphicsPipeline->GetPipeline());
         commandBuffer.setViewport   (0, vk::Viewport(0.0f, static_cast<float>(swapChainExtent.height), static_cast<float>(swapChainExtent.width), -static_cast<float>(swapChainExtent.height), 0.0f, 1.0f));
         commandBuffer.setScissor    (0, vk::Rect2D(vk::Offset2D(0, 0), swapChainExtent));
-    }
-
-    void VulkanRendererAPI::CreateViewportResources()
-    {
-        const VulkanContext& context = static_cast<const VulkanContext&>(Renderer::GetGraphicsContext());
-        const auto& device = context.GetDevice();
-        const auto extent = context.GetSwapChainExtent();
-        const auto format = context.GetSwapChainSurfaceFormat().format;
-
-        vk::ImageCreateInfo imageInfo = {
-            .imageType = vk::ImageType::e2D,
-            .format = format,
-            .extent = { extent.width, extent.height, 1 },
-            .mipLevels = 1,
-            .arrayLayers = 1,
-            .samples = vk::SampleCountFlagBits::e1,
-            .tiling = vk::ImageTiling::eOptimal,
-            .usage = vk::ImageUsageFlagBits::eColorAttachment | vk::ImageUsageFlagBits::eSampled,
-            .sharingMode = vk::SharingMode::eExclusive,
-            .initialLayout = vk::ImageLayout::eUndefined
-        };
-        m_ViewportImage = vk::raii::Image(device, imageInfo);
-        auto requirements = m_ViewportImage.getMemoryRequirements();
-        auto properties = context.GetPhysicalDevice().getMemoryProperties();
-        uint32_t memoryType = ~0u;
-        for (uint32_t i = 0; i < properties.memoryTypeCount; ++i)
-        {
-            if ((requirements.memoryTypeBits & (1u << i)) &&
-                (properties.memoryTypes[i].propertyFlags & vk::MemoryPropertyFlagBits::eDeviceLocal))
-            {
-                memoryType = i;
-                break;
-            }
-        }
-        if (memoryType == ~0u)
-            throw std::runtime_error("Failed to find viewport image memory type");
-        m_ViewportImageMemory = vk::raii::DeviceMemory(device, vk::MemoryAllocateInfo{
-            .allocationSize = requirements.size,
-            .memoryTypeIndex = memoryType
-        });
-        m_ViewportImage.bindMemory(*m_ViewportImageMemory, 0);
-
-        m_ViewportImageView = vk::raii::ImageView(device, vk::ImageViewCreateInfo{
-            .image = *m_ViewportImage,
-            .viewType = vk::ImageViewType::e2D,
-            .format = format,
-            .subresourceRange = { vk::ImageAspectFlagBits::eColor, 0, 1, 0, 1 }
-        });
-        m_ViewportSampler = vk::raii::Sampler(device, vk::SamplerCreateInfo{
-            .magFilter = vk::Filter::eLinear,
-            .minFilter = vk::Filter::eLinear,
-            .mipmapMode = vk::SamplerMipmapMode::eLinear,
-            .addressModeU = vk::SamplerAddressMode::eClampToEdge,
-            .addressModeV = vk::SamplerAddressMode::eClampToEdge,
-            .addressModeW = vk::SamplerAddressMode::eClampToEdge,
-            .maxLod = 1.0f
-        });
-        m_ViewportImageLayout = vk::ImageLayout::eUndefined;
-        m_ViewportImageViewHandle = reinterpret_cast<void*>(static_cast<VkImageView>(*m_ViewportImageView));
-    }
-
-    void VulkanRendererAPI::DestroyViewportResources()
-    {
-        m_ViewportTexture = nullptr;
-        m_ViewportSampler = nullptr;
-        m_ViewportImageView = nullptr;
-        m_ViewportImageMemory = nullptr;
-        m_ViewportImage = nullptr;
-        m_ViewportImageViewHandle = nullptr;
-    }
-
-    void VulkanRendererAPI::TransitionViewportImage(vk::ImageLayout oldLayout, vk::ImageLayout newLayout)
-    {
-        TransitionImageLayout(
-            *m_ViewportImage,
-            oldLayout,
-            newLayout,
-            oldLayout == vk::ImageLayout::eUndefined ? vk::AccessFlags2{} : vk::AccessFlagBits2::eColorAttachmentWrite,
-            newLayout == vk::ImageLayout::eShaderReadOnlyOptimal ? vk::AccessFlagBits2::eShaderSampledRead : vk::AccessFlagBits2::eColorAttachmentWrite,
-            oldLayout == vk::ImageLayout::eUndefined ? vk::PipelineStageFlagBits2::eTopOfPipe : vk::PipelineStageFlagBits2::eColorAttachmentOutput,
-            newLayout == vk::ImageLayout::eShaderReadOnlyOptimal ? vk::PipelineStageFlagBits2::eFragmentShader : vk::PipelineStageFlagBits2::eColorAttachmentOutput);
-        m_ViewportImageLayout = newLayout;
     }
 
     void VulkanRendererAPI::StopRecordingCommandBuffer(
