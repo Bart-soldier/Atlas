@@ -137,15 +137,12 @@ namespace Atlas
 
 	void VulkanImGuiLayer::End()
 	{
-		ImGuiIO&     io  = ImGui::GetIO();
-		Application& app = Application::Get();
-		io.DisplaySize = ImVec2((float)app.GetWindow().GetWidth(), (float)app.GetWindow().GetHeight());
-
 		ImGui::Render();
 
 		const auto& rendererAPI = static_cast<const VulkanRendererAPI&>(Renderer::GetRendererAPI());
 		ImGui_ImplVulkan_RenderDrawData(ImGui::GetDrawData(), rendererAPI.GetCurrentCommandBuffer());
 
+		ImGuiIO& io = ImGui::GetIO();
 		if (io.ConfigFlags & ImGuiConfigFlags_ViewportsEnable)
 		{
 			GLFWwindow* backup_current_context = glfwGetCurrentContext();
@@ -154,6 +151,4 @@ namespace Atlas
 			glfwMakeContextCurrent(backup_current_context);
 		}
 	}
-
-
 }
