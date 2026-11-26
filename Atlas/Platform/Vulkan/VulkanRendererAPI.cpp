@@ -114,7 +114,6 @@ namespace Atlas
         const vk::raii::SwapchainKHR&           swapChain           = context.GetSwapChain();
         const std::vector<vk::Image>&           swapChainImages     = context.GetSwapChainImages();
 
-        m_FrameManager->GetCommandBuffer(m_FrameIndex).endRendering();
         StopRecordingCommandBuffer(m_ImageIndex, swapChainImages);
 
         vk::PipelineStageFlags waitDestinationStageMask(vk::PipelineStageFlagBits::eColorAttachmentOutput);
@@ -220,24 +219,32 @@ namespace Atlas
             imageIndex,
             vk::ImageLayout::eUndefined,
             vk::ImageLayout::eColorAttachmentOptimal,
-            {},
-            vk::AccessFlagBits2::eColorAttachmentWrite,
-            vk::PipelineStageFlagBits2::eTopOfPipe,
-            vk::PipelineStageFlagBits2::eColorAttachmentOutput);
+            {},                                                  // srcAccessMask (no need to wait for previous operations)
+            vk::AccessFlagBits2::eColorAttachmentWrite,          // dstAccessMask
+            vk::PipelineStageFlagBits2::eColorAttachmentOutput,  // srcStage
+            vk::PipelineStageFlagBits2::eColorAttachmentOutput   // dstStage
+        );
+
+        vk::ClearValue clearColor = vk::ClearColorValue(0.0f, 0.0f, 0.0f, 1.0f);
 
         vk::RenderingAttachmentInfo attachmentInfo = {
-            .imageView = swapChainImageViews[imageIndex],
+            .imageView   = swapChainImageViews[imageIndex],
             .imageLayout = vk::ImageLayout::eColorAttachmentOptimal,
-            .loadOp = vk::AttachmentLoadOp::eClear,
-            .storeOp = vk::AttachmentStoreOp::eStore,
-            .clearValue = vk::ClearColorValue(0.0f, 0.0f, 0.0f, 1.0f)
+            .loadOp      = vk::AttachmentLoadOp::eClear,
+            .storeOp     = vk::AttachmentStoreOp::eStore,
+            .clearValue  = clearColor
         };
+
         vk::RenderingInfo renderingInfo = {
-            .renderArea = { .offset = { 0, 0 }, .extent = swapChainExtent },
-            .layerCount = 1,
+            .renderArea = {
+                .offset = { 0, 0 },
+                .extent = swapChainExtent
+        },
+            .layerCount           = 1,
             .colorAttachmentCount = 1,
-            .pColorAttachments = &attachmentInfo
+            .pColorAttachments    = &attachmentInfo
         };
+
         commandBuffer.beginRendering(renderingInfo);
         commandBuffer.bindPipeline  (vk::PipelineBindPoint::eGraphics, *m_GraphicsPipeline->GetPipeline());
         commandBuffer.setViewport   (0, vk::Viewport(0.0f, static_cast<float>(swapChainExtent.height), static_cast<float>(swapChainExtent.width), -static_cast<float>(swapChainExtent.height), 0.0f, 1.0f));
@@ -249,6 +256,8 @@ namespace Atlas
         const std::vector<vk::Image>&           swapChainImages)
     {
         auto& commandBuffer = m_FrameManager->GetCommandBuffer(m_FrameIndex);
+
+        commandBuffer.endRendering();
 
         // After rendering, transition the swapchain image to vk::ImageLayout::ePresentSrcKHR
         TransitionImageLayout(
@@ -264,6 +273,7 @@ namespace Atlas
 
         commandBuffer.end();
     }
+
     void VulkanRendererAPI::TransitionImageLayout(
         const std::vector<vk::Image>& swapChainImages,
         uint32_t                      imageIndex,
@@ -299,33 +309,6 @@ namespace Atlas
         };
 
         m_FrameManager->GetCommandBuffer(m_FrameIndex).pipelineBarrier2(dependency_info);
-    }
-
-    void VulkanRendererAPI::TransitionImageLayout(
-        vk::Image               image,
-        vk::ImageLayout         oldLayout,
-        vk::ImageLayout         newLayout,
-        vk::AccessFlags2        srcAccess,
-        vk::AccessFlags2        dstAccess,
-        vk::PipelineStageFlags2 srcStage,
-        vk::PipelineStageFlags2 dstStage)
-    {
-        vk::ImageMemoryBarrier2 barrier = {
-            .srcStageMask = srcStage,
-            .srcAccessMask = srcAccess,
-            .dstStageMask = dstStage,
-            .dstAccessMask = dstAccess,
-            .oldLayout = oldLayout,
-            .newLayout = newLayout,
-            .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
-            .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
-            .image = image,
-            .subresourceRange = { vk::ImageAspectFlagBits::eColor, 0, 1, 0, 1 }
-        };
-        m_FrameManager->GetCommandBuffer(m_FrameIndex).pipelineBarrier2(vk::DependencyInfo{
-            .imageMemoryBarrierCount = 1,
-            .pImageMemoryBarriers = &barrier
-        });
     }
 
     void VulkanRendererAPI::Draw(

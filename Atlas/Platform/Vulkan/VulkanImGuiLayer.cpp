@@ -43,12 +43,14 @@ namespace Atlas
 			vk::DescriptorPoolSize{ vk::DescriptorType::eStorageBufferDynamic, 1000 },
 			vk::DescriptorPoolSize{ vk::DescriptorType::eInputAttachment,      1000 }
 		};
+
 		vk::DescriptorPoolCreateInfo poolInfo{
 			.flags         = vk::DescriptorPoolCreateFlagBits::eFreeDescriptorSet,
 			.maxSets       = 1000 * static_cast<uint32_t>(poolSizes.size()),
 			.poolSizeCount = static_cast<uint32_t>(poolSizes.size()),
 			.pPoolSizes    = poolSizes.data()
 		};
+
 		m_DescriptorPool = vk::raii::DescriptorPool(device, poolInfo);
 
 		const uint32_t imageCount  = static_cast<uint32_t>(context.GetSwapChainImages().size());
@@ -59,9 +61,9 @@ namespace Atlas
 		initInfo.Instance            = *context.GetInstance();
 		initInfo.PhysicalDevice      = *context.GetPhysicalDevice();
 		initInfo.Device              = *device;
-		initInfo.QueueFamily         = context.GetQueueIndex();
+		initInfo.QueueFamily         =  context.GetQueueIndex();
 		initInfo.Queue               = *context.GetQueue();
-		initInfo.DescriptorPool      = static_cast<VkDescriptorPool>(*m_DescriptorPool);
+		initInfo.DescriptorPool      = *m_DescriptorPool;
 		initInfo.MinImageCount       = imageCount;
 		initInfo.ImageCount          = imageCount;
 		initInfo.UseDynamicRendering = true;
