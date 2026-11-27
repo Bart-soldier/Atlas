@@ -74,11 +74,13 @@ namespace Atlas
 	};
 
 	VulkanPipeline::VulkanPipeline(
-		const vk::raii::Device& device,
-		const vk::SurfaceFormatKHR& surfaceFormat,
+		const vk::raii::Device&              device,
+		const vk::SurfaceFormatKHR&          swapChainSurfaceFormat,
 		const vk::raii::DescriptorSetLayout& descriptorSetLayout,
-		const std::filesystem::path& shaderPath)
+		const std::filesystem::path&         shaderPath
+	)
 	{
+		// TODO SHADER REFACTOR
 		VulkanShader shader(device, shaderPath);
 
 		vk::PipelineShaderStageCreateInfo vertShaderStageInfo {
@@ -92,8 +94,10 @@ namespace Atlas
 			.pName  = "fragMain"
 		};
 		vk::PipelineShaderStageCreateInfo shaderStages[] = { vertShaderStageInfo, fragShaderStageInfo };
+		// END TODO
 
-		auto bindingDescription = QuadVertex::GetBindingDescription();
+		// TODO BINDING REFACTOR
+		auto bindingDescription    = QuadVertex::GetBindingDescription();
 		auto attributeDescriptions = QuadVertex::GetAttributeDescriptions();
 		vk::PipelineVertexInputStateCreateInfo vertexInputInfo {
 			.vertexBindingDescriptionCount   = 1,
@@ -101,14 +105,17 @@ namespace Atlas
 			.vertexAttributeDescriptionCount = static_cast<uint32_t>(attributeDescriptions.size()),
 			.pVertexAttributeDescriptions    = attributeDescriptions.data()
 		};
+		// END TODO
 
 		vk::PipelineInputAssemblyStateCreateInfo inputAssembly {
 			.topology = vk::PrimitiveTopology::eTriangleList
 		};
+
 		vk::PipelineViewportStateCreateInfo viewportState {
 			.viewportCount = 1,
 			.scissorCount  = 1
 		};
+
 		vk::PipelineRasterizationStateCreateInfo rasterizer {
 			.depthClampEnable        = vk::False,
 			.rasterizerDiscardEnable = vk::False,
@@ -118,10 +125,12 @@ namespace Atlas
 			.depthBiasEnable         = vk::False,
 			.lineWidth               = 1.0f
 		};
+
 		vk::PipelineMultisampleStateCreateInfo multisampling {
 			.rasterizationSamples = vk::SampleCountFlagBits::e1,
 			.sampleShadingEnable  = vk::False
 		};
+
 		vk::PipelineColorBlendAttachmentState colorBlendAttachment {
 			.blendEnable    = vk::False,
 			.colorWriteMask = vk::ColorComponentFlagBits::eR |
@@ -129,24 +138,28 @@ namespace Atlas
 							  vk::ColorComponentFlagBits::eB |
 							  vk::ColorComponentFlagBits::eA
 		};
+
 		vk::PipelineColorBlendStateCreateInfo colorBlending {
 			.logicOpEnable   = vk::False,
 			.logicOp         = vk::LogicOp::eCopy,
 			.attachmentCount = 1,
 			.pAttachments    = &colorBlendAttachment
 		};
+
 		const std::array<vk::DynamicState, 2> dynamicStates = {
 			vk::DynamicState::eViewport,
 			vk::DynamicState::eScissor
 		};
+
 		vk::PipelineDynamicStateCreateInfo dynamicState {
 			.dynamicStateCount = static_cast<uint32_t>(dynamicStates.size()),
 			.pDynamicStates    = dynamicStates.data()
 		};
 
 		vk::PipelineLayoutCreateInfo pipelineLayoutInfo {
-			.setLayoutCount = 1,
-			.pSetLayouts    = &*descriptorSetLayout
+			.setLayoutCount         = 1,
+			.pSetLayouts            = &*descriptorSetLayout,
+			.pushConstantRangeCount = 0
 		};
 		m_Layout = vk::raii::PipelineLayout(device, pipelineLayoutInfo);
 
@@ -166,7 +179,7 @@ namespace Atlas
 			},
 			{
 				.colorAttachmentCount    = 1,
-				.pColorAttachmentFormats = &surfaceFormat.format
+				.pColorAttachmentFormats = &swapChainSurfaceFormat.format
 			}
 		};
 

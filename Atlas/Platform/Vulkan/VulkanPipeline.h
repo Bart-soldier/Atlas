@@ -11,16 +11,17 @@ namespace Atlas
 	{
 	public:
 		VulkanPipeline(
-			const vk::raii::Device& device,
-			const vk::SurfaceFormatKHR& surfaceFormat,
+			const vk::raii::Device&              device,
+			const vk::SurfaceFormatKHR&          swapChainSurfaceFormat,
 			const vk::raii::DescriptorSetLayout& descriptorSetLayout,
-			const std::filesystem::path& shaderPath);
+			const std::filesystem::path&         shaderPath
+		);
 
-		const vk::raii::Pipeline& GetPipeline() const { return m_Pipeline; }
-		const vk::raii::PipelineLayout& GetLayout() const { return m_Layout; }
+		const vk::raii::Pipeline&       GetPipeline() const { return m_Pipeline; }
+		const vk::raii::PipelineLayout& GetLayout()   const { return m_Layout; }
 
 	private:
-		vk::raii::PipelineLayout m_Layout = nullptr;
+		vk::raii::PipelineLayout m_Layout   = nullptr;
 		vk::raii::Pipeline       m_Pipeline = nullptr;
 	};
 }

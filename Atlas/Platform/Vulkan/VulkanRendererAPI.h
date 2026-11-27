@@ -64,10 +64,10 @@ namespace Atlas
 			vk::PipelineStageFlags2       src_stage_mask,
 			vk::PipelineStageFlags2       dst_stage_mask);
 
-		std::unique_ptr<VulkanDescriptorSetLayout> m_DescriptorSetLayout;
 		std::unique_ptr<VulkanPipeline>            m_GraphicsPipeline;
-		std::unique_ptr<VulkanDescriptorAllocator> m_DescriptorAllocator;
 		std::unique_ptr<VulkanFrameManager>        m_FrameManager;
+		std::unique_ptr<VulkanDescriptorAllocator> m_DescriptorAllocator;
+		std::unique_ptr<VulkanDescriptorSetLayout> m_DescriptorSetLayout;
 
 		uint32_t m_ImageIndex         = 0;
 		uint32_t m_FrameIndex         = 0;
