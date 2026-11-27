@@ -15,9 +15,9 @@ namespace Atlas
 		virtual void WaitIdle          () = 0;
 		virtual void FramebufferResized() = 0;
 
-		virtual void BeginRenderPass() = 0;
-		virtual void EndRenderPass()   = 0;
-		virtual void* GetViewportTexture() const = 0;
+		virtual void BeginRenderingPass() = 0;
+		virtual void EndRenderingPass()   = 0;
+		virtual void* GetViewportTexture()   const = 0;
 		virtual void* GetViewportImageView() const = 0;
 		virtual void SetViewportTexture(void* texture) = 0;
 

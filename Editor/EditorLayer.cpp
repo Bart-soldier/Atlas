@@ -27,7 +27,7 @@ namespace Atlas
 		else
 		{
 			//m_ContentBrowserPanel = CreateScope<ContentBrowserPanel>();
-			//New3DStarterScene();
+			New2DStarterScene();
 			m_EditorCamera = EditorCamera(30.0f, 1.778f, 0.1f, 1000.0f);
 		}
 	}
@@ -38,10 +38,10 @@ namespace Atlas
 
 	void EditorLayer::OnUpdate(Timestep ts)
 	{
-		//if (m_ActiveScene == nullptr)
-		//{
-		//	return;
-		//}
+		if (m_ActiveScene == nullptr)
+		{
+			return;
+		}
 
 		//// Resize
 		//if (Renderer::ResizeFramebuffer((uint32_t)m_ViewportSize.x, (uint32_t)m_ViewportSize.y))
@@ -51,11 +51,7 @@ namespace Atlas
 		//	m_ViewportInvalidated = true;
 		//}
 
-		glm::vec2 position{ 0 };
-		glm::vec2 size{ 1, 1 };
-		glm::vec4 color{ 255, 0, 0, 1 };
-
-		Renderer::BeginRenderPass();
+		Renderer::BeginRenderingPass();
 
 		switch (m_SceneState)
 		{
@@ -67,26 +63,24 @@ namespace Atlas
 				//}
 
 				m_EditorCamera.OnUpdate(ts);
-				Renderer::BeginScene(m_EditorCamera);
 
-				//if (m_ActiveScene)
-				//{
-				//	m_ActiveScene->OnUpdateEditor(ts, m_EditorCamera, m_SceneHierarchyPanel.GetSelectedEntity());
-				//}
+				if (m_ActiveScene)
+				{
+					m_ActiveScene->OnUpdateEditor(ts, m_EditorCamera, nullptr/*, m_SceneHierarchyPanel.GetSelectedEntity()*/);
+				}
 				break;
 			}
 			case SceneState::Play:
 			{
-				//if (m_ActiveScene)
-				//{
-				//	m_ActiveScene->OnUpdateRuntime(ts);
-				//}
+				if (m_ActiveScene)
+				{
+					m_ActiveScene->OnUpdateRuntime(ts);
+				}
 				break;
 			}
 		}
 
-		Renderer::DrawQuad(position, size, color);
-		Renderer::EndRenderPass();
+		Renderer::EndRenderingPass();
 	}
 
 	void EditorLayer::OnEvent(Event& e)
@@ -348,5 +342,58 @@ namespace Atlas
 		//UI_Toolbar();
 
 		ImGui::End();
+	}
+
+	std::shared_ptr<Scene> EditorLayer::NewScene()
+	{
+		std::shared_ptr<Scene> newScene = std::make_shared<Scene>();
+		SetEditorScene(newScene);
+		return newScene;
+	}
+
+	std::shared_ptr<Scene> EditorLayer::NewScene(std::string name)
+	{
+		std::shared_ptr<Scene> newScene = std::make_shared<Scene>(name);
+		SetEditorScene(newScene);
+		return newScene;
+	}
+
+	std::shared_ptr<Scene> EditorLayer::New2DStarterScene()
+	{
+		std::shared_ptr<Scene> newScene = std::make_shared<Scene>("Starter Scene");
+		SetEditorScene(newScene);
+
+		Entity* squareEntity = newScene->CreateEntity("White Square");
+		squareEntity->AddComponent<SpriteRendererComponent>();
+
+		Entity* secondSquareEntity = newScene->CreateEntity("Red Square");
+		secondSquareEntity->AddComponent<SpriteRendererComponent>();
+		secondSquareEntity->GetComponent<SpriteRendererComponent>().Color  = glm::vec4(1.0f, 0.0f, 0.0f, 1.0f);
+		secondSquareEntity->GetComponent<TransformComponent>().Translation = glm::vec3(1.0f, 0.0f, 0.0f);
+
+		Entity* cameraEntity = newScene->CreateEntity("Camera");
+		cameraEntity->AddComponent<CameraComponent>();
+		CameraComponent* cameraComponent = &cameraEntity->GetComponent<CameraComponent>();
+		cameraComponent->Camera.SetProjectionType(Camera::ProjectionType::Orthographic);
+		cameraComponent->Camera.SetOrthographicFarClip(2.0f);
+
+		return newScene;
+	}
+
+	void EditorLayer::SetEditorScene(std::shared_ptr<Scene> scene)
+	{
+		SetEditorScene(scene, std::filesystem::path());
+	}
+
+	void EditorLayer::SetEditorScene(std::shared_ptr<Scene> scene, const std::filesystem::path& path)
+	{
+		m_EditorScene = scene;
+		m_EditorScene->OnViewportResize((uint32_t)m_ViewportSize.x, (uint32_t)m_ViewportSize.y);
+		//m_SceneHierarchyPanel.SetContext(m_EditorScene);
+		//m_SceneSettingsPanel.SetContext(m_EditorScene);
+
+		m_ActiveScene     = m_EditorScene;
+		m_EditorScenePath = path;
+		m_HoveredEntity   = nullptr;
 	}
 }

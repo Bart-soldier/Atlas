@@ -19,11 +19,11 @@ namespace Atlas
 		static_assert(sizeof(T) == 0);
 	}
 
-	//template<>
-	//void Scene::DrawComponent<SpriteRendererComponent>(Entity* entity, const glm::mat4& transform, const SpriteRendererComponent& component)
-	//{
-	//	Renderer::DrawSprite(transform, component, (int)entity->GetHandle());
-	//}
+	template<>
+	void Scene::DrawComponent<SpriteRendererComponent>(Entity* entity, const glm::mat4& transform, const SpriteRendererComponent& component)
+	{
+		Renderer::DrawSprite(transform, component, (int)entity->GetHandle());
+	}
 
 	//template<>
 	//void Scene::DrawComponent<MeshComponent>(Entity* entity, const glm::mat4& transform, const MeshComponent& component)
@@ -157,6 +157,7 @@ namespace Atlas
 			const TransformComponent& cameraTransform = m_PrimaryCamera->GetComponent<TransformComponent>();
 
 			Renderer::BeginScene(camera, cameraTransform);
+			DrawSceneForward(cameraTransform.Translation, false, nullptr);
 			Renderer::EndScene();
 		}
 	}
@@ -165,6 +166,7 @@ namespace Atlas
 	{
 
 		Renderer::BeginScene(camera);
+		DrawSceneForward(camera.GetPosition(), true, selectedEntity);
 		Renderer::EndScene();
 	}
 
@@ -295,14 +297,88 @@ namespace Atlas
 		return cameras;
 	}
 
+	void Scene::DrawSceneForward(const glm::vec3& cameraPosition, bool isEditor, Entity* selectedEntity)
+	{
+		std::map<float, entt::entity> transparentEntities;
+		bool isSelectedEntityTransparent = false;
+
+		std::vector<Entity*> selectedEntities;
+
+		if (selectedEntity)
+		{
+			selectedEntities = selectedEntity->GetAllChildren();
+			selectedEntities.push_back(selectedEntity);
+		}
+
+		auto group = m_Registry.group<TransformComponent>(entt::get<SpriteRendererComponent>);
+		for (auto entityHandle : group)
+		{
+			Entity* entity = GetEntity(entityHandle);
+			auto [transform, sprite] = group.get<TransformComponent, SpriteRendererComponent>(entityHandle);
+
+			if (sprite.Color.a < 1.0f)
+			{
+				transparentEntities[glm::length(cameraPosition - transform.Translation)] = entityHandle;
+
+				if (selectedEntity != nullptr && std::find(selectedEntities.begin(), selectedEntities.end(), entity) != selectedEntities.end())
+				{
+					isSelectedEntityTransparent = true;
+				}
+			}
+			else
+			{
+				if (selectedEntity != nullptr && std::find(selectedEntities.begin(), selectedEntities.end(), entity) != selectedEntities.end())
+				{
+					continue;
+				}
+
+				DrawComponent<SpriteRendererComponent>(entity, GetEntityTransform(entity), sprite);
+			}
+		}
+
+		//if (selectedEntity && !isSelectedEntityTransparent)
+		//{
+		//	if (selectedEntity->TryGetComponent<MeshComponent>() == nullptr)
+		//	{
+		//		DrawSelectedEntity(selectedEntities);
+		//	}
+
+		//	{
+		//		DrawSelectedEntityOutline(selectedEntities);
+		//	}
+		//}
+
+		if (transparentEntities.size())
+		{
+			//Renderer::NextBatch();
+
+			for (std::map<float, entt::entity>::reverse_iterator it = transparentEntities.rbegin(); it != transparentEntities.rend(); ++it)
+			{
+				if (isSelectedEntityTransparent && it->second == *selectedEntity)
+				{
+					//if (selectedEntity->TryGetComponent<MeshComponent>() == nullptr)
+					//{
+					//	DrawSelectedEntity(selectedEntities);
+					//}
+
+					//DrawSelectedEntityOutline(selectedEntities);
+				}
+				else
+				{
+					DrawEntity(GetEntity(it->second));
+				}
+			}
+		}
+	}
+
 	void Scene::DrawEntity(Entity* entity)
 	{
 		glm::mat4 transform = GetEntityTransform(entity);
 
-		//if (entity->HasComponent<SpriteRendererComponent>())
-		//{
-		//	DrawComponent<SpriteRendererComponent>(entity, transform, m_Registry.get<SpriteRendererComponent>(entity->GetHandle()));
-		//}
+		if (entity->HasComponent<SpriteRendererComponent>())
+		{
+			DrawComponent<SpriteRendererComponent>(entity, transform, m_Registry.get<SpriteRendererComponent>(entity->GetHandle()));
+		}
 		//else if (entity->HasComponent<MeshComponent>())
 		//{
 		//	DrawComponent<MeshComponent>(entity, transform, m_Registry.get<MeshComponent>(entity->GetHandle()));

@@ -24,8 +24,8 @@ namespace Atlas
 		virtual void WaitIdle          () override;
 		virtual void FramebufferResized() override;
 
-		virtual void BeginRenderPass() override;
-		virtual void EndRenderPass()   override;
+		virtual void BeginRenderingPass() override;
+		virtual void EndRenderingPass()   override;
 
 		virtual void* GetViewportTexture  () const        override;
 		virtual void* GetViewportImageView() const        override;

@@ -35,8 +35,8 @@ namespace Atlas
 		static void WaitIdle();
 		static void FramebufferResized();
 
-		static void BeginRenderPass();
-		static void EndRenderPass();
+		static void BeginRenderingPass();
+		static void EndRenderingPass();
 		static void* GetViewportTexture();
 		static void* GetViewportImageView();
 		static void SetViewportTexture(void* texture);
@@ -51,6 +51,8 @@ namespace Atlas
 		static void DrawRotatedQuad(const glm::vec2& position,  const glm::vec2& size,  const glm::vec4& color, float rotation);
 		static void DrawRotatedQuad(const glm::vec3& position,  const glm::vec2& size,  const glm::vec4& color, float rotation);
 		static void DrawQuad       (const glm::mat4& transform, const glm::vec4& color, int entityID = -1);
+
+		static void DrawSprite(const glm::mat4& transform, const SpriteRendererComponent& src, int entityID);
 
 	private:
 		static void Init();

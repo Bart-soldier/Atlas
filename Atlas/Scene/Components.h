@@ -66,11 +66,53 @@ namespace Atlas
 		CameraComponent(const CameraComponent&) = default;
 	};
 
+	struct SpriteRendererComponent
+	{
+		enum RenderType
+		{
+			Square,
+			Circle
+		};
+
+		// Common
+		RenderType Type = Square;
+		glm::vec4 Color{ 1.0f, 1.0f, 1.0f, 1.0f };
+
+		// Square-specific
+		//Ref<Texture2D> Texture;
+		float TilingFactor = 1.0f;
+		bool  SpriteSheet  = false;
+		//Ref<SubTexture2D> SubTexture;
+		glm::vec2 SubTextureCoords     = {  0,  0 };
+		glm::vec2 SubTextureCellSize   = { 32, 32 };
+		glm::vec2 SubTextureSpriteSize = {  1,  1 };
+
+		// Circle specific
+		float Thickness = 1.0f;
+		float Fade      = 0.005f;
+
+		void ResetTextureValues()
+		{
+			//Texture              = nullptr;
+			TilingFactor         = 1.0f;
+			SpriteSheet          = false;
+			//SubTexture           = nullptr;
+			SubTextureCoords     = {  0,  0 };
+			SubTextureCellSize   = { 32, 32 };
+			SubTextureSpriteSize = {  1,  1 };
+		}
+
+		SpriteRendererComponent() = default;
+		SpriteRendererComponent(const SpriteRendererComponent&) = default;
+		SpriteRendererComponent(const glm::vec4& color)
+			: Color(color) {}
+	};
+
 	template<typename... Component>
 	struct ComponentGroup
 	{
 	};
 
 	using AllComponents =
-		ComponentGroup<TransformComponent, CameraComponent>;
+		ComponentGroup<TransformComponent, CameraComponent, SpriteRendererComponent>;
 }

@@ -51,7 +51,7 @@ namespace Atlas
 	{
 	}
 
-    void VulkanRendererAPI::BeginRenderPass()
+    void VulkanRendererAPI::BeginRenderingPass()
     {
         VulkanContext& context = static_cast<VulkanContext&>(Renderer::GetGraphicsContext());
         
@@ -90,7 +90,7 @@ namespace Atlas
         StartRecordingCommandBuffer(m_ImageIndex, swapChainImages, swapChainExtent, swapChainImageViews);
     }
 
-    void VulkanRendererAPI::EndRenderPass()
+    void VulkanRendererAPI::EndRenderingPass()
     {
         VulkanContext& context = static_cast<VulkanContext&>(Renderer::GetGraphicsContext());
         

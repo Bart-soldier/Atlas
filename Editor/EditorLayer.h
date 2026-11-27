@@ -24,6 +24,14 @@ namespace Atlas
 		//bool OnKeyPressed(KeyPressedEvent& e);
 		//bool OnMouseButtonPressed(MouseButtonPressedEvent& e);
 
+		std::shared_ptr<Scene> NewScene();
+		std::shared_ptr<Scene> NewScene(std::string name);
+		std::shared_ptr<Scene> New2DStarterScene();
+
+		void SetEditorScene(std::shared_ptr<Scene> scene);
+		void SetEditorScene(std::shared_ptr<Scene> scene, const std::filesystem::path& path);
+
+
 		// Events
 		bool OnWindowMoved(WindowMovedEvent& e) { m_ViewportInvalidated = true; return false; }
 
@@ -33,7 +41,7 @@ namespace Atlas
 		bool m_ViewportFocused = false, m_ViewportHovered = false;
 		EditorCamera m_EditorCamera;
 		int m_GizmoType = -1;
-		//Entity* m_HoveredEntity = nullptr;
+		Entity* m_HoveredEntity = nullptr;
 		bool m_ViewportInvalidated = false;
 
 		enum class SceneState
@@ -41,5 +49,9 @@ namespace Atlas
 			Edit = 0, Play = 1
 		};
 		SceneState m_SceneState = SceneState::Edit;
+
+		std::shared_ptr<Scene> m_ActiveScene;
+		std::shared_ptr<Scene> m_EditorScene;
+		std::filesystem::path  m_EditorScenePath;
 	};
 }

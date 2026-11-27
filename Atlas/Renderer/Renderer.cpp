@@ -231,14 +231,14 @@ namespace Atlas
 		s_RendererAPI->FramebufferResized();
 	}
 
-	void Renderer::BeginRenderPass()
+	void Renderer::BeginRenderingPass()
 	{
-		s_RendererAPI->BeginRenderPass();
+		s_RendererAPI->BeginRenderingPass();
 	}
 
-	void Renderer::EndRenderPass()
+	void Renderer::EndRenderingPass()
 	{
-		s_RendererAPI->EndRenderPass();
+		s_RendererAPI->EndRenderingPass();
 	}
 
 	void* Renderer::GetViewportTexture()
@@ -274,7 +274,7 @@ namespace Atlas
 
 	void Renderer::EndScene()
 	{
-
+		//Flush();
 	}
 
 	//void Renderer::DrawQuad()
@@ -347,5 +347,32 @@ namespace Atlas
 		s_RendererAPI->Draw(s_RendererData.QuadVertexBuffer, s_RendererData.QuadIndexBuffer, s_RendererData.CameraUniformBuffer);
 
 		//RenderCommand::DrawIndexed(s_RendererData.QuadVertexArray, s_RendererData.QuadIndexCount);
+	}
+
+	/* --------------- EDITOR-USE VERSION --------------- */
+
+	void Renderer::DrawSprite(const glm::mat4& transform, const SpriteRendererComponent& src, int entityID)
+	{
+		switch (src.Type)
+		{
+			case SpriteRendererComponent::RenderType::Square:
+				DrawQuad(transform, src.Color, entityID);
+				//if (!src.Texture)
+				//{
+				//	DrawQuad(transform, src.Color, entityID);
+				//}
+				//else if (src.SubTexture)
+				//{
+				//	DrawQuad(transform, src.SubTexture, src.TilingFactor, src.Color, entityID);
+				//}
+				//else
+				//{
+				//	DrawQuad(transform, src.Texture, src.TilingFactor, src.Color, entityID);
+				//}
+				break;
+			case SpriteRendererComponent::RenderType::Circle:
+				//DrawCircle(transform, src.Color, src.Thickness, src.Fade, entityID);
+				break;
+		}
 	}
 }
