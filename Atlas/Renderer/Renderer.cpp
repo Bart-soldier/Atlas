@@ -234,26 +234,6 @@ namespace Atlas
 	void Renderer::BeginRenderPass()
 	{
 		s_RendererAPI->BeginRenderPass();
-		UpdateCamera();
-	}
-
-	void Renderer::UpdateCamera()
-	{
-		// TEMP: TODO: REMOVE
-		static auto startTime = std::chrono::high_resolution_clock::now();
-
-		auto  currentTime = std::chrono::high_resolution_clock::now();
-		float time = std::chrono::duration<float>(currentTime - startTime).count();
-
-		auto& window = Application::Get().GetWindow();
-
-		s_RendererData.CameraBuffer.Projection     = glm::perspective(glm::radians(45.0f), static_cast<float>(window.GetWidth()) / static_cast<float>(window.GetHeight()), 0.1f, 10.0f);
-		s_RendererData.CameraBuffer.View           = lookAt(glm::vec3(2.0f, 2.0f, 2.0f), glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 0.0f, 1.0f));
-		//s_RendererData.CameraBuffer.ViewProjection = rotate(glm::mat4(1.0f), time * glm::radians(90.0f), glm::vec3(0.0f, 0.0f, 1.0f));
-		s_RendererData.CameraBuffer.ViewProjection = s_RendererData.CameraBuffer.Projection * s_RendererData.CameraBuffer.View;
-		s_RendererData.CameraBuffer.Position       = glm::vec4(0.0f);
-		s_RendererData.CameraUniformBuffer->SetData(&s_RendererData.CameraBuffer, sizeof(RendererData::CameraData));
-
 	}
 
 	void Renderer::EndRenderPass()
@@ -274,6 +254,22 @@ namespace Atlas
 	void Renderer::SetViewportTexture(void* texture)
 	{
 		s_RendererAPI->SetViewportTexture(texture);
+	}
+
+	void Renderer::BeginScene(const Camera& camera, const TransformComponent& cameraTransform/*, const std::vector<LightData>& lights*/)
+	{
+		SetUniformBuffers(camera.GetProjection(), glm::inverse(cameraTransform.GetTransform()), cameraTransform.Translation);
+		//SetStorageBuffers(lights);
+
+		//StartBatch();
+	}
+
+	void Renderer::BeginScene(const EditorCamera& camera/*, const std::vector<LightData>& lights*/)
+	{
+		SetUniformBuffers(camera.GetProjection(), camera.GetViewMatrix(), camera.GetPosition());
+		//SetStorageBuffers(lights);
+
+		//StartBatch();
 	}
 
 	//void Renderer::DrawQuad()

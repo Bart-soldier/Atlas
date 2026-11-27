@@ -1,5 +1,10 @@
 #pragma once
 
+#include "Atlas/Renderer/Camera.h"
+#include "Atlas/Renderer/EditorCamera.h"
+
+#include "Atlas/Scene/Components.h"
+
 #include <glm/glm.hpp>
 
 namespace Atlas
@@ -35,6 +40,9 @@ namespace Atlas
 		static void* GetViewportTexture();
 		static void* GetViewportImageView();
 		static void SetViewportTexture(void* texture);
+
+		static void BeginScene(const Camera& camera, const TransformComponent& cameraTransform/*, const std::vector<LightData>& lights*/);
+		static void BeginScene(const EditorCamera& camera/*, const std::vector<LightData>& lights*/);
 
 		// Primitives
 		static void DrawQuad       (const glm::vec2& position,  const glm::vec2& size,  const glm::vec4& color);

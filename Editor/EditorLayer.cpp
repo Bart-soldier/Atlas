@@ -15,6 +15,21 @@ namespace Atlas
 
 	void EditorLayer::OnAttach()
 	{
+		// Editor resources
+		//m_IconPlay = Texture2D::Create("Resources/Icons/PlayButton.png", false);
+		//m_IconStop = Texture2D::Create("Resources/Icons/StopButton.png", false);
+
+		auto commandLineArgs = Application::Get().GetSpecification().CommandLineArgs;
+		if (commandLineArgs.Count > 1)
+		{
+			//OpenProject(commandLineArgs[1]);
+		}
+		else
+		{
+			//m_ContentBrowserPanel = CreateScope<ContentBrowserPanel>();
+			//New3DStarterScene();
+			m_EditorCamera = EditorCamera(30.0f, 1.778f, 0.1f, 1000.0f);
+		}
 	}
 
 	void EditorLayer::OnDetach()
@@ -23,24 +38,66 @@ namespace Atlas
 
 	void EditorLayer::OnUpdate(Timestep ts)
 	{
+		//if (m_ActiveScene == nullptr)
+		//{
+		//	return;
+		//}
+
+		//// Resize
+		//if (Renderer::ResizeFramebuffer((uint32_t)m_ViewportSize.x, (uint32_t)m_ViewportSize.y))
+		//{
+		//	m_EditorCamera.SetViewportSize(m_ViewportSize.x, m_ViewportSize.y);
+		//	m_ActiveScene->OnViewportResize((uint32_t)m_ViewportSize.x, (uint32_t)m_ViewportSize.y);
+		//	m_ViewportInvalidated = true;
+		//}
+
 		glm::vec2 position{ 0 };
 		glm::vec2 size{ 1, 1 };
 		glm::vec4 color{ 255, 0, 0, 1 };
 
 		Renderer::BeginRenderPass();
+
+		switch (m_SceneState)
+		{
+			case SceneState::Edit:
+			{
+				//if (m_ViewportHovered)
+				//{
+				//	m_EditorCamera.OnUpdate(ts);
+				//}
+
+				m_EditorCamera.OnUpdate(ts);
+				Renderer::BeginScene(m_EditorCamera);
+
+				//if (m_ActiveScene)
+				//{
+				//	m_ActiveScene->OnUpdateEditor(ts, m_EditorCamera, m_SceneHierarchyPanel.GetSelectedEntity());
+				//}
+				break;
+			}
+			case SceneState::Play:
+			{
+				//if (m_ActiveScene)
+				//{
+				//	m_ActiveScene->OnUpdateRuntime(ts);
+				//}
+				break;
+			}
+		}
+
 		Renderer::DrawQuad(position, size, color);
 		Renderer::EndRenderPass();
 	}
 
 	void EditorLayer::OnEvent(Event& e)
 	{
-		//if (m_SceneState == SceneState::Edit && m_ViewportHovered)
-		//{
-		//	m_EditorCamera.OnEvent(e);
-		//}
+		if (m_SceneState == SceneState::Edit && m_ViewportHovered)
+		{
+			m_EditorCamera.OnEvent(e);
+		}
 
-		//EventDispatcher dispatcher(e);
-		//dispatcher.Dispatch<WindowMovedEvent>(ATLAS_BIND_EVENT_FN(EditorLayer::OnWindowMoved));
+		EventDispatcher dispatcher(e);
+		dispatcher.Dispatch<WindowMovedEvent>(ATLAS_BIND_EVENT_FN(EditorLayer::OnWindowMoved));
 		//dispatcher.Dispatch<KeyPressedEvent>(ATLAS_BIND_EVENT_FN(EditorLayer::OnKeyPressed));
 		//dispatcher.Dispatch<MouseButtonPressedEvent>(ATLAS_BIND_EVENT_FN(EditorLayer::OnMouseButtonPressed));
 	}
