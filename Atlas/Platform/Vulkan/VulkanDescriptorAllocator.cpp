@@ -5,8 +5,9 @@
 namespace Atlas
 {
 	VulkanDescriptorAllocator::VulkanDescriptorAllocator(
-		const vk::raii::Device& device,
-		VulkanDescriptorPoolConfig config)
+		const vk::raii::Device&          device,
+		      VulkanDescriptorPoolConfig config
+	)
 		: m_Device(device), m_Config(std::move(config))
 	{
 		if (m_Config.maxSets == 0 || m_Config.poolSizes.empty())

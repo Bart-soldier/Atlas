@@ -29,7 +29,7 @@ namespace Atlas
 				vk::MemoryPropertyFlagBits::eHostVisible | vk::MemoryPropertyFlagBits::eHostCoherent
 			);
 
-			m_UniformBuffers.emplace_back(std::move(buffer));
+			m_UniformBuffers      .emplace_back(std::move(buffer));
 			m_UniformBuffersMemory.emplace_back(std::move(bufferMemory));
 			m_UniformBuffersMapped.emplace_back(m_UniformBuffersMemory.back().mapMemory(0, size));
 		}
@@ -56,16 +56,18 @@ namespace Atlas
 
 	void VulkanUniformBuffer::CreateDescriptorSets(uint32_t size)
 	{
-		VulkanRendererAPI& rendererAPI = static_cast<VulkanRendererAPI&>(Renderer::GetRendererAPI());
+		VulkanRendererAPI& rendererAPI = static_cast<VulkanRendererAPI&>  (Renderer::GetRendererAPI());
+		const VulkanContext& context   = static_cast<const VulkanContext&>(Renderer::GetGraphicsContext());
+
 		const vk::raii::DescriptorSetLayout& descriptorSetLayout = rendererAPI.GetDescriptorSetLayout();
-		const VulkanContext& context = static_cast<const VulkanContext&>(Renderer::GetGraphicsContext());
-		const vk::raii::Device& device = context.GetDevice();
+		const vk::raii::Device&              device              = context.GetDevice();
 
 		m_DescriptorSets = std::make_unique<VulkanDescriptorSet>(
 			device,
 			rendererAPI.GetDescriptorAllocator(),
 			descriptorSetLayout,
-			rendererAPI.GetFramesInFlight());
+			rendererAPI.GetFramesInFlight()
+		);
 
         for (size_t i = 0; i < rendererAPI.GetFramesInFlight(); i++)
         {

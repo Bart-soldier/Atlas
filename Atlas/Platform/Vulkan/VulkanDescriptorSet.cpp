@@ -5,8 +5,9 @@
 namespace Atlas
 {
 	VulkanDescriptorSetLayout::VulkanDescriptorSetLayout(
-		const vk::raii::Device& device,
-		const std::vector<vk::DescriptorSetLayoutBinding>& bindings)
+		const vk::raii::Device&                            device,
+		const std::vector<vk::DescriptorSetLayoutBinding>& bindings
+	)
 	{
 		vk::DescriptorSetLayoutCreateInfo layoutInfo {
 			.bindingCount = static_cast<uint32_t>(bindings.size()),
@@ -16,10 +17,10 @@ namespace Atlas
 	}
 
 	VulkanDescriptorSet::VulkanDescriptorSet(
-		const vk::raii::Device& device,
-		VulkanDescriptorAllocator& allocator,
+		const vk::raii::Device&              device,
+		      VulkanDescriptorAllocator&     allocator,
 		const vk::raii::DescriptorSetLayout& layout,
-		uint32_t count)
+		      uint32_t                       count)
 	{
 		if (count == 0)
 		{
@@ -32,10 +33,11 @@ namespace Atlas
 
 	void VulkanDescriptorSet::WriteUniformBuffer(
 		const vk::raii::Device& device,
-		uint32_t index,
-		uint32_t binding,
+		      uint32_t          index,
+		      uint32_t          binding,
 		const vk::raii::Buffer& buffer,
-		vk::DeviceSize range)
+		      vk::DeviceSize    range
+	)
 	{
 		vk::DescriptorBufferInfo bufferInfo {
 			.buffer = buffer,

@@ -9,7 +9,8 @@ namespace Atlas
 		const uint32_t&               queueIndex,
 		const std::vector<vk::Image>& swapChainImages,
 		      uint32_t                framesInFlight
-	) : m_FramesInFlight(framesInFlight)
+	)
+        : m_FramesInFlight(framesInFlight)
 	{
 		CreateCommandPool   (device, queueIndex);
         CreateCommandBuffers(device);

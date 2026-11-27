@@ -23,17 +23,20 @@ namespace Atlas
 	{
 	public:
 		explicit VulkanDescriptorAllocator(
-			const vk::raii::Device& device,
-			VulkanDescriptorPoolConfig config = {});
+			const vk::raii::Device&          device,
+			      VulkanDescriptorPoolConfig config = {}
+		);
 
 		std::vector<vk::raii::DescriptorSet> Allocate(
-			const std::vector<vk::DescriptorSetLayout>& layouts);
+			const std::vector<vk::DescriptorSetLayout>& layouts
+		);
 
 	private:
 		vk::raii::DescriptorPool CreatePool() const;
 
 		const vk::raii::Device& m_Device;
-		VulkanDescriptorPoolConfig m_Config;
+
+		VulkanDescriptorPoolConfig            m_Config;
 		std::vector<vk::raii::DescriptorPool> m_Pools;
 	};
 }
