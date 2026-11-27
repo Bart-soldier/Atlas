@@ -43,6 +43,7 @@ namespace Atlas
 
 		static void BeginScene(const Camera& camera, const TransformComponent& cameraTransform/*, const std::vector<LightData>& lights*/);
 		static void BeginScene(const EditorCamera& camera/*, const std::vector<LightData>& lights*/);
+		static void EndScene();
 
 		// Primitives
 		static void DrawQuad       (const glm::vec2& position,  const glm::vec2& size,  const glm::vec4& color);

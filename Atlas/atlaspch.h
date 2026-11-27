@@ -30,7 +30,9 @@
 #include <stdexcept>
 #include <random>
 
-#include <glm/glm.hpp>
+#include "Atlas/Core/Base.h"
+
+#include "Atlas/Core/Log.h"
 
 #ifdef ATLAS_PLATFORM_WINDOWS
 	#include <Windows.h>

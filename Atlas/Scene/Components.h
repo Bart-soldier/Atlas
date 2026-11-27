@@ -18,6 +18,7 @@ namespace Atlas
 
 		IDComponent() = default;
 		IDComponent(const IDComponent&) = default;
+		IDComponent(const UUID& id) : ID(id) {}
 	};
 
 	struct TagComponent
@@ -55,4 +56,21 @@ namespace Atlas
 			return glm::toMat4(glm::quat(Rotation)) * glm::vec4(0.0f, 0.0f, -1.0f, 1.0f);
 		}
 	};
+
+	struct CameraComponent
+	{
+		SceneCamera Camera;
+		bool FixedAspectRatio = false;
+
+		CameraComponent() = default;
+		CameraComponent(const CameraComponent&) = default;
+	};
+
+	template<typename... Component>
+	struct ComponentGroup
+	{
+	};
+
+	using AllComponents =
+		ComponentGroup<TransformComponent, CameraComponent>;
 }

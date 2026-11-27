@@ -272,6 +272,11 @@ namespace Atlas
 		//StartBatch();
 	}
 
+	void Renderer::EndScene()
+	{
+
+	}
+
 	//void Renderer::DrawQuad()
 	//{
 	//	s_RendererAPI->Draw(s_RendererData.QuadVertexBuffer, s_RendererData.QuadIndexBuffer, s_RendererData.CameraUniformBuffer);
