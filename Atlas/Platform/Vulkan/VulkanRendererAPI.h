@@ -36,7 +36,7 @@ namespace Atlas
 			const std::shared_ptr<IndexBuffer>  & indexBuffer,
 			const std::shared_ptr<UniformBuffer>& uniformBuffer) override;
 
-		const uint32_t                       GetMaxFramesInFlight   () const { return  m_FrameManager->GetFramesInFlight(); }
+		const uint32_t                       GetFramesInFlight      () const { return  m_FrameManager->GetFramesInFlight(); }
 		const uint32_t                       GetFrameIndex          () const { return  m_FrameIndex; }
 		vk::CommandBuffer                    GetCurrentCommandBuffer() const { return *m_FrameManager->GetCommandBuffer(m_FrameIndex); }
 		VulkanDescriptorAllocator&           GetDescriptorAllocator ()       { return *m_DescriptorAllocator; }
@@ -63,20 +63,15 @@ namespace Atlas
 			vk::AccessFlags2              dst_access_mask,
 			vk::PipelineStageFlags2       src_stage_mask,
 			vk::PipelineStageFlags2       dst_stage_mask);
-		void RecreateSwapchainResources();
 
 		std::unique_ptr<VulkanDescriptorSetLayout> m_DescriptorSetLayout;
 		std::unique_ptr<VulkanPipeline>            m_GraphicsPipeline;
 		std::unique_ptr<VulkanDescriptorAllocator> m_DescriptorAllocator;
 		std::unique_ptr<VulkanFrameManager>        m_FrameManager;
 
-		const uint32_t m_MaxFramesInFlight;
-
 		uint32_t m_ImageIndex         = 0;
 		uint32_t m_FrameIndex         = 0;
-		bool     m_FrameActive        = false;
 		bool     m_FrameBufferResized = false;
-		std::vector<vk::Fence> m_ImagesInFlight;
 
 		void* m_ViewportTexture         = nullptr;
 		void* m_ViewportImageViewHandle = nullptr;

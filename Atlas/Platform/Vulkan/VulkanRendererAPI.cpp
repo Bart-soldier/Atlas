@@ -10,8 +10,7 @@
 
 namespace Atlas
 {
-	VulkanRendererAPI::VulkanRendererAPI() :
-        m_MaxFramesInFlight(2)
+	VulkanRendererAPI::VulkanRendererAPI()
 	{
         const VulkanContext& context = static_cast<const VulkanContext&>(Renderer::GetGraphicsContext());
         
@@ -21,14 +20,16 @@ namespace Atlas
         const std::vector<vk::Image>& swapChainImages        = context.GetSwapChainImages();
 
         m_DescriptorAllocator = std::make_unique<VulkanDescriptorAllocator>(device);
+        
         CreateDescriptorSetLayout(device);
+
         m_GraphicsPipeline = std::make_unique<VulkanPipeline>(
             device,
             swapChainSurfaceFormat,
             m_DescriptorSetLayout->GetLayout(),
             std::filesystem::path(ATLAS_SHADER_DIR) / "slang.spv");
-        m_FrameManager = std::make_unique<VulkanFrameManager>(device, queueIndex, m_MaxFramesInFlight, swapChainImages);
-        m_ImagesInFlight.resize(swapChainImages.size(), nullptr);
+
+        m_FrameManager = std::make_unique<VulkanFrameManager>(device, queueIndex, swapChainImages, 2);
     }
 
     void* VulkanRendererAPI::GetViewportTexture() const
@@ -52,7 +53,6 @@ namespace Atlas
 
     void VulkanRendererAPI::BeginRenderPass()
     {
-        m_FrameActive = false;
         VulkanContext& context = static_cast<VulkanContext&>(Renderer::GetGraphicsContext());
         
         const vk::raii::Device&                 device              = context.GetDevice();
@@ -68,7 +68,7 @@ namespace Atlas
             throw std::runtime_error("failed to wait for fence!");
         }
 
-        auto [result, imageIndex] = swapChain.acquireNextImage(UINT64_MAX, *m_FrameManager->GetImageAvailableSemaphore(m_FrameIndex), nullptr);
+        auto [result, imageIndex] = swapChain.acquireNextImage(UINT64_MAX, *m_FrameManager->GetPresentCompleteSemaphore(m_FrameIndex), nullptr);
         m_ImageIndex = imageIndex;
         m_ViewportImageViewHandle = reinterpret_cast<void*>(static_cast<VkImageView>(*swapChainImageViews[m_ImageIndex]));
 
@@ -83,30 +83,15 @@ namespace Atlas
             throw std::runtime_error("failed to acquire swap chain image!");
         }
 
-        if (m_ImagesInFlight[m_ImageIndex] != nullptr)
-        {
-            device.waitForFences(
-                vk::ArrayProxy<const vk::Fence>(1, &m_ImagesInFlight[m_ImageIndex]),
-                vk::True,
-                UINT64_MAX);
-        }
-        m_ImagesInFlight[m_ImageIndex] = *m_FrameManager->GetInFlightFence(m_FrameIndex);
-
         device.resetFences(*m_FrameManager->GetInFlightFence(m_FrameIndex));
 
         m_FrameManager->GetCommandBuffer(m_FrameIndex).reset();
 
         StartRecordingCommandBuffer(m_ImageIndex, swapChainImages, swapChainExtent, swapChainImageViews);
-        m_FrameActive = true;
     }
 
     void VulkanRendererAPI::EndRenderPass()
     {
-        if (!m_FrameActive)
-        {
-            return;
-        }
-
         VulkanContext& context = static_cast<VulkanContext&>(Renderer::GetGraphicsContext());
         
         const vk::raii::Device&                 device              = context.GetDevice();
@@ -120,7 +105,7 @@ namespace Atlas
 
         const vk::SubmitInfo submitInfo{
             .waitSemaphoreCount   = 1,
-            .pWaitSemaphores      = &*m_FrameManager->GetImageAvailableSemaphore(m_FrameIndex),
+            .pWaitSemaphores      = &*m_FrameManager->GetPresentCompleteSemaphore(m_FrameIndex),
             .pWaitDstStageMask    = &waitDestinationStageMask,
             .commandBufferCount   = 1,
             .pCommandBuffers      = &*m_FrameManager->GetCommandBuffer(m_FrameIndex),
@@ -144,7 +129,6 @@ namespace Atlas
         {
             m_FrameBufferResized = false;
             context.RecreateSwapChain();
-            RecreateSwapchainResources();
         }
         else
         {
@@ -163,20 +147,7 @@ namespace Atlas
             break;        // an unexpected result is returned!
         }
 
-        m_FrameIndex = (m_FrameIndex + 1) % m_MaxFramesInFlight;
-        m_FrameActive = false;
-    }
-
-    void VulkanRendererAPI::RecreateSwapchainResources()
-    {
-        const VulkanContext& context = static_cast<const VulkanContext&>(Renderer::GetGraphicsContext());
-        m_FrameManager->RecreateRenderFinishedSemaphores(context.GetSwapChainImages());
-        m_ImagesInFlight.assign(context.GetSwapChainImages().size(), nullptr);
-        m_GraphicsPipeline = std::make_unique<VulkanPipeline>(
-            context.GetDevice(),
-            context.GetSwapChainSurfaceFormat(),
-            m_DescriptorSetLayout->GetLayout(),
-            std::filesystem::path(ATLAS_SHADER_DIR) / "slang.spv");
+        m_FrameIndex = (m_FrameIndex + 1) % m_FrameManager->GetFramesInFlight();
     }
 
     void VulkanRendererAPI::WaitIdle()

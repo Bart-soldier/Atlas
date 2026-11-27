@@ -21,7 +21,7 @@ namespace Atlas
 
 		const VulkanRendererAPI& rendererAPI = static_cast<const VulkanRendererAPI&>(Renderer::GetRendererAPI());
 
-		for (size_t i = 0; i < rendererAPI.GetMaxFramesInFlight(); ++i)
+		for (size_t i = 0; i < rendererAPI.GetFramesInFlight(); ++i)
 		{
 			auto [buffer, bufferMemory] = Utils::CreateBuffer(
 				size,
@@ -65,9 +65,9 @@ namespace Atlas
 			device,
 			rendererAPI.GetDescriptorAllocator(),
 			descriptorSetLayout,
-			rendererAPI.GetMaxFramesInFlight());
+			rendererAPI.GetFramesInFlight());
 
-        for (size_t i = 0; i < rendererAPI.GetMaxFramesInFlight(); i++)
+        for (size_t i = 0; i < rendererAPI.GetFramesInFlight(); i++)
         {
 			m_DescriptorSets->WriteUniformBuffer(device, static_cast<uint32_t>(i), m_Binding, m_UniformBuffers[i], size);
         }
