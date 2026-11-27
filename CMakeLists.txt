@@ -46,6 +46,14 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(entt)
 
+FetchContent_Declare(
+    spdlog
+    URL https://github.com/gabime/spdlog/archive/refs/tags/v1.15.0.zip
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+    GIT_SHALLOW TRUE
+)
+FetchContent_MakeAvailable(spdlog)
+
 add_library(AtlasEnTT INTERFACE)
 target_include_directories(AtlasEnTT INTERFACE
     ${entt_SOURCE_DIR}/src

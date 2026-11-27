@@ -1,13 +1,16 @@
 #pragma once
 
-#include "Atlas/atlaspch.h"
-
+#include "Atlas/Core/Base.h"
 #include "Atlas/Core/Application.h"
+
+#ifdef ATLAS_PLATFORM_WINDOWS
 
 extern Atlas::Application* Atlas::CreateApplication(ApplicationCommandLineArgs args);
 
 int main(int argc, char** argv)
 {
+    Atlas::Log::Init();
+
 	try
     {
         std::unique_ptr<Atlas::Application> app(Atlas::CreateApplication({ argc, argv }));
@@ -22,3 +25,5 @@ int main(int argc, char** argv)
 
     return EXIT_SUCCESS;
 }
+
+#endif //ATLAS_PLATFORM_WINDOWS
