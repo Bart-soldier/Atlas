@@ -23,8 +23,12 @@ namespace Atlas
 
 	void EditorLayer::OnUpdate(Timestep ts)
 	{
+		glm::vec2 position{ 0 };
+		glm::vec2 size{ 1, 1 };
+		glm::vec4 color{ 255, 0, 0, 1 };
+
 		Renderer::BeginRenderPass();
-		Renderer::DrawQuad();
+		Renderer::DrawQuad(position, size, color);
 		Renderer::EndRenderPass();
 	}
 

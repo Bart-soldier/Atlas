@@ -1,12 +1,78 @@
 #include "Atlas/atlaspch.h"
 
 #include "Atlas/Platform/Vulkan/VulkanPipeline.h"
-
 #include "Atlas/Platform/Vulkan/VulkanShader.h"
-#include "Atlas/Platform/Vulkan/VulkanBuffer.h"
 
 namespace Atlas
 {
+	// TODO: REMOVE
+	struct QuadVertex
+	{
+		glm::vec3 Position;
+		glm::vec4 Color;
+		glm::vec2 TexCoord;
+		uint32_t  TexIndex;
+		float     TilingFactor;
+
+		// Editor-only
+		int EntityID;
+
+		static vk::VertexInputBindingDescription GetBindingDescription()
+		{
+			return
+			{
+				.binding = 0,
+				.stride = sizeof(QuadVertex),
+				.inputRate = vk::VertexInputRate::eVertex
+			};
+		}
+
+		static std::array<vk::VertexInputAttributeDescription, 6> GetAttributeDescriptions()
+		{
+			return
+			{
+				{
+					{
+						.location = 0,
+						.binding = 0,
+						.format = vk::Format::eR32G32B32Sfloat,
+						.offset = offsetof(QuadVertex, Position)
+					 },
+					 {
+						 .location = 1,
+						 .binding = 0,
+						 .format = vk::Format::eR32G32B32A32Sfloat,
+						 .offset = offsetof(QuadVertex, Color)
+					 },
+					 {
+						.location = 2,
+						.binding = 0,
+						.format = vk::Format::eR32G32Sfloat,
+						.offset = offsetof(QuadVertex, TexCoord)
+					 },
+					 {
+						.location = 3,
+						.binding = 0,
+						.format = vk::Format::eR32Uint,
+						.offset = offsetof(QuadVertex, TexIndex)
+					 },
+					 {
+						.location = 4,
+						.binding = 0,
+						.format = vk::Format::eR32Sfloat,
+						.offset = offsetof(QuadVertex, TilingFactor)
+					 },
+					 {
+						.location = 5,
+						.binding = 0,
+						.format = vk::Format::eR32Sint,
+						.offset = offsetof(QuadVertex, EntityID)
+					 },
+				}
+			};
+		}
+	};
+
 	VulkanPipeline::VulkanPipeline(
 		const vk::raii::Device& device,
 		const vk::SurfaceFormatKHR& surfaceFormat,
@@ -27,8 +93,8 @@ namespace Atlas
 		};
 		vk::PipelineShaderStageCreateInfo shaderStages[] = { vertShaderStageInfo, fragShaderStageInfo };
 
-		auto bindingDescription = Vertex::GetBindingDescription();
-		auto attributeDescriptions = Vertex::GetAttributeDescriptions();
+		auto bindingDescription = QuadVertex::GetBindingDescription();
+		auto attributeDescriptions = QuadVertex::GetAttributeDescriptions();
 		vk::PipelineVertexInputStateCreateInfo vertexInputInfo {
 			.vertexBindingDescriptionCount   = 1,
 			.pVertexBindingDescriptions      = &bindingDescription,

@@ -1,5 +1,7 @@
 #pragma once
 
+#include <glm/glm.hpp>
+
 namespace Atlas
 {
 	class GraphicsContext;
@@ -34,13 +36,18 @@ namespace Atlas
 		static void* GetViewportImageView();
 		static void SetViewportTexture(void* texture);
 
-		static void DrawQuad();
+		// Primitives
+		static void DrawQuad       (const glm::vec2& position,  const glm::vec2& size,  const glm::vec4& color);
+		static void DrawQuad       (const glm::vec3& position,  const glm::vec2& size,  const glm::vec4& color);
+		static void DrawRotatedQuad(const glm::vec2& position,  const glm::vec2& size,  const glm::vec4& color, float rotation);
+		static void DrawRotatedQuad(const glm::vec3& position,  const glm::vec2& size,  const glm::vec4& color, float rotation);
+		static void DrawQuad       (const glm::mat4& transform, const glm::vec4& color, int entityID = -1);
 
 	private:
 		static void Init();
 		static void Shutdown();
 
-		static void CreateDefaultResources();
+		static void InitArrays();
 		static void UpdateCamera();
 
 		static void SetUniformBuffers(const glm::mat4& cameraProjection, const glm::mat4& cameraView, const glm::vec3& cameraPosition);

@@ -6,12 +6,12 @@ namespace Atlas
 {
 	VulkanVertexBuffer::VulkanVertexBuffer(uint32_t size)
 	{
-		Init(size);
+		Initialize(size);
 	}
 
 	VulkanVertexBuffer::VulkanVertexBuffer(const void* data, uint32_t size)
 	{
-		Init(size);
+		Initialize(size);
 		SetData(data, size);
 	}
 
@@ -19,7 +19,7 @@ namespace Atlas
 	{
 	}
 
-	void VulkanVertexBuffer::Init(uint32_t size)
+	void VulkanVertexBuffer::Initialize(uint32_t size)
 	{
 		auto [stagingBuffer, stagingBufferMemory] = Utils::CreateBuffer(
 			size,
@@ -61,13 +61,13 @@ namespace Atlas
 	VulkanIndexBuffer::VulkanIndexBuffer(uint32_t size)
 		: m_MaxCount(size / sizeof(uint32_t))
 	{
-		Init(size);
+		Initialize(size);
 	}
 
 	VulkanIndexBuffer::VulkanIndexBuffer(const void* data, uint32_t size)
 		: m_MaxCount(size / sizeof(uint32_t))
 	{
-		Init(size);
+		Initialize(size);
 		SetData(data, size);
 	}
 
@@ -75,7 +75,7 @@ namespace Atlas
 	{
 	}
 
-	void VulkanIndexBuffer::Init(uint32_t size)
+	void VulkanIndexBuffer::Initialize(uint32_t size)
 	{
 		auto [stagingBuffer, stagingBufferMemory] = Utils::CreateBuffer(
 			size,

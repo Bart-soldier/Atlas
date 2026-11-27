@@ -9,43 +9,6 @@
 
 namespace Atlas
 {
-	struct Vertex
-	{
-		glm::vec2 Position;
-		glm::vec3 Color;
-
-		static vk::VertexInputBindingDescription GetBindingDescription()
-		{
-			return
-			{
-				.binding   = 0,
-				.stride    = sizeof(Vertex),
-				.inputRate = vk::VertexInputRate::eVertex
-			};
-		}
-
-		static std::array<vk::VertexInputAttributeDescription, 2> GetAttributeDescriptions()
-		{
-			return
-			{
-				{
-					{
-						.location = 0,
-						.binding  = 0,
-						.format   = vk::Format::eR32G32Sfloat,
-						.offset   = offsetof(Vertex, Position)
-					 },
-					 {
-						 .location = 1,
-						 .binding  = 0,
-						 .format   = vk::Format::eR32G32B32Sfloat,
-						 .offset   = offsetof(Vertex, Color)
-					 }
-				}
-			};
-		}
-	};
-
 	class VulkanVertexBuffer : public VertexBuffer
 	{
 	public:
@@ -57,10 +20,15 @@ namespace Atlas
 
 		virtual void SetData(const void* data, uint32_t size) override;
 
+		virtual const BufferLayout& GetLayout() const override { return m_Layout; }
+		virtual void SetLayout(const BufferLayout& layout) override { m_Layout = layout; }
+
 		const vk::raii::Buffer& GetBuffer() const { return m_VertexBuffer; }
 
 	private:
-		void Init(uint32_t size);
+		void Initialize(uint32_t size);
+
+		BufferLayout m_Layout;
 
 		vk::raii::Buffer       m_StagingBuffer       = nullptr;
 		vk::raii::DeviceMemory m_StagingBufferMemory = nullptr;
@@ -84,7 +52,7 @@ namespace Atlas
 		const vk::raii::Buffer& GetBuffer() const { return m_IndexBuffer; }
 
 	private:
-		void Init(uint32_t size);
+		void Initialize(uint32_t size);
 
 		vk::raii::Buffer       m_StagingBuffer       = nullptr;
 		vk::raii::DeviceMemory m_StagingBufferMemory = nullptr;

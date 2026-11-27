@@ -2,24 +2,114 @@
 
 #include "Atlas/Renderer/Renderer.h"
 
+#include "Atlas/Core/Application.h"
+#include "Atlas/Core/Window.h"
+
 #include "Atlas/Platform/Vulkan/VulkanContext.h"
 #include "Atlas/Platform/Vulkan/VulkanRendererAPI.h"
-#include "Atlas/Platform/Vulkan/VulkanBuffer.h"
 
 #include "Atlas/Renderer/Buffer.h"
 #include "Atlas/Renderer/UniformBuffer.h"
 
 #include <glm/gtc/matrix_transform.hpp>
-
-#include "Atlas/Core/Application.h"
-#include "Atlas/Core/Window.h"
+#include <glm/gtc/type_ptr.hpp>
 
 namespace Atlas
 {
+	struct SimpleVertex
+	{
+		glm::vec3 Position;
+		glm::vec4 Color;
+
+		// Editor-only
+		int EntityID;
+	};
+
+	// 2D
+	struct QuadVertex
+	{
+		glm::vec3 Position;
+		glm::vec4 Color;
+		glm::vec2 TexCoord;
+		uint32_t  TexIndex;
+		float     TilingFactor;
+
+		// Editor-only
+		int EntityID;
+
+		static vk::VertexInputBindingDescription GetBindingDescription()
+		{
+			return
+			{
+				.binding = 0,
+				.stride = sizeof(QuadVertex),
+				.inputRate = vk::VertexInputRate::eVertex
+			};
+		}
+
+		static std::array<vk::VertexInputAttributeDescription, 6> GetAttributeDescriptions()
+		{
+			return
+			{
+				{
+					{
+						.location = 0,
+						.binding = 0,
+						.format = vk::Format::eR32G32B32Sfloat,
+						.offset = offsetof(QuadVertex, Position)
+					 },
+					 {
+						 .location = 1,
+						 .binding = 0,
+						 .format = vk::Format::eR32G32B32A32Sfloat,
+						 .offset = offsetof(QuadVertex, Color)
+					 },
+					 {
+						.location = 2,
+						.binding = 0,
+						.format = vk::Format::eR32G32Sfloat,
+						.offset = offsetof(QuadVertex, TexCoord)
+					 },
+					 {
+						.location = 3,
+						.binding = 0,
+						.format = vk::Format::eR32Uint,
+						.offset = offsetof(QuadVertex, TexIndex)
+					 },
+					 {
+						.location = 4,
+						.binding = 0,
+						.format = vk::Format::eR32Sfloat,
+						.offset = offsetof(QuadVertex, TilingFactor)
+					 },
+					 {
+						.location = 5,
+						.binding = 0,
+						.format = vk::Format::eR32Sint,
+						.offset = offsetof(QuadVertex, EntityID)
+					 },
+				}
+			};
+		}
+	};
+
 	struct RendererData
 	{
+		// Per draw call
+		static const uint32_t MaxTriangles    = 200000;
+		static const uint32_t MaxVertices     = MaxTriangles * 3; // TODO: Check renderer capabilities
+		static const uint32_t MaxIndices      = MaxTriangles * 3; // TODO: Check renderer capabilities
+		static const uint32_t MaxQuads        = MaxTriangles / 2;
+		static const uint32_t MaxQuadVertices = MaxQuads * 4; // TODO: Check renderer capabilities
+		static const uint32_t MaxQuadIndices  = MaxQuads * 6; // TODO: Check renderer capabilities
+		static const uint32_t MaxTextureSlots = 32; // TODO: Check renderer capabilities
+
 		std::shared_ptr<VertexBuffer> QuadVertexBuffer;
 		std::shared_ptr<IndexBuffer>  QuadIndexBuffer;
+		glm::vec4                     QuadVertexPositions[4];
+		uint32_t                      QuadVertexCount      = 0;
+		uint32_t                      QuadIndexCount       = 0;
+		QuadVertex*                   QuadVertexBufferBase = nullptr;
 
 		// Camera
 		struct CameraData
@@ -54,24 +144,39 @@ namespace Atlas
 
 	void Renderer::Init()
 	{
-		CreateDefaultResources();
+		InitArrays();
 	}
 
-	void Renderer::CreateDefaultResources()
+	void Renderer::InitArrays()
 	{
-		const std::vector<Vertex> vertices = {
-			{{-0.5f, -0.5f}, {1.0f, 0.0f, 0.0f}},
-			{{ 0.5f, -0.5f}, {0.0f, 1.0f, 0.0f}},
-			{{ 0.5f,  0.5f}, {0.0f, 0.0f, 1.0f}},
-			{{-0.5f,  0.5f}, {1.0f, 1.0f, 1.0f}}
-		};
+		s_RendererData.QuadVertexBuffer = VertexBuffer::Create(s_RendererData.MaxQuadVertices * sizeof(QuadVertex));
+		//Set Layout?
 
-		std::vector<uint32_t> indices = {
-			0, 1, 2, 2, 3, 0
-		};
+		s_RendererData.QuadVertexBufferBase = new QuadVertex[s_RendererData.MaxQuadVertices];
 
-		s_RendererData.QuadVertexBuffer = VertexBuffer::Create(vertices.data(), sizeof(vertices[0]) * vertices.size());
-		s_RendererData.QuadIndexBuffer  = IndexBuffer ::Create(indices .data(), sizeof(indices [0]) * indices .size());
+		s_RendererData.QuadVertexPositions[0] = { -0.5f, -0.5f, 0.0f, 1.0f };
+		s_RendererData.QuadVertexPositions[1] = {  0.5f, -0.5f, 0.0f, 1.0f };
+		s_RendererData.QuadVertexPositions[2] = {  0.5f,  0.5f, 0.0f, 1.0f };
+		s_RendererData.QuadVertexPositions[3] = { -0.5f,  0.5f, 0.0f, 1.0f };
+
+		// Quad IBO / EBO
+		uint32_t* quadIndices = new uint32_t[s_RendererData.MaxQuadIndices];
+		uint32_t offset = 0;
+		for (uint32_t i = 0; i < s_RendererData.MaxQuadIndices; i += 6)
+		{
+			quadIndices[i + 0] = offset + 0;
+			quadIndices[i + 1] = offset + 1;
+			quadIndices[i + 2] = offset + 2;
+
+			quadIndices[i + 3] = offset + 2;
+			quadIndices[i + 4] = offset + 3;
+			quadIndices[i + 5] = offset + 0;
+
+			offset += 4;
+		}
+
+		s_RendererData.QuadIndexBuffer  = IndexBuffer ::Create(quadIndices, s_RendererData.MaxQuadIndices * sizeof(uint32_t));
+		delete[] quadIndices;
 
 		s_RendererData.CameraUniformBuffer = UniformBuffer::Create(sizeof(RendererData::CameraData), 0);
 	}
@@ -80,6 +185,7 @@ namespace Atlas
 	{
 		s_RendererData.QuadVertexBuffer = nullptr;
 		s_RendererData.QuadIndexBuffer  = nullptr;
+		delete[] s_RendererData.QuadVertexBufferBase;
 
 		s_RendererData.CameraUniformBuffer = nullptr;
 	}
@@ -143,8 +249,8 @@ namespace Atlas
 
 		s_RendererData.CameraBuffer.Projection     = glm::perspective(glm::radians(45.0f), static_cast<float>(window.GetWidth()) / static_cast<float>(window.GetHeight()), 0.1f, 10.0f);
 		s_RendererData.CameraBuffer.View           = lookAt(glm::vec3(2.0f, 2.0f, 2.0f), glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 0.0f, 1.0f));
-		s_RendererData.CameraBuffer.ViewProjection = rotate(glm::mat4(1.0f), time * glm::radians(90.0f), glm::vec3(0.0f, 0.0f, 1.0f));
-		//s_RendererData.CameraBuffer.ViewProjection = s_RendererData.CameraBuffer.Projection * s_RendererData.CameraBuffer.View;
+		//s_RendererData.CameraBuffer.ViewProjection = rotate(glm::mat4(1.0f), time * glm::radians(90.0f), glm::vec3(0.0f, 0.0f, 1.0f));
+		s_RendererData.CameraBuffer.ViewProjection = s_RendererData.CameraBuffer.Projection * s_RendererData.CameraBuffer.View;
 		s_RendererData.CameraBuffer.Position       = glm::vec4(0.0f);
 		s_RendererData.CameraUniformBuffer->SetData(&s_RendererData.CameraBuffer, sizeof(RendererData::CameraData));
 
@@ -170,10 +276,10 @@ namespace Atlas
 		s_RendererAPI->SetViewportTexture(texture);
 	}
 
-	void Renderer::DrawQuad()
-	{
-		s_RendererAPI->Draw(s_RendererData.QuadVertexBuffer, s_RendererData.QuadIndexBuffer, s_RendererData.CameraUniformBuffer);
-	}
+	//void Renderer::DrawQuad()
+	//{
+	//	s_RendererAPI->Draw(s_RendererData.QuadVertexBuffer, s_RendererData.QuadIndexBuffer, s_RendererData.CameraUniformBuffer);
+	//}
 
 	void Renderer::SetUniformBuffers(const glm::mat4& cameraProjection, const glm::mat4& cameraView, const glm::vec3& cameraPosition)
 	{
@@ -182,5 +288,63 @@ namespace Atlas
 		s_RendererData.CameraBuffer.View           = cameraView;
 		s_RendererData.CameraBuffer.Position       = glm::vec4(cameraPosition, 0.0f);
 		s_RendererData.CameraUniformBuffer->SetData(&s_RendererData.CameraBuffer, sizeof(RendererData::CameraData));
+	}
+
+
+	void Renderer::DrawQuad(const glm::vec2& position, const glm::vec2& size, const glm::vec4& color)
+	{
+		DrawQuad({ position.x, position.y, 0.0f }, size, color);
+	}
+
+	void Renderer::DrawQuad(const glm::vec3& position, const glm::vec2& size, const glm::vec4& color)
+	{
+		glm::mat4 transform =
+			  glm::translate(glm::mat4(1.0f), position)
+			* glm::scale(glm::mat4(1.0f), { size.x, size.y, 1.0f });
+
+		DrawQuad(transform, color);
+	}
+
+	void Renderer::DrawRotatedQuad(const glm::vec2& position, const glm::vec2& size, const glm::vec4& color, float rotation)
+	{
+		DrawRotatedQuad({ position.x, position.y, 0.0f }, size, color, rotation);
+	}
+
+	void Renderer::DrawRotatedQuad(const glm::vec3& position, const glm::vec2& size, const glm::vec4& color, float rotation)
+	{
+		glm::mat4 transform =
+			  glm::translate(glm::mat4(1.0f), position)
+			* glm::rotate(glm::mat4(1.0f), rotation, { 0.0f, 0.0f, 1.0f })
+			* glm::scale(glm::mat4(1.0f), { size.x, size.y, 1.0f });
+
+		DrawQuad(transform, color);
+	}
+
+	void Renderer::DrawQuad(const glm::mat4& transform, const glm::vec4& color, int entityID)
+	{
+		constexpr size_t    quadVertexCount = 4;
+		constexpr size_t    quadIndexCount  = 6;
+		const     uint32_t  textureIndex    = 0; // White Texture
+		constexpr glm::vec2 textureCoords[] = { { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 1.0f }, { 0.0f, 1.0f } };
+		const     float     tilingFactor    = 1.0f;
+
+		for (size_t i = 0; i < quadVertexCount; i++)
+		{
+			s_RendererData.QuadVertexBufferBase[s_RendererData.QuadVertexCount].Position     = transform * s_RendererData.QuadVertexPositions[i];
+			s_RendererData.QuadVertexBufferBase[s_RendererData.QuadVertexCount].Color        = color;
+			s_RendererData.QuadVertexBufferBase[s_RendererData.QuadVertexCount].TexCoord     = textureCoords[i];
+			s_RendererData.QuadVertexBufferBase[s_RendererData.QuadVertexCount].TexIndex     = textureIndex;
+			s_RendererData.QuadVertexBufferBase[s_RendererData.QuadVertexCount].TilingFactor = tilingFactor;
+			s_RendererData.QuadVertexBufferBase[s_RendererData.QuadVertexCount].EntityID     = entityID;
+			s_RendererData.QuadVertexCount++;
+		}
+
+		s_RendererData.QuadIndexCount += quadIndexCount;
+
+		s_RendererData.QuadVertexBuffer->SetData(s_RendererData.QuadVertexBufferBase, sizeof(QuadVertex) * s_RendererData.QuadVertexCount);
+
+		s_RendererAPI->Draw(s_RendererData.QuadVertexBuffer, s_RendererData.QuadIndexBuffer, s_RendererData.CameraUniformBuffer);
+
+		//RenderCommand::DrawIndexed(s_RendererData.QuadVertexArray, s_RendererData.QuadIndexCount);
 	}
 }
