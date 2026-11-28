@@ -1,22 +1,44 @@
 #pragma once
 
-#include "Atlas/Core/Base.h"
+#include "Atlas/Renderer/Shader.h"
 
 #define VULKAN_HPP_NO_STRUCT_CONSTRUCTORS
 #include <vulkan/vulkan_raii.hpp>
 
 namespace Atlas
 {
-	class VulkanShader
+	class VulkanShader : public Shader
 	{
 	public:
-		VulkanShader(const vk::raii::Device& device, const std::filesystem::path& path);
+		VulkanShader(std::span<const ShaderProp> stages, std::string name = {});
+		virtual ~VulkanShader();
 
-		const vk::raii::ShaderModule& GetModule() const { return m_Module; }
+		//void Bind() const override;
+		//void Unbind() const override;
+
+		//virtual void SetInt(const std::string& name, int value) override;
+		//virtual void SetIntArray(const std::string& name, int* values, uint32_t count) override;
+		//virtual void SetFloat(const std::string& name, float value) override;
+		//virtual void SetFloat2(const std::string& name, const glm::vec2& value) override;
+		//virtual void SetFloat3(const std::string& name, const glm::vec3& value) override;
+		//virtual void SetFloat4(const std::string& name, const glm::vec4& value) override;
+		//virtual void SetMat4(const std::string& name, const glm::mat4& value) override;
+
+		virtual const std::string& GetName() const override { return m_Name; }
+
+		const std::vector<vk::PipelineShaderStageCreateInfo>& GetShaderStages() const { return m_Stages; }
 
 	private:
-		static std::vector<char> ReadFile(const std::filesystem::path& path);
+		vk::raii::ShaderModule            CreateModule(const vk::raii::Device& device, const std::string& source);
+		vk::PipelineShaderStageCreateInfo CreateStageInfo(vk::ShaderStageFlagBits stageFlag, const vk::raii::ShaderModule& module, const std::string& entryPoint);
+		
+		std::string ReadFile(const std::filesystem::path& path);
 
-		vk::raii::ShaderModule m_Module = nullptr;
+		std::vector<std::filesystem::path>             m_Paths;
+		std::vector<std::string>                       m_EntryNames;
+		std::vector<vk::PipelineShaderStageCreateInfo> m_Stages;
+		std::vector<vk::raii::ShaderModule>            m_Modules;
+
+		std::string m_Name;
 	};
 }

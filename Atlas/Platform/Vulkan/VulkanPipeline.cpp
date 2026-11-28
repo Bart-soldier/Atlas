@@ -81,19 +81,11 @@ namespace Atlas
 	)
 	{
 		// TODO SHADER REFACTOR
-		VulkanShader shader(device, shaderPath);
-
-		vk::PipelineShaderStageCreateInfo vertShaderStageInfo {
-			.stage  = vk::ShaderStageFlagBits::eVertex,
-			.module = shader.GetModule(),
-			.pName  = "vertMain"
-		};
-		vk::PipelineShaderStageCreateInfo fragShaderStageInfo {
-			.stage  = vk::ShaderStageFlagBits::eFragment,
-			.module = shader.GetModule(),
-			.pName  = "fragMain"
-		};
-		vk::PipelineShaderStageCreateInfo shaderStages[] = { vertShaderStageInfo, fragShaderStageInfo };
+		VulkanShader shader(
+			std::array{
+				ShaderProp{ ShaderStage::Vertex,   "vertMain", shaderPath },
+				ShaderProp{ ShaderStage::Fragment, "fragMain", shaderPath },
+			});
 		// END TODO
 
 		// TODO BINDING REFACTOR
@@ -166,7 +158,7 @@ namespace Atlas
 		vk::StructureChain<vk::GraphicsPipelineCreateInfo, vk::PipelineRenderingCreateInfo> pipelineCreateInfoChain = {
 			{
 				.stageCount              = 2,
-				.pStages                 = shaderStages,
+				.pStages                 = shader.GetShaderStages().data(),
 				.pVertexInputState       = &vertexInputInfo,
 				.pInputAssemblyState     = &inputAssembly,
 				.pViewportState          = &viewportState,

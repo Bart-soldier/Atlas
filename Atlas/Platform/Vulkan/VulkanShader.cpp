@@ -1,36 +1,138 @@
 #include "Atlas/atlaspch.h"
 
 #include "Atlas/Platform/Vulkan/VulkanShader.h"
+#include "Atlas/Platform/Vulkan/VulkanContext.h"
+
+#include "Atlas/Renderer/Renderer.h"
 
 namespace Atlas
 {
-	VulkanShader::VulkanShader(const vk::raii::Device& device, const std::filesystem::path& path)
+	namespace Utils
 	{
-		const std::vector<char> code = ReadFile(path);
-		if (code.size() % sizeof(uint32_t) != 0)
+		static vk::ShaderStageFlagBits ShaderStageToShaderStageFlagBits(ShaderStage stage)
 		{
-			throw std::runtime_error("SPIR-V file size is not aligned to 32 bits: " + path.string());
+			switch (stage)
+			{
+			case ShaderStage::Vertex:
+				return vk::ShaderStageFlagBits::eVertex;
+			case ShaderStage::Fragment:
+				return vk::ShaderStageFlagBits::eFragment;
+			}
+			ATLAS_CORE_ASSERT(false);
+			return (vk::ShaderStageFlagBits)0;
 		}
 
-		vk::ShaderModuleCreateInfo createInfo {
-			.codeSize = code.size(),
-			.pCode    = reinterpret_cast<const uint32_t*>(code.data())
-		};
-		m_Module = vk::raii::ShaderModule(device, createInfo);
+		static const char* GetCacheDirectory()
+		{
+			// TODO: make sure the assets directory is valid
+			return "assets/cache/shader/vulkan";
+		}
+
+		static void CreateCacheDirectoryIfNeeded()
+		{
+			std::string cacheDirectory = GetCacheDirectory();
+			if (!std::filesystem::exists(cacheDirectory))
+			{
+				std::filesystem::create_directories(cacheDirectory);
+			}
+		}
 	}
 
-	std::vector<char> VulkanShader::ReadFile(const std::filesystem::path& path)
+	VulkanShader::VulkanShader(std::span<const ShaderProp> stages, std::string name)
 	{
-		std::ifstream file(path, std::ios::ate | std::ios::binary);
-		if (!file.is_open())
+		m_Name = name.empty() ? stages.front().Path.stem().string() : std::move(name);
+
+		const VulkanContext&    context = static_cast<const VulkanContext&>(Renderer::GetGraphicsContext());
+		const vk::raii::Device& device  = context.GetDevice();
+
+		//Utils::CreateCacheDirectoryIfNeeded();
+
+		m_EntryNames.reserve(stages.size());
+		m_Stages    .reserve(stages.size());
+		m_Paths     .reserve(stages.size());
+		m_Modules   .reserve(stages.size());
+
+		std::vector<size_t> moduleIndices;
+		moduleIndices.reserve(stages.size());
+
+		for (const ShaderProp& stage : stages)
 		{
-			throw std::runtime_error("Failed to open shader: " + path.string());
+			const std::filesystem::path& path = stage.Path;
+
+			auto it = std::find(m_Paths.begin(), m_Paths.end(), path);
+			size_t moduleIndex = static_cast<size_t>(std::distance(m_Paths.begin(), it));
+
+			if (it == m_Paths.end())
+			{
+				m_Paths  .push_back(path);
+				m_Modules.push_back(CreateModule(device, ReadFile(path)));
+			}
+
+			moduleIndices.push_back(moduleIndex);
+			m_EntryNames .push_back(stage.EntryPoint);
 		}
 
-		const std::streamsize fileSize = file.tellg();
-		std::vector<char> buffer(static_cast<size_t>(fileSize));
-		file.seekg(0, std::ios::beg);
-		file.read(buffer.data(), fileSize);
-		return buffer;
+		for (size_t i = 0; i < stages.size(); ++i)
+		{
+			m_Stages.push_back(
+				CreateStageInfo(
+					Utils::ShaderStageToShaderStageFlagBits(stages[i].Stage),
+					m_Modules[moduleIndices[i]],
+					m_EntryNames[i]
+				)
+			);
+		}
+	}
+
+	VulkanShader::~VulkanShader()
+	{
+	}
+
+	vk::raii::ShaderModule VulkanShader::CreateModule(const vk::raii::Device& device, const std::string& source)
+	{
+		vk::ShaderModuleCreateInfo createInfo {
+			.codeSize = source.size(),
+			.pCode    = reinterpret_cast<const uint32_t*>(source.data())
+		};
+
+		return vk::raii::ShaderModule(device, createInfo);
+	}
+
+	vk::PipelineShaderStageCreateInfo VulkanShader::CreateStageInfo(vk::ShaderStageFlagBits stageFlag, const vk::raii::ShaderModule& module, const std::string& entryPoint)
+	{
+		vk::PipelineShaderStageCreateInfo shaderStageInfo {
+			.stage  = stageFlag,
+			.module = module,
+			.pName  = entryPoint.c_str()
+		};
+
+		return shaderStageInfo;
+	}
+
+	std::string VulkanShader::ReadFile(const std::filesystem::path& path)
+	{
+		std::string result;
+		std::ifstream in(path, std::ios::in | std::ios::binary); // ifstream closes itself due to RAII
+		if (in)
+		{
+			in.seekg(0, std::ios::end);
+			size_t size = in.tellg();
+			if (size != -1)
+			{
+				result.resize(size);
+				in.seekg(0, std::ios::beg);
+				in.read(&result[0], size);
+			}
+			else
+			{
+				ATLAS_CORE_ERROR("Could not read from file '{0}'", path.string());
+			}
+		}
+		else
+		{
+			ATLAS_CORE_ERROR("Could not open file '{0}'", path.string());
+		}
+
+		return result;
 	}
 }
