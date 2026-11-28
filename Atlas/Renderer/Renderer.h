@@ -58,7 +58,7 @@ namespace Atlas
 		static void Init();
 		static void Shutdown();
 
-		static void InitArrays();
+		static void Init2DRenderer();
 		static void UpdateCamera();
 
 		static void SetUniformBuffers(const glm::mat4& cameraProjection, const glm::mat4& cameraView, const glm::vec3& cameraPosition);

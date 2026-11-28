@@ -10,6 +10,7 @@
 
 #include "Atlas/Renderer/Buffer.h"
 #include "Atlas/Renderer/UniformBuffer.h"
+#include "Atlas/Renderer/Shader.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
@@ -106,6 +107,7 @@ namespace Atlas
 
 		std::shared_ptr<VertexBuffer> QuadVertexBuffer;
 		std::shared_ptr<IndexBuffer>  QuadIndexBuffer;
+		std::shared_ptr<Shader>       QuadShader;
 		glm::vec4                     QuadVertexPositions[4];
 		uint32_t                      QuadVertexCount      = 0;
 		uint32_t                      QuadIndexCount       = 0;
@@ -144,10 +146,10 @@ namespace Atlas
 
 	void Renderer::Init()
 	{
-		InitArrays();
+		Init2DRenderer();
 	}
 
-	void Renderer::InitArrays()
+	void Renderer::Init2DRenderer()
 	{
 		s_RendererData.QuadVertexBuffer = VertexBuffer::Create(s_RendererData.MaxQuadVertices * sizeof(QuadVertex));
 		//Set Layout?
@@ -178,6 +180,13 @@ namespace Atlas
 		s_RendererData.QuadIndexBuffer  = IndexBuffer ::Create(quadIndices, s_RendererData.MaxQuadIndices * sizeof(uint32_t));
 		delete[] quadIndices;
 
+		s_RendererData.QuadShader = Shader::Create(
+			std::array{
+				ShaderProp{ ShaderStage::Vertex,   "vertMain", std::filesystem::path(ATLAS_SHADER_DIR) / "slang.spv" },
+				ShaderProp{ ShaderStage::Fragment, "fragMain", std::filesystem::path(ATLAS_SHADER_DIR) / "slang.spv" },
+			});
+
+		// TODO: Move elsewhere
 		s_RendererData.CameraUniformBuffer = UniformBuffer::Create(sizeof(RendererData::CameraData), 0);
 	}
 
@@ -185,6 +194,7 @@ namespace Atlas
 	{
 		s_RendererData.QuadVertexBuffer = nullptr;
 		s_RendererData.QuadIndexBuffer  = nullptr;
+		s_RendererData.QuadShader       = nullptr;
 		delete[] s_RendererData.QuadVertexBufferBase;
 
 		s_RendererData.CameraUniformBuffer = nullptr;
