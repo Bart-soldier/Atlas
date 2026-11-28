@@ -23,12 +23,6 @@ namespace Atlas
         
         CreateDescriptorSetLayout(device);
 
-        m_GraphicsPipeline = std::make_unique<VulkanPipeline>(
-            device,
-            swapChainSurfaceFormat,
-            m_DescriptorSetLayout->GetLayout(),
-            std::filesystem::path(ATLAS_SHADER_DIR) / "slang.spv");
-
         m_FrameManager = std::make_unique<VulkanFrameManager>(device, queueIndex, swapChainImages, 2);
     }
 
@@ -51,7 +45,7 @@ namespace Atlas
 	{
 	}
 
-    void VulkanRendererAPI::BeginRenderingPass()
+    void VulkanRendererAPI::BeginRenderingPass(const GraphicsPipeline& graphicsPipeline, const UniformBuffer& uniformBuffer)
     {
         VulkanContext& context = static_cast<VulkanContext&>(Renderer::GetGraphicsContext());
         
@@ -61,6 +55,9 @@ namespace Atlas
         const std::vector<vk::Image>&           swapChainImages     = context.GetSwapChainImages();
         const vk::Extent2D&                     swapChainExtent     = context.GetSwapChainExtent();
         const std::vector<vk::raii::ImageView>& swapChainImageViews = context.GetSwapChainImageViews();
+
+        const auto& vkGraphicsPipeline = static_cast<const VulkanGraphicsPipeline&>(graphicsPipeline);
+        const auto& vkUniformBuffer    = static_cast<const VulkanUniformBuffer&>   (uniformBuffer);
 
         auto fenceResult = device.waitForFences(*m_FrameManager->GetInFlightFence(m_FrameIndex), vk::True, UINT64_MAX);
         if (fenceResult != vk::Result::eSuccess)
@@ -87,7 +84,13 @@ namespace Atlas
 
         m_FrameManager->GetCommandBuffer(m_FrameIndex).reset();
 
-        StartRecordingCommandBuffer(m_ImageIndex, swapChainImages, swapChainExtent, swapChainImageViews);
+        StartRecordingCommandBuffer(
+            vkGraphicsPipeline,
+            m_ImageIndex,
+            swapChainImages,
+            swapChainExtent,
+            swapChainImageViews,
+            vkUniformBuffer);
     }
 
     void VulkanRendererAPI::EndRenderingPass()
@@ -177,10 +180,12 @@ namespace Atlas
     }
 
     void VulkanRendererAPI::StartRecordingCommandBuffer(
+        const VulkanGraphicsPipeline&           graphicsPipeline,
               uint32_t                          imageIndex,
         const std::vector<vk::Image>&           swapChainImages,
         const vk::Extent2D&                     swapChainExtent,
-        const std::vector<vk::raii::ImageView>& swapChainImageViews)
+        const std::vector<vk::raii::ImageView>& swapChainImageViews,
+        const VulkanUniformBuffer&              uniformBuffer)
     {
         auto& commandBuffer = m_FrameManager->GetCommandBuffer(m_FrameIndex);
         commandBuffer.begin({});
@@ -217,9 +222,13 @@ namespace Atlas
         };
 
         commandBuffer.beginRendering(renderingInfo);
-        commandBuffer.bindPipeline  (vk::PipelineBindPoint::eGraphics, *m_GraphicsPipeline->GetPipeline());
+        commandBuffer.bindPipeline  (vk::PipelineBindPoint::eGraphics, graphicsPipeline.GetPipeline());
         commandBuffer.setViewport   (0, vk::Viewport(0.0f, static_cast<float>(swapChainExtent.height), static_cast<float>(swapChainExtent.width), -static_cast<float>(swapChainExtent.height), 0.0f, 1.0f));
         commandBuffer.setScissor    (0, vk::Rect2D(vk::Offset2D(0, 0), swapChainExtent));
+
+        const vk::raii::DescriptorSet& descriptorSet = uniformBuffer.GetDescriptorSet(m_FrameIndex);
+
+        commandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, graphicsPipeline.GetLayout(), 0, *descriptorSet, nullptr);
     }
 
     void VulkanRendererAPI::StopRecordingCommandBuffer(
@@ -283,22 +292,17 @@ namespace Atlas
     }
 
     void VulkanRendererAPI::Draw(
-        const std::shared_ptr<VertexBuffer> & vertexBuffer,
-        const std::shared_ptr<IndexBuffer>  & indexBuffer,
-        const std::shared_ptr<UniformBuffer>& uniformBuffer)
+        const VertexBuffer& vertexBuffer,
+        const IndexBuffer&  indexBuffer)
     {
         auto& commandBuffer = m_FrameManager->GetCommandBuffer(m_FrameIndex);
 
-        const auto& vkVertexBuffer = static_cast<const VulkanVertexBuffer&>(*vertexBuffer).GetBuffer();
-        const auto& vkIndexBuffer  = static_cast<const VulkanIndexBuffer&>(*indexBuffer).GetBuffer();
+        const auto& vkVertexBuffer = static_cast<const VulkanVertexBuffer&>(vertexBuffer).GetBuffer();
+        const auto& vkIndexBuffer  = static_cast<const VulkanIndexBuffer&> (indexBuffer) .GetBuffer();
 
         commandBuffer.bindVertexBuffers(0, { *vkVertexBuffer }, { 0 });
         commandBuffer.bindIndexBuffer(*vkIndexBuffer, 0, vk::IndexType::eUint32);
 
-        const vk::raii::DescriptorSet& descriptorSet = static_cast<const VulkanUniformBuffer&>(*uniformBuffer).GetDescriptorSet(m_FrameIndex);
-
-        commandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, m_GraphicsPipeline->GetLayout(), 0, *descriptorSet, nullptr);
-
-        commandBuffer.drawIndexed(indexBuffer->GetMaxCount(), 1, 0, 0, 0);
+        commandBuffer.drawIndexed(indexBuffer.GetMaxCount(), 1, 0, 0, 0);
     }
 }

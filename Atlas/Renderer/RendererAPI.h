@@ -2,6 +2,7 @@
 
 #include "Atlas/Renderer/Buffer.h"
 #include "Atlas/Renderer/UniformBuffer.h"
+#include "Atlas/Renderer/GraphicsPipeline.h"
 
 namespace Atlas
 {
@@ -15,15 +16,14 @@ namespace Atlas
 		virtual void WaitIdle          () = 0;
 		virtual void FramebufferResized() = 0;
 
-		virtual void BeginRenderingPass() = 0;
+		virtual void BeginRenderingPass(const GraphicsPipeline& graphicsPipeline, const UniformBuffer& uniformBuffer) = 0;
 		virtual void EndRenderingPass()   = 0;
 		virtual void* GetViewportTexture()   const = 0;
 		virtual void* GetViewportImageView() const = 0;
 		virtual void SetViewportTexture(void* texture) = 0;
 
 		virtual void Draw(
-			const std::shared_ptr<VertexBuffer> & vertexBuffer,
-			const std::shared_ptr<IndexBuffer>  & indexBuffer,
-			const std::shared_ptr<UniformBuffer>& uniformBuffer) = 0;
+			const VertexBuffer& vertexBuffer,
+			const IndexBuffer&  indexBuffer) = 0;
 	};
 }

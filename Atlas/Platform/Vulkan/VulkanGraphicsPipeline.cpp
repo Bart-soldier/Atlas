@@ -1,7 +1,11 @@
 #include "Atlas/atlaspch.h"
 
-#include "Atlas/Platform/Vulkan/VulkanPipeline.h"
+#include "Atlas/Platform/Vulkan/VulkanGraphicsPipeline.h"
 #include "Atlas/Platform/Vulkan/VulkanShader.h"
+#include "Atlas/Platform/Vulkan/VulkanContext.h"
+#include "Atlas/Platform/Vulkan/VulkanRendererAPI.h"
+
+#include "Atlas/Renderer/Renderer.h"
 
 namespace Atlas
 {
@@ -73,20 +77,18 @@ namespace Atlas
 		}
 	};
 
-	VulkanPipeline::VulkanPipeline(
-		const vk::raii::Device&              device,
-		const vk::SurfaceFormatKHR&          swapChainSurfaceFormat,
-		const vk::raii::DescriptorSetLayout& descriptorSetLayout,
-		const std::filesystem::path&         shaderPath
-	)
+	VulkanGraphicsPipeline::VulkanGraphicsPipeline(const Shader& shader)
 	{
-		// TODO SHADER REFACTOR
-		VulkanShader shader(
-			std::array{
-				ShaderProp{ ShaderStage::Vertex,   "vertMain", shaderPath },
-				ShaderProp{ ShaderStage::Fragment, "fragMain", shaderPath },
-			});
-		// END TODO
+        const VulkanContext&     context     = static_cast<const VulkanContext&>    (Renderer::GetGraphicsContext());
+		const VulkanRendererAPI& rendererAPI = static_cast<const VulkanRendererAPI&>(Renderer::GetRendererAPI());
+		const VulkanShader&      vkShader    = static_cast<const VulkanShader&>     (shader);
+        
+        const vk::raii::Device&       device                 = context.GetDevice();
+        const uint32_t&               queueIndex             = context.GetQueueIndex();
+        const vk::SurfaceFormatKHR&   swapChainSurfaceFormat = context.GetSwapChainSurfaceFormat();
+        const std::vector<vk::Image>& swapChainImages        = context.GetSwapChainImages();
+
+		const vk::raii::DescriptorSetLayout& descriptorSetLayout = rendererAPI.GetDescriptorSetLayout();
 
 		// TODO BINDING REFACTOR
 		auto bindingDescription    = QuadVertex::GetBindingDescription();
@@ -158,7 +160,7 @@ namespace Atlas
 		vk::StructureChain<vk::GraphicsPipelineCreateInfo, vk::PipelineRenderingCreateInfo> pipelineCreateInfoChain = {
 			{
 				.stageCount              = 2,
-				.pStages                 = shader.GetShaderStages().data(),
+				.pStages                 = vkShader.GetShaderStages().data(),
 				.pVertexInputState       = &vertexInputInfo,
 				.pInputAssemblyState     = &inputAssembly,
 				.pViewportState          = &viewportState,
@@ -176,5 +178,9 @@ namespace Atlas
 		};
 
 		m_Pipeline = vk::raii::Pipeline(device, nullptr, pipelineCreateInfoChain.get<vk::GraphicsPipelineCreateInfo>());
+	}
+
+	VulkanGraphicsPipeline::~VulkanGraphicsPipeline()
+	{
 	}
 }

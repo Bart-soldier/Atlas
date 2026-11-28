@@ -11,6 +11,7 @@
 #include "Atlas/Renderer/Buffer.h"
 #include "Atlas/Renderer/UniformBuffer.h"
 #include "Atlas/Renderer/Shader.h"
+#include "Atlas/Renderer/GraphicsPipeline.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
@@ -105,6 +106,8 @@ namespace Atlas
 		static const uint32_t MaxQuadIndices  = MaxQuads * 6; // TODO: Check renderer capabilities
 		static const uint32_t MaxTextureSlots = 32; // TODO: Check renderer capabilities
 
+		std::shared_ptr<GraphicsPipeline> SpriteRenderer;
+
 		std::shared_ptr<VertexBuffer> QuadVertexBuffer;
 		std::shared_ptr<IndexBuffer>  QuadIndexBuffer;
 		std::shared_ptr<Shader>       QuadShader;
@@ -186,18 +189,22 @@ namespace Atlas
 				ShaderProp{ ShaderStage::Fragment, "fragMain", std::filesystem::path(ATLAS_SHADER_DIR) / "slang.spv" },
 			});
 
+		s_RendererData.SpriteRenderer = GraphicsPipeline::Create(*s_RendererData.QuadShader);
+
 		// TODO: Move elsewhere
 		s_RendererData.CameraUniformBuffer = UniformBuffer::Create(sizeof(RendererData::CameraData), 0);
 	}
 
 	void Renderer::Shutdown()
 	{
-		s_RendererData.QuadVertexBuffer = nullptr;
-		s_RendererData.QuadIndexBuffer  = nullptr;
-		s_RendererData.QuadShader       = nullptr;
-		delete[] s_RendererData.QuadVertexBufferBase;
-
 		s_RendererData.CameraUniformBuffer = nullptr;
+
+		s_RendererData.SpriteRenderer = nullptr;
+
+		s_RendererData.QuadShader       = nullptr;
+		s_RendererData.QuadIndexBuffer  = nullptr;
+		delete[] s_RendererData.QuadVertexBufferBase;
+		s_RendererData.QuadVertexBuffer = nullptr;
 	}
 
 	GraphicsContext& Renderer::GetGraphicsContext()
@@ -243,7 +250,7 @@ namespace Atlas
 
 	void Renderer::BeginRenderingPass()
 	{
-		s_RendererAPI->BeginRenderingPass();
+		s_RendererAPI->BeginRenderingPass(*s_RendererData.SpriteRenderer, *s_RendererData.CameraUniformBuffer);
 	}
 
 	void Renderer::EndRenderingPass()
@@ -354,7 +361,7 @@ namespace Atlas
 
 		s_RendererData.QuadVertexBuffer->SetData(s_RendererData.QuadVertexBufferBase, sizeof(QuadVertex) * s_RendererData.QuadVertexCount);
 
-		s_RendererAPI->Draw(s_RendererData.QuadVertexBuffer, s_RendererData.QuadIndexBuffer, s_RendererData.CameraUniformBuffer);
+		s_RendererAPI->Draw(*s_RendererData.QuadVertexBuffer, *s_RendererData.QuadIndexBuffer);
 
 		//RenderCommand::DrawIndexed(s_RendererData.QuadVertexArray, s_RendererData.QuadIndexCount);
 	}

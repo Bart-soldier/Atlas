@@ -7,10 +7,12 @@
 
 #include "Atlas/Renderer/Buffer.h"
 #include "Atlas/Renderer/UniformBuffer.h"
+
 #include "Atlas/Platform/Vulkan/VulkanDescriptorAllocator.h"
-#include "Atlas/Platform/Vulkan/VulkanPipeline.h"
+#include "Atlas/Platform/Vulkan/VulkanGraphicsPipeline.h"
 #include "Atlas/Platform/Vulkan/VulkanFrameManager.h"
 #include "Atlas/Platform/Vulkan/VulkanDescriptorSet.h"
+#include "Atlas/Platform/Vulkan/VulkanUniformBuffer.h"
 
 namespace Atlas
 {
@@ -24,7 +26,7 @@ namespace Atlas
 		virtual void WaitIdle          () override;
 		virtual void FramebufferResized() override;
 
-		virtual void BeginRenderingPass() override;
+		virtual void BeginRenderingPass(const GraphicsPipeline& graphicsPipeline, const UniformBuffer& uniformBuffer) override;
 		virtual void EndRenderingPass()   override;
 
 		virtual void* GetViewportTexture  () const        override;
@@ -32,9 +34,8 @@ namespace Atlas
 		virtual void  SetViewportTexture  (void* texture) override;
 
 		virtual void Draw(
-			const std::shared_ptr<VertexBuffer> & vertexBuffer,
-			const std::shared_ptr<IndexBuffer>  & indexBuffer,
-			const std::shared_ptr<UniformBuffer>& uniformBuffer) override;
+			const VertexBuffer& vertexBuffer,
+			const IndexBuffer&  indexBuffer) override;
 
 		const uint32_t                       GetFramesInFlight      () const { return  m_FrameManager->GetFramesInFlight(); }
 		const uint32_t                       GetFrameIndex          () const { return  m_FrameIndex; }
@@ -46,10 +47,12 @@ namespace Atlas
 		void CreateDescriptorSetLayout(const vk::raii::Device& device);
 		
 		void StartRecordingCommandBuffer(
+			const VulkanGraphicsPipeline&           graphicsPipeline,
 			      uint32_t                          imageIndex,
 			const std::vector<vk::Image>&           swapChainImages,
 			const vk::Extent2D&                     swapChainExtent,
-			const std::vector<vk::raii::ImageView>& swapChainImageViews);
+			const std::vector<vk::raii::ImageView>& swapChainImageViews,
+			const VulkanUniformBuffer&              uniformBuffer);
 		void StopRecordingCommandBuffer(
 			      uint32_t                          imageIndex,
 			const std::vector<vk::Image>&           swapChainImages);
@@ -64,7 +67,6 @@ namespace Atlas
 			vk::PipelineStageFlags2       src_stage_mask,
 			vk::PipelineStageFlags2       dst_stage_mask);
 
-		std::unique_ptr<VulkanPipeline>            m_GraphicsPipeline;
 		std::unique_ptr<VulkanFrameManager>        m_FrameManager;
 		std::unique_ptr<VulkanDescriptorAllocator> m_DescriptorAllocator;
 		std::unique_ptr<VulkanDescriptorSetLayout> m_DescriptorSetLayout;
