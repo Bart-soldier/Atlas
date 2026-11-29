@@ -38,61 +38,6 @@ namespace Atlas
 
 		// Editor-only
 		int EntityID;
-
-		static vk::VertexInputBindingDescription GetBindingDescription()
-		{
-			return
-			{
-				.binding = 0,
-				.stride = sizeof(QuadVertex),
-				.inputRate = vk::VertexInputRate::eVertex
-			};
-		}
-
-		static std::array<vk::VertexInputAttributeDescription, 6> GetAttributeDescriptions()
-		{
-			return
-			{
-				{
-					{
-						.location = 0,
-						.binding = 0,
-						.format = vk::Format::eR32G32B32Sfloat,
-						.offset = offsetof(QuadVertex, Position)
-					 },
-					 {
-						 .location = 1,
-						 .binding = 0,
-						 .format = vk::Format::eR32G32B32A32Sfloat,
-						 .offset = offsetof(QuadVertex, Color)
-					 },
-					 {
-						.location = 2,
-						.binding = 0,
-						.format = vk::Format::eR32G32Sfloat,
-						.offset = offsetof(QuadVertex, TexCoord)
-					 },
-					 {
-						.location = 3,
-						.binding = 0,
-						.format = vk::Format::eR32Uint,
-						.offset = offsetof(QuadVertex, TexIndex)
-					 },
-					 {
-						.location = 4,
-						.binding = 0,
-						.format = vk::Format::eR32Sfloat,
-						.offset = offsetof(QuadVertex, TilingFactor)
-					 },
-					 {
-						.location = 5,
-						.binding = 0,
-						.format = vk::Format::eR32Sint,
-						.offset = offsetof(QuadVertex, EntityID)
-					 },
-				}
-			};
-		}
 	};
 
 	struct RendererData
