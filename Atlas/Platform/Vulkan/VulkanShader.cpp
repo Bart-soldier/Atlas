@@ -61,26 +61,23 @@ namespace Atlas
 		}
 	}
 
-	VulkanShader::VulkanShader(std::span<const ShaderProp> stages, std::string name)
+	VulkanShader::VulkanShader(const std::initializer_list<ShaderStageProp>& stageProps, std::string name)
 	{
-		m_Name = name.empty() ? stages.front().Path.stem().string() : std::move(name);
+		m_Name = name.empty() ? stageProps.begin()->Path.stem().string() : std::move(name);
 
 		const VulkanContext&    context = static_cast<const VulkanContext&>(Renderer::GetGraphicsContext());
 		const vk::raii::Device& device  = context.GetDevice();
 
 		//Utils::CreateCacheDirectoryIfNeeded();
 
-		m_EntryNames.reserve(stages.size());
-		m_Stages    .reserve(stages.size());
-		m_Paths     .reserve(stages.size());
-		m_Modules   .reserve(stages.size());
+		m_EntryNames.reserve(stageProps.size());
+		m_Stages    .reserve(stageProps.size());
+		m_Paths     .reserve(stageProps.size());
+		m_Modules   .reserve(stageProps.size());
 
-		std::vector<size_t> moduleIndices;
-		moduleIndices.reserve(stages.size());
-
-		for (const ShaderProp& stage : stages)
+		for (const ShaderStageProp& stageProp : stageProps)
 		{
-			const std::filesystem::path& path = stage.Path;
+			const std::filesystem::path& path = stageProp.Path;
 
 			auto it = std::find(m_Paths.begin(), m_Paths.end(), path);
 			size_t moduleIndex = static_cast<size_t>(std::distance(m_Paths.begin(), it));
@@ -91,17 +88,13 @@ namespace Atlas
 				m_Modules.push_back(CreateModule(device, ReadFile(path)));
 			}
 
-			moduleIndices.push_back(moduleIndex);
-			m_EntryNames .push_back(stage.EntryPoint);
-		}
+			m_EntryNames .push_back(stageProp.EntryPoint);
 
-		for (size_t i = 0; i < stages.size(); ++i)
-		{
 			m_Stages.push_back(
 				CreateStageInfo(
-					Utils::ShaderStageToShaderStageFlagBits(stages[i].Stage),
-					m_Modules[moduleIndices[i]],
-					m_EntryNames[i]
+					Utils::ShaderStageToShaderStageFlagBits(stageProp.Stage),
+					m_Modules[moduleIndex],
+					m_EntryNames.back()
 				)
 			);
 		}

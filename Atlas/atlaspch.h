@@ -29,7 +29,6 @@
 #include <filesystem>
 #include <stdexcept>
 #include <random>
-#include <span>
 #include <initializer_list>
 
 #include "Atlas/Core/Base.h"

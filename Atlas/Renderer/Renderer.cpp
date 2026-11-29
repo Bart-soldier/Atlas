@@ -154,10 +154,9 @@ namespace Atlas
 
 	void Renderer::Init2DRenderer()
 	{
-		s_RendererData.QuadShader = Shader::Create(
-			std::array{
-				ShaderProp{ ShaderStage::Vertex,   "vertMain", std::filesystem::path(ATLAS_SHADER_DIR) / "slang.spv" },
-				ShaderProp{ ShaderStage::Fragment, "fragMain", std::filesystem::path(ATLAS_SHADER_DIR) / "slang.spv" },
+		s_RendererData.QuadShader = Shader::Create({
+				{ ShaderStage::Vertex,   "vertMain", std::filesystem::path(ATLAS_SHADER_DIR) / "slang.spv" },
+				{ ShaderStage::Fragment, "fragMain", std::filesystem::path(ATLAS_SHADER_DIR) / "slang.spv" },
 			});
 
 		s_RendererData.QuadVertexBuffer = VertexBuffer::Create(s_RendererData.MaxQuadVertices * sizeof(QuadVertex));

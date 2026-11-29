@@ -12,7 +12,7 @@ namespace Atlas
 	class VulkanShader : public Shader
 	{
 	public:
-		VulkanShader(std::span<const ShaderProp> stages, std::string name = {});
+		VulkanShader(const std::initializer_list<ShaderStageProp>& stageProps, std::string name = {});
 		virtual ~VulkanShader();
 
 		//void Bind() const override;

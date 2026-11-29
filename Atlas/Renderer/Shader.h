@@ -13,7 +13,7 @@ namespace Atlas
 		Fragment = 2
 	};
 
-	struct ShaderProp
+	struct ShaderStageProp
 	{
 		ShaderStage           Stage;
 		std::string           EntryPoint;
@@ -40,7 +40,7 @@ namespace Atlas
 
 		virtual const std::string& GetName() const = 0;
 
-		static std::shared_ptr<Shader> Create(std::span<const ShaderProp> stages, std::string name = {});
+		static std::shared_ptr<Shader> Create(const std::initializer_list<ShaderStageProp>& stageProps, std::string name = {});
 	};
 
 	class ShaderLibrary
@@ -48,7 +48,7 @@ namespace Atlas
 	public:
 		void Add(const std::string& name, const std::shared_ptr<Shader>& shader);
 		void Add(const std::shared_ptr<Shader>& shader);
-		std::shared_ptr<Shader> Load(std::span<const ShaderProp> stages, std::string name = {});
+		std::shared_ptr<Shader> Load(const std::initializer_list<ShaderStageProp>& stageProps, std::string name = {});
 	
 		std::shared_ptr<Shader> Get(const std::string& name);
 

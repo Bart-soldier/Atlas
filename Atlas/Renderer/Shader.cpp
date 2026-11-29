@@ -7,7 +7,7 @@
 
 namespace Atlas
 {
-	std::shared_ptr<Shader> Shader::Create(std::span<const ShaderProp> stages, std::string name)
+	std::shared_ptr<Shader> Shader::Create(const std::initializer_list<ShaderStageProp>& stageProps, std::string name)
 	{
 		switch (Renderer::GetAPI())
 		{
@@ -15,7 +15,7 @@ namespace Atlas
 			ATLAS_CORE_ASSERT(false, "RendererAPI::None is currently not supported!");
 			return nullptr;
 		case Renderer::API::Vulkan:
-			return std::make_shared<VulkanShader>(stages, name);
+			return std::make_shared<VulkanShader>(stageProps, name);
 		}
 
 		ATLAS_CORE_ASSERT(false, "Unknown RendererAPI!");
@@ -34,9 +34,9 @@ namespace Atlas
 		Add(name, shader);
 	}
 
-	std::shared_ptr<Shader> ShaderLibrary::Load(std::span<const ShaderProp> stages, std::string name)
+	std::shared_ptr<Shader> ShaderLibrary::Load(const std::initializer_list<ShaderStageProp>& stageProps, std::string name)
 	{
-		auto shader = Shader::Create(stages, name);
+		auto shader = Shader::Create(stageProps, name);
 		Add(shader);
 		return shader;
 	}
