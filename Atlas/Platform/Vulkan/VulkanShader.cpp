@@ -9,26 +9,49 @@ namespace Atlas
 {
 	namespace Utils
 	{
-		static vk::ShaderStageFlagBits ShaderStageToShaderStageFlagBits(ShaderStage stage)
+		inline vk::ShaderStageFlagBits ShaderStageToShaderStageFlagBits(ShaderStage stage)
 		{
 			switch (stage)
 			{
-			case ShaderStage::Vertex:
-				return vk::ShaderStageFlagBits::eVertex;
-			case ShaderStage::Fragment:
-				return vk::ShaderStageFlagBits::eFragment;
+			case ShaderStage::Vertex:   return vk::ShaderStageFlagBits::eVertex;
+			case ShaderStage::Fragment: return vk::ShaderStageFlagBits::eFragment;
 			}
-			ATLAS_CORE_ASSERT(false);
+
+			ATLAS_CORE_ASSERT(false, "Unknown ShaderStage!");
 			return (vk::ShaderStageFlagBits)0;
 		}
 
-		static const char* GetCacheDirectory()
+		inline vk::Format DataTypeToVkFormat(DataType type)
+		{
+			switch (type)
+			{
+			case DataType::Float:  return vk::Format::eR32Sfloat;
+			case DataType::Float2: return vk::Format::eR32G32Sfloat;
+			case DataType::Float3: return vk::Format::eR32G32B32Sfloat;
+			case DataType::Float4: return vk::Format::eR32G32B32A32Sfloat;
+			case DataType::UInt:   return vk::Format::eR32Uint;
+			case DataType::Int:    return vk::Format::eR32Sint;
+			case DataType::Int2:   return vk::Format::eR32G32Sint;
+			case DataType::Int3:   return vk::Format::eR32G32B32Sint;
+			case DataType::Int4:   return vk::Format::eR32G32B32A32Sint;
+			case DataType::Bool:   return vk::Format::eR8Uint;
+			case DataType::Mat3:
+			case DataType::Mat4:
+				ATLAS_CORE_ASSERT(false, "Matrices span multiple vertex attribute locations; expand them in the layout builder.");
+				return vk::Format::eUndefined;
+			}
+
+			ATLAS_CORE_ASSERT(false, "Unknown DataType!");
+			return vk::Format::eUndefined;
+		}
+
+		inline const char* GetCacheDirectory()
 		{
 			// TODO: make sure the assets directory is valid
 			return "assets/cache/shader/vulkan";
 		}
 
-		static void CreateCacheDirectoryIfNeeded()
+		inline void CreateCacheDirectoryIfNeeded()
 		{
 			std::string cacheDirectory = GetCacheDirectory();
 			if (!std::filesystem::exists(cacheDirectory))
@@ -134,5 +157,46 @@ namespace Atlas
 		}
 
 		return result;
+	}
+
+	std::vector<vk::VertexInputBindingDescription> VulkanShader::GetBindingDescriptions() const
+	{
+		std::vector<vk::VertexInputBindingDescription> bindingDescriptions;
+		bindingDescriptions.reserve(m_Layouts.size());
+
+		for (const auto& [binding, layout] : m_Layouts)
+		{
+			bindingDescriptions.emplace_back(
+				binding,
+				layout.GetStride(),
+				vk::VertexInputRate::eVertex
+			);
+		}
+
+		return bindingDescriptions;
+	}
+
+	std::vector<vk::VertexInputAttributeDescription> VulkanShader::GetAttributeDescriptions() const
+	{
+		std::vector<vk::VertexInputAttributeDescription> attributeDescriptions;
+
+		for (const auto& [binding, layout] : m_Layouts)
+		{
+			int location = 0;
+
+			for (const auto& element : layout.GetElements())
+			{
+				attributeDescriptions.emplace_back(
+					location,
+					binding,
+					Utils::DataTypeToVkFormat(element.Type),
+					element.Offset
+				);
+
+				location++;
+			}
+		}
+
+		return attributeDescriptions;
 	}
 }

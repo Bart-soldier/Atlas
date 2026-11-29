@@ -154,8 +154,22 @@ namespace Atlas
 
 	void Renderer::Init2DRenderer()
 	{
+		s_RendererData.QuadShader = Shader::Create(
+			std::array{
+				ShaderProp{ ShaderStage::Vertex,   "vertMain", std::filesystem::path(ATLAS_SHADER_DIR) / "slang.spv" },
+				ShaderProp{ ShaderStage::Fragment, "fragMain", std::filesystem::path(ATLAS_SHADER_DIR) / "slang.spv" },
+			});
+
 		s_RendererData.QuadVertexBuffer = VertexBuffer::Create(s_RendererData.MaxQuadVertices * sizeof(QuadVertex));
-		//Set Layout?
+		s_RendererData.QuadVertexBuffer->SetLayout({
+			{ DataType::Float3, "a_Position"     },
+			{ DataType::Float4, "a_Color"        },
+			{ DataType::Float2, "a_TexCoord"     },
+			{ DataType::UInt,   "a_TexIndex"     },
+			{ DataType::Float,  "a_TilingFactor" },
+			{ DataType::Int,    "a_EntityID"     }
+		});
+		s_RendererData.QuadShader->SetLayout(s_RendererData.QuadVertexBuffer->GetLayout(), 0);
 
 		s_RendererData.QuadVertexBufferBase = new QuadVertex[s_RendererData.MaxQuadVertices];
 
@@ -182,12 +196,6 @@ namespace Atlas
 
 		s_RendererData.QuadIndexBuffer  = IndexBuffer ::Create(quadIndices, s_RendererData.MaxQuadIndices * sizeof(uint32_t));
 		delete[] quadIndices;
-
-		s_RendererData.QuadShader = Shader::Create(
-			std::array{
-				ShaderProp{ ShaderStage::Vertex,   "vertMain", std::filesystem::path(ATLAS_SHADER_DIR) / "slang.spv" },
-				ShaderProp{ ShaderStage::Fragment, "fragMain", std::filesystem::path(ATLAS_SHADER_DIR) / "slang.spv" },
-			});
 
 		s_RendererData.SpriteRenderer = GraphicsPipeline::Create(*s_RendererData.QuadShader);
 

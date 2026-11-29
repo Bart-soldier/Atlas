@@ -1,10 +1,8 @@
 #pragma once
 
-#include "Atlas/Core/Base.h"
-
 namespace Atlas
 {
-	enum class ShaderDataType
+	enum class DataType
 	{
 		None   = 0,
 		Float  = 1,
@@ -21,64 +19,66 @@ namespace Atlas
 		Bool   = 12
 	};
 
-	static uint32_t ShaderDataTypeSize(ShaderDataType type)
+	inline uint32_t DataTypeSize(DataType type)
 	{
 		switch (type)
 		{
-			case ShaderDataType::Float:    return 4;
-			case ShaderDataType::Float2:   return 4 * 2;
-			case ShaderDataType::Float3:   return 4 * 3;
-			case ShaderDataType::Float4:   return 4 * 4;
-			case ShaderDataType::Mat3:     return 4 * 3 * 3;
-			case ShaderDataType::Mat4:     return 4 * 4 * 4;
-			case ShaderDataType::UInt:     return 4;
-			case ShaderDataType::Int:      return 4;
-			case ShaderDataType::Int2:     return 4 * 2;
-			case ShaderDataType::Int3:     return 4 * 3;
-			case ShaderDataType::Int4:     return 4 * 4;
-			case ShaderDataType::Bool:     return 1;
+		case DataType::Float:  return 4;
+		case DataType::Float2: return 4 * 2;
+		case DataType::Float3: return 4 * 3;
+		case DataType::Float4: return 4 * 4;
+		case DataType::Mat3:   return 4 * 3 * 3;
+		case DataType::Mat4:   return 4 * 4 * 4;
+		case DataType::UInt:   return 4;
+		case DataType::Int:    return 4;
+		case DataType::Int2:   return 4 * 2;
+		case DataType::Int3:   return 4 * 3;
+		case DataType::Int4:   return 4 * 4;
+		case DataType::Bool:   return 1;
 		}
 
-		assert(false);
+		ATLAS_CORE_ASSERT(false, "Unknown DataType!");
+		return 0;
+	}
+
+	inline uint32_t DataTypeCount(DataType type)
+	{
+		switch (type)
+		{
+		case DataType::Float:   return 1;
+		case DataType::Float2:  return 2;
+		case DataType::Float3:  return 3;
+		case DataType::Float4:  return 4;
+		case DataType::Mat3:    return 3;
+		case DataType::Mat4:    return 4;
+		case DataType::UInt:    return 1;
+		case DataType::Int:     return 1;
+		case DataType::Int2:    return 2;
+		case DataType::Int3:    return 3;
+		case DataType::Int4:    return 4;
+		case DataType::Bool:    return 1;
+		}
+
+		ATLAS_CORE_ASSERT(false, "Unknown DataType!");
 		return 0;
 	}
 
 	struct BufferElement
 	{
 		std::string    Name;
-		ShaderDataType Type;
+		DataType Type;
 		uint32_t       Size;
 		size_t         Offset;
 		bool           Normalized;
 
 		BufferElement() = default;
 
-		BufferElement(ShaderDataType type, const std::string& name, bool normalized = false)
-			: Name(name), Type(type), Size(ShaderDataTypeSize(type)), Offset(0), Normalized(normalized)
+		BufferElement(DataType type, const std::string& name, bool normalized = false)
+			: Name(name), Type(type), Size(DataTypeSize(type)), Offset(0), Normalized(normalized)
 		{
 		}
 
-		uint32_t GetComponentCount() const
-		{
-			switch (Type)
-			{
-				case ShaderDataType::Float:   return 1;
-				case ShaderDataType::Float2:  return 2;
-				case ShaderDataType::Float3:  return 3;
-				case ShaderDataType::Float4:  return 4;
-				case ShaderDataType::Mat3:    return 3;
-				case ShaderDataType::Mat4:    return 4;
-				case ShaderDataType::UInt:    return 1;
-				case ShaderDataType::Int:     return 1;
-				case ShaderDataType::Int2:    return 2;
-				case ShaderDataType::Int3:    return 3;
-				case ShaderDataType::Int4:    return 4;
-				case ShaderDataType::Bool:    return 1;
-			}
-
-			assert(false);
-			return 0;
-		}
+		uint32_t GetComponentCount() const { return DataTypeCount(Type); }
 	};
 
 	class BufferLayout
@@ -145,6 +145,7 @@ namespace Atlas
 		virtual void SetData(const void* data, uint32_t size) = 0;
 
 		virtual const uint32_t GetMaxCount()   const = 0;
+
 		static std::shared_ptr<IndexBuffer> Create(uint32_t size);
 		static std::shared_ptr<IndexBuffer> Create(const void* data, uint32_t size);
 	};

@@ -2,6 +2,8 @@
 
 #include "Atlas/Renderer/Shader.h"
 
+#include "Atlas/Renderer/Buffer.h"
+
 #define VULKAN_HPP_NO_STRUCT_CONSTRUCTORS
 #include <vulkan/vulkan_raii.hpp>
 
@@ -24,9 +26,13 @@ namespace Atlas
 		//virtual void SetFloat4(const std::string& name, const glm::vec4& value) override;
 		//virtual void SetMat4(const std::string& name, const glm::mat4& value) override;
 
+		virtual void SetLayout(const BufferLayout& layout, uint32_t binding) override { m_Layouts[binding] = layout; }
+
 		virtual const std::string& GetName() const override { return m_Name; }
 
-		const std::vector<vk::PipelineShaderStageCreateInfo>& GetShaderStages() const { return m_Stages; }
+		const std::vector<vk::PipelineShaderStageCreateInfo>&  GetShaderStages()          const { return m_Stages; }
+		      std::vector<vk::VertexInputBindingDescription>   GetBindingDescriptions()   const;
+			  std::vector<vk::VertexInputAttributeDescription> GetAttributeDescriptions() const;
 
 	private:
 		vk::raii::ShaderModule            CreateModule(const vk::raii::Device& device, const std::string& source);
@@ -40,5 +46,6 @@ namespace Atlas
 		std::vector<vk::raii::ShaderModule>            m_Modules;
 
 		std::string m_Name;
+		std::unordered_map<uint32_t, BufferLayout> m_Layouts;
 	};
 }
