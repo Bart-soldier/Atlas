@@ -12,13 +12,13 @@ namespace Atlas
 		switch (Renderer::GetAPI())
 		{
 		case Renderer::API::None:  
-			assert(false);
+			ATLAS_CORE_ASSERT(false, "RendererAPI::None is currently not supported!");
 			return nullptr;
 		case Renderer::API::Vulkan:  
 			return std::make_shared<VulkanUniformBuffer>(size, binding);
 		}
 
-		assert(false);
+		ATLAS_CORE_ASSERT(false, "Unknown RendererAPI!");
 		return nullptr;
 	}
 }

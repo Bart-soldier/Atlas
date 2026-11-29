@@ -12,6 +12,7 @@
 #include "Atlas/Renderer/UniformBuffer.h"
 #include "Atlas/Renderer/Shader.h"
 #include "Atlas/Renderer/GraphicsPipeline.h"
+#include "Atlas/Renderer/Descriptor.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
@@ -72,6 +73,8 @@ namespace Atlas
 		static_assert(sizeof(CameraData) % 16 == 0);
 		CameraData CameraBuffer;
 		std::shared_ptr<UniformBuffer> CameraUniformBuffer;
+
+		std::shared_ptr<Descriptor> UniformBufferDescriptors;
 	};
 
 	static RendererData s_RendererData;
@@ -144,27 +147,22 @@ namespace Atlas
 		// TODO: Move elsewhere
 		s_RendererData.CameraUniformBuffer = UniformBuffer::Create(sizeof(RendererData::CameraData), 0);
 
-		s_RendererAPI->CreateGlobalDescriptors({ *s_RendererData.CameraUniformBuffer });
+		s_RendererData.UniformBufferDescriptors = Descriptor::Create({ s_RendererData.CameraUniformBuffer });
 
-		s_RendererData.SpriteRenderer = GraphicsPipeline::Create(*s_RendererData.QuadShader);
-
-		// GLOBAL
-		// Define Uniforms
-		// Create Layout
-		// Create decriptor sets
-		// Link UBOs to range in descriptor set?
+		s_RendererData.SpriteRenderer = GraphicsPipeline::Create(*s_RendererData.QuadShader, *s_RendererData.UniformBufferDescriptors);
 	}
 
 	void Renderer::Shutdown()
 	{
-		s_RendererData.CameraUniformBuffer = nullptr;
+		s_RendererData.CameraUniformBuffer      = nullptr;
+		s_RendererData.UniformBufferDescriptors = nullptr;
 
 		s_RendererData.SpriteRenderer = nullptr;
 
-		s_RendererData.QuadShader       = nullptr;
 		s_RendererData.QuadIndexBuffer  = nullptr;
 		delete[] s_RendererData.QuadVertexBufferBase;
 		s_RendererData.QuadVertexBuffer = nullptr;
+		s_RendererData.QuadShader       = nullptr;
 	}
 
 	GraphicsContext& Renderer::GetGraphicsContext()
@@ -210,7 +208,7 @@ namespace Atlas
 
 	void Renderer::BeginRenderingPass()
 	{
-		s_RendererAPI->BeginRenderingPass(*s_RendererData.SpriteRenderer, *s_RendererData.CameraUniformBuffer);
+		s_RendererAPI->BeginRenderingPass(*s_RendererData.SpriteRenderer, *s_RendererData.UniformBufferDescriptors);
 	}
 
 	void Renderer::EndRenderingPass()

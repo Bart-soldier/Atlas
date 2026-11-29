@@ -7,7 +7,7 @@
 
 namespace Atlas
 {
-	std::shared_ptr<GraphicsPipeline> GraphicsPipeline::Create(const Shader& shader)
+	std::shared_ptr<GraphicsPipeline> GraphicsPipeline::Create(const Shader& shader, const Descriptor& descriptor)
 	{
 		switch (Renderer::GetAPI())
 		{
@@ -15,7 +15,7 @@ namespace Atlas
 			ATLAS_CORE_ASSERT(false, "RendererAPI::None is currently not supported!");
 			return nullptr;
 		case Renderer::API::Vulkan:
-			return std::make_shared<VulkanGraphicsPipeline>(shader);
+			return std::make_shared<VulkanGraphicsPipeline>(shader, descriptor);
 		}
 
 		ATLAS_CORE_ASSERT(false, "Unknown RendererAPI!");

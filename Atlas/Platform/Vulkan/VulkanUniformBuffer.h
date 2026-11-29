@@ -2,7 +2,6 @@
 
 #include "Atlas/Core/Base.h"
 #include "Atlas/Renderer/UniformBuffer.h"
-#include "Atlas/Platform/Vulkan/VulkanDescriptorSet.h"
 
 #define VULKAN_HPP_NO_STRUCT_CONSTRUCTORS
 #include <vulkan/vulkan_raii.hpp>

@@ -1,23 +1,21 @@
 #pragma once
 
-#include "Atlas/Core/Base.h"
 #include "Atlas/Platform/Vulkan/VulkanDescriptorAllocator.h"
+
+#include "Atlas/Renderer/Descriptor.h"
 
 #define VULKAN_HPP_NO_STRUCT_CONSTRUCTORS
 #include <vulkan/vulkan_raii.hpp>
 
 namespace Atlas
 {
-	class VulkanDescriptorSet
+	class VulkanDescriptor : public Descriptor
 	{
 	public:
-		VulkanDescriptorSet(
-			const vk::raii::Device&              device,
-			      VulkanDescriptorAllocator&     allocator,
-			const vk::raii::DescriptorSetLayout& layout,
-			      uint32_t                       count);
+		VulkanDescriptor(const std::vector<std::shared_ptr<UniformBuffer>>& uniformBuffers);
 
-		const vk::raii::DescriptorSet& Get(uint32_t index) const { return m_Sets[index]; }
+		const vk::raii::DescriptorSetLayout& GetLayout()         const { return m_Layout; }
+		const vk::raii::DescriptorSet&       Get(uint32_t index) const { return m_Sets[index]; }
 
 		void WriteDescriptorSet(
 			const vk::raii::Device& device,
@@ -27,6 +25,7 @@ namespace Atlas
 			      vk::DeviceSize    range);
 
 	private:
+		vk::raii::DescriptorSetLayout m_Layout = nullptr;
 		std::vector<vk::raii::DescriptorSet> m_Sets;
 	};
 }

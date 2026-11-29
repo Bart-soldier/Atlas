@@ -10,7 +10,7 @@ namespace Atlas
 	class VulkanGraphicsPipeline : public GraphicsPipeline
 	{
 	public:
-		VulkanGraphicsPipeline(const Shader& shader);
+		VulkanGraphicsPipeline(const Shader& shader, const Descriptor& descriptor);
 		virtual ~VulkanGraphicsPipeline();
 
 		const vk::raii::Pipeline&       GetPipeline() const { return m_Pipeline; }

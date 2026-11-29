@@ -4,23 +4,23 @@
 #include "Atlas/Platform/Vulkan/VulkanShader.h"
 #include "Atlas/Platform/Vulkan/VulkanContext.h"
 #include "Atlas/Platform/Vulkan/VulkanRendererAPI.h"
+#include "Atlas/Platform/Vulkan/VulkanDescriptor.h"
 
 #include "Atlas/Renderer/Renderer.h"
 
 namespace Atlas
 {
-	VulkanGraphicsPipeline::VulkanGraphicsPipeline(const Shader& shader)
+	VulkanGraphicsPipeline::VulkanGraphicsPipeline(const Shader& shader, const Descriptor& descriptor)
 	{
-        const VulkanContext&     context     = static_cast<const VulkanContext&>    (Renderer::GetGraphicsContext());
-		const VulkanRendererAPI& rendererAPI = static_cast<const VulkanRendererAPI&>(Renderer::GetRendererAPI());
-		const VulkanShader&      vkShader    = static_cast<const VulkanShader&>     (shader);
+        const VulkanContext&     context      = static_cast<const VulkanContext&>    (Renderer::GetGraphicsContext());
+		const VulkanRendererAPI& rendererAPI  = static_cast<const VulkanRendererAPI&>(Renderer::GetRendererAPI());
+		const VulkanShader&      vkShader     = static_cast<const VulkanShader&>     (shader);
+		const VulkanDescriptor&  vkDescriptor = static_cast<const VulkanDescriptor&> (descriptor);
         
         const vk::raii::Device&       device                 = context.GetDevice();
         const uint32_t&               queueIndex             = context.GetQueueIndex();
         const vk::SurfaceFormatKHR&   swapChainSurfaceFormat = context.GetSwapChainSurfaceFormat();
         const std::vector<vk::Image>& swapChainImages        = context.GetSwapChainImages();
-
-		const vk::raii::DescriptorSetLayout& descriptorSetLayout = rendererAPI.GetDescriptorSetLayout();
 
 		auto bindingDescriptions   = vkShader.GetBindingDescriptions();
 		auto attributeDescriptions = vkShader.GetAttributeDescriptions();
@@ -82,7 +82,7 @@ namespace Atlas
 
 		vk::PipelineLayoutCreateInfo pipelineLayoutInfo {
 			.setLayoutCount         = 1,
-			.pSetLayouts            = &*descriptorSetLayout,
+			.pSetLayouts            = &*vkDescriptor.GetLayout(),
 			.pushConstantRangeCount = 0
 		};
 		m_Layout = vk::raii::PipelineLayout(device, pipelineLayoutInfo);

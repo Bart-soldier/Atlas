@@ -1,0 +1,24 @@
+#include "Atlas/atlaspch.h"
+
+#include "Atlas/Renderer/Descriptor.h"
+#include "Atlas/Renderer/Renderer.h"
+
+#include "Atlas/Platform/Vulkan/VulkanDescriptor.h"
+
+namespace Atlas
+{
+	std::shared_ptr<Descriptor> Descriptor::Create(const std::vector<std::shared_ptr<UniformBuffer>>& uniformBuffers)
+	{
+		switch (Renderer::GetAPI())
+		{
+		case Renderer::API::None:  
+			ATLAS_CORE_ASSERT(false, "RendererAPI::None is currently not supported!");
+			return nullptr;
+		case Renderer::API::Vulkan:  
+			return std::make_shared<VulkanDescriptor>(uniformBuffers);
+		}
+
+		ATLAS_CORE_ASSERT(false, "Unknown RendererAPI!");
+		return nullptr;
+	}
+}
