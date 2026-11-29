@@ -46,6 +46,8 @@ namespace Atlas
 		static vk::PresentModeKHR   ChooseSwapPresentMode  (std::vector<vk::PresentModeKHR>   const& availablePresentModes);
 		       vk::Extent2D         ChooseSwapExtent       (vk::SurfaceCapabilitiesKHR        const& capabilities         );
 
+		void Reflect();
+
 		const uint32_t m_ApiVersion = vk::ApiVersion13;
 
 		vk::raii::Context        m_Context;

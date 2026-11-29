@@ -23,6 +23,8 @@ namespace Atlas
         CreateImageViews();
 
         CreateTransferCommandPool();
+
+        Reflect();
     }
 
     VulkanContext::~VulkanContext()
@@ -348,6 +350,19 @@ namespace Atlas
         return {
             std::clamp<uint32_t>(framebufferSize.first,  capabilities.minImageExtent.width,  capabilities.maxImageExtent.width ),
             std::clamp<uint32_t>(framebufferSize.second, capabilities.minImageExtent.height, capabilities.maxImageExtent.height) };
+    }
+
+    void VulkanContext::Reflect()
+    {
+        VkPhysicalDeviceProperties deviceProperties;
+        vkGetPhysicalDeviceProperties(*m_PhysicalDevice, &deviceProperties);
+
+        ATLAS_CORE_INFO("Vulkan Info:");
+        ATLAS_CORE_INFO("  Physical Device:");
+        ATLAS_CORE_INFO("    Name: {0}", deviceProperties.deviceName);
+        ATLAS_CORE_INFO("    ID: {0}", deviceProperties.deviceID);
+        ATLAS_CORE_INFO("    Driver version: {0}", deviceProperties.driverVersion);
+        ATLAS_CORE_INFO("    API version: {0}", deviceProperties.apiVersion);
     }
 
 #ifndef NDEBUG
