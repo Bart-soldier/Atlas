@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Atlas/Core/Base.h"
+#include "Atlas/Renderer/Buffer.h"
 
 namespace Atlas
 {
@@ -9,8 +9,10 @@ namespace Atlas
 	public:
 		virtual ~UniformBuffer() = default;
 
-		virtual uint32_t GetSize() const = 0;
 		virtual void SetData(const void* data, uint32_t size, uint32_t offset = 0) = 0;
+
+		virtual uint32_t GetSize()    const = 0;
+		virtual uint32_t GetBinding() const = 0;
 
 		static std::shared_ptr<UniformBuffer> Create(uint32_t size, uint32_t binding);
 	};

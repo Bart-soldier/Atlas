@@ -21,6 +21,8 @@ namespace Atlas
 	public:
 		VulkanRendererAPI();
 
+		virtual void CreateGlobalDescriptors(const std::vector<std::reference_wrapper<const UniformBuffer>>& uniformBuffers) override;
+		
 		virtual void SetViewport(uint32_t x, uint32_t y, uint32_t width, uint32_t height) override;
 		
 		virtual void WaitIdle          () override;
@@ -41,11 +43,9 @@ namespace Atlas
 		const uint32_t                       GetFrameIndex          () const { return  m_FrameIndex; }
 		vk::CommandBuffer                    GetCurrentCommandBuffer() const { return *m_FrameManager->GetCommandBuffer(m_FrameIndex); }
 		VulkanDescriptorAllocator&           GetDescriptorAllocator ()       { return *m_DescriptorAllocator; }
-		const vk::raii::DescriptorSetLayout& GetDescriptorSetLayout () const { return  m_DescriptorSetLayout->GetLayout(); }
-	
+		const vk::raii::DescriptorSetLayout& GetDescriptorSetLayout () const { return  m_DescriptorSetLayout; }
+
 	private:
-		void CreateDescriptorSetLayout(const vk::raii::Device& device);
-		
 		void StartRecordingCommandBuffer(
 			const VulkanGraphicsPipeline&           graphicsPipeline,
 			      uint32_t                          imageIndex,
@@ -69,7 +69,9 @@ namespace Atlas
 
 		std::unique_ptr<VulkanFrameManager>        m_FrameManager;
 		std::unique_ptr<VulkanDescriptorAllocator> m_DescriptorAllocator;
-		std::unique_ptr<VulkanDescriptorSetLayout> m_DescriptorSetLayout;
+
+		vk::raii::DescriptorSetLayout m_DescriptorSetLayout = nullptr;
+		std::unique_ptr<VulkanDescriptorSet> m_DescriptorSets;
 
 		uint32_t m_ImageIndex         = 0;
 		uint32_t m_FrameIndex         = 0;

@@ -8,20 +8,6 @@
 
 namespace Atlas
 {
-	class VulkanDescriptorSetLayout
-	{
-	public:
-		VulkanDescriptorSetLayout(
-			const vk::raii::Device&                            device,
-			const std::vector<vk::DescriptorSetLayoutBinding>& bindings
-		);
-
-		const vk::raii::DescriptorSetLayout& GetLayout() const { return m_Layout; }
-
-	private:
-		vk::raii::DescriptorSetLayout m_Layout = nullptr;
-	};
-
 	class VulkanDescriptorSet
 	{
 	public:
@@ -33,7 +19,7 @@ namespace Atlas
 
 		const vk::raii::DescriptorSet& Get(uint32_t index) const { return m_Sets[index]; }
 
-		void WriteUniformBuffer(
+		void WriteDescriptorSet(
 			const vk::raii::Device& device,
 			      uint32_t          index,
 			      uint32_t          binding,

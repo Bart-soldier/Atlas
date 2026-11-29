@@ -138,13 +138,21 @@ namespace Atlas
 			offset += 4;
 		}
 
-		s_RendererData.QuadIndexBuffer  = IndexBuffer ::Create(quadIndices, s_RendererData.MaxQuadIndices * sizeof(uint32_t));
+		s_RendererData.QuadIndexBuffer = IndexBuffer::Create(quadIndices, s_RendererData.MaxQuadIndices * sizeof(uint32_t));
 		delete[] quadIndices;
-
-		s_RendererData.SpriteRenderer = GraphicsPipeline::Create(*s_RendererData.QuadShader);
 
 		// TODO: Move elsewhere
 		s_RendererData.CameraUniformBuffer = UniformBuffer::Create(sizeof(RendererData::CameraData), 0);
+
+		s_RendererAPI->CreateGlobalDescriptors({ *s_RendererData.CameraUniformBuffer });
+
+		s_RendererData.SpriteRenderer = GraphicsPipeline::Create(*s_RendererData.QuadShader);
+
+		// GLOBAL
+		// Define Uniforms
+		// Create Layout
+		// Create decriptor sets
+		// Link UBOs to range in descriptor set?
 	}
 
 	void Renderer::Shutdown()

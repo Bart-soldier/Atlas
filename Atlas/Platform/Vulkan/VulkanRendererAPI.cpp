@@ -20,10 +20,52 @@ namespace Atlas
         const std::vector<vk::Image>& swapChainImages        = context.GetSwapChainImages();
 
         m_DescriptorAllocator = std::make_unique<VulkanDescriptorAllocator>(device);
-        
-        CreateDescriptorSetLayout(device);
+        m_FrameManager        = std::make_unique<VulkanFrameManager>(device, queueIndex, swapChainImages, 2);
+    }
 
-        m_FrameManager = std::make_unique<VulkanFrameManager>(device, queueIndex, swapChainImages, 2);
+    void VulkanRendererAPI::CreateGlobalDescriptors(const std::vector<std::reference_wrapper<const UniformBuffer>>& uniformBuffers)
+    {
+		const VulkanContext& context = static_cast<const VulkanContext&>(Renderer::GetGraphicsContext());
+		const vk::raii::Device& device = context.GetDevice();
+
+        std::vector<vk::DescriptorSetLayoutBinding> layoutBindings;
+        layoutBindings.reserve(uniformBuffers.size());
+
+        for (const auto& uniformBuffer : uniformBuffers)
+        {
+            const auto& vkUniformBuffer = static_cast<const VulkanUniformBuffer&>(uniformBuffer.get());
+
+            layoutBindings.push_back(vkUniformBuffer.GetLayoutBinding());
+        }
+
+        vk::DescriptorSetLayoutCreateInfo layoutInfo {
+			.bindingCount = static_cast<uint32_t>(layoutBindings.size()),
+			.pBindings    = layoutBindings.data()
+		};
+        m_DescriptorSetLayout = vk::raii::DescriptorSetLayout(device, layoutInfo);
+
+        m_DescriptorSets = std::make_unique<VulkanDescriptorSet>(
+            device,
+            *m_DescriptorAllocator,
+            m_DescriptorSetLayout,
+            GetFramesInFlight()
+        );
+
+        for (const auto& uniformBuffer : uniformBuffers)
+        {
+            const auto& vkUniformBuffer = static_cast<const VulkanUniformBuffer&>(uniformBuffer.get());
+
+            for (size_t i = 0; i < GetFramesInFlight(); i++)
+            {
+                m_DescriptorSets->WriteDescriptorSet(
+                    device,
+                    static_cast<uint32_t>(i),
+                    vkUniformBuffer.GetBinding(),
+                    vkUniformBuffer.GetBuffer(i),
+                    vkUniformBuffer.GetSize()
+                );
+            }
+        }
     }
 
     void* VulkanRendererAPI::GetViewportTexture() const
@@ -165,20 +207,6 @@ namespace Atlas
         m_FrameBufferResized = true;
     }
 
-    void VulkanRendererAPI::CreateDescriptorSetLayout(const vk::raii::Device& device)
-    {
-        vk::DescriptorSetLayoutBinding uboLayoutBinding {
-            .binding         = 0,
-            .descriptorType  = vk::DescriptorType::eUniformBuffer,
-            .descriptorCount = 1,
-            .stageFlags      = vk::ShaderStageFlagBits::eVertex
-        };
-
-        m_DescriptorSetLayout = std::make_unique<VulkanDescriptorSetLayout>(
-            device,
-            std::vector<vk::DescriptorSetLayoutBinding>{ uboLayoutBinding });
-    }
-
     void VulkanRendererAPI::StartRecordingCommandBuffer(
         const VulkanGraphicsPipeline&           graphicsPipeline,
               uint32_t                          imageIndex,
@@ -226,9 +254,7 @@ namespace Atlas
         commandBuffer.setViewport   (0, vk::Viewport(0.0f, static_cast<float>(swapChainExtent.height), static_cast<float>(swapChainExtent.width), -static_cast<float>(swapChainExtent.height), 0.0f, 1.0f));
         commandBuffer.setScissor    (0, vk::Rect2D(vk::Offset2D(0, 0), swapChainExtent));
 
-        const vk::raii::DescriptorSet& descriptorSet = uniformBuffer.GetDescriptorSet(m_FrameIndex);
-
-        commandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, graphicsPipeline.GetLayout(), 0, *descriptorSet, nullptr);
+        commandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, graphicsPipeline.GetLayout(), 0, *m_DescriptorSets->Get(m_FrameIndex), nullptr);
     }
 
     void VulkanRendererAPI::StopRecordingCommandBuffer(

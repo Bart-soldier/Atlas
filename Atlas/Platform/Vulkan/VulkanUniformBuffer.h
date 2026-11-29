@@ -15,21 +15,21 @@ namespace Atlas
 		VulkanUniformBuffer(uint32_t size, uint32_t binding);
 		virtual ~VulkanUniformBuffer();
 
-		virtual uint32_t GetSize() const override { return m_Size; }
 		virtual void SetData(const void* data, uint32_t size, uint32_t offset = 0) override;
 
-		const vk::raii::DescriptorSet& GetDescriptorSet(uint32_t frameIndex) const { return m_DescriptorSets->Get(frameIndex); }
+		virtual uint32_t GetSize()    const override { return m_Size; }
+		virtual uint32_t GetBinding() const override { return m_LayoutBinding.binding; }
+
+		const vk::DescriptorSetLayoutBinding& GetLayoutBinding() const { return m_LayoutBinding; }
+		const vk::raii::Buffer& GetBuffer(const uint32_t& index) const { return m_UniformBuffers[index]; }
 
 	private:
 		const uint32_t m_Size;
-		const uint32_t m_Binding;
 
 		std::vector<vk::raii::Buffer>       m_UniformBuffers;
 		std::vector<vk::raii::DeviceMemory> m_UniformBuffersMemory;
 		std::vector<void*>                  m_UniformBuffersMapped;
 
-		std::unique_ptr<VulkanDescriptorSet> m_DescriptorSets;
-
-		void CreateDescriptorSets(uint32_t size);
+		vk::DescriptorSetLayoutBinding m_LayoutBinding;
 	};
 }
