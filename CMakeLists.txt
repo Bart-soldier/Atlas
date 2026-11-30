@@ -54,6 +54,19 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(spdlog)
 
+FetchContent_Declare(
+    stb
+    GIT_REPOSITORY https://github.com/nothings/stb.git
+    GIT_TAG master
+    GIT_SHALLOW TRUE
+)
+FetchContent_MakeAvailable(stb)
+
+add_library(AtlasSTB INTERFACE)
+target_include_directories(AtlasSTB INTERFACE
+    ${stb_SOURCE_DIR}
+)
+
 add_library(AtlasEnTT INTERFACE)
 target_include_directories(AtlasEnTT INTERFACE
     ${entt_SOURCE_DIR}/src

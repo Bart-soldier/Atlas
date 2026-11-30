@@ -38,7 +38,8 @@ This project uses the following external dependencies:
 - **Vulkan:** [SDK](https://vulkan.lunarg.com/sdk/home),
 - **spdlog:** [https://github.com/gabime/spdlog/archive/refs/tags/v1.15.0.zip](https://github.com/gabime/spdlog/archive/refs/tags/v1.15.0.zip),
 - **imgui:** [https://github.com/ocornut/imgui.git](https://github.com/ocornut/imgui.git),
-- **entt:** [https://github.com/skypjack/entt.git](https://github.com/skypjack/entt.git).
+- **entt:** [https://github.com/skypjack/entt.git](https://github.com/skypjack/entt.git),
+- **stb:** [https://github.com/nothings/stb](https://github.com/nothings/stb)
 
 ## Resources used
 This project used the following resources:

@@ -63,6 +63,7 @@ target_link_libraries(AtlasEngine
         AtlasImGui
         AtlasEnTT
         spdlog::spdlog
+        AtlasSTB
     PRIVATE
         Vulkan::Vulkan
         glfw
