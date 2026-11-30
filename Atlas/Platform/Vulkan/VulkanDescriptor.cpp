@@ -46,7 +46,7 @@ namespace Atlas
 
             for (size_t i = 0; i < framesInFlight; ++i)
             {
-                WriteDescriptorSet(
+                UpdateDescriptorSets(
                     device,
                     static_cast<uint32_t>(i),
                     vkUniformBuffer.GetBinding(),
@@ -57,7 +57,7 @@ namespace Atlas
         }
 	}
 
-	void VulkanDescriptor::WriteDescriptorSet(
+	void VulkanDescriptor::UpdateDescriptorSets(
 		const vk::raii::Device& device,
 		      uint32_t          index,
 		      uint32_t          binding,

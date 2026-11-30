@@ -17,14 +17,14 @@ namespace Atlas
 		const vk::raii::DescriptorSetLayout& GetLayout()         const { return m_Layout; }
 		const vk::raii::DescriptorSet&       Get(uint32_t index) const { return m_Sets[index]; }
 
-		void WriteDescriptorSet(
+	private:
+		void UpdateDescriptorSets(
 			const vk::raii::Device& device,
 			      uint32_t          index,
 			      uint32_t          binding,
 			const vk::raii::Buffer& buffer,
 			      vk::DeviceSize    range);
 
-	private:
 		vk::raii::DescriptorSetLayout m_Layout = nullptr;
 		std::vector<vk::raii::DescriptorSet> m_Sets;
 	};
