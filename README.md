@@ -20,12 +20,15 @@ At the moment, the Atlas Engine has only been tested on a Windows x64 system wit
 Start by cloning the repository with `git clone https://github.com/Bart-soldier/Atlas`.
 
 <ins>**2. Open within Visual Studio:**</ins>
+
 Using Visual Studio, open the project as a folder from the [root](https://github.com/Bart-soldier/Atlas/tree/main/).
 
 <ins>**3. Configure CMake cache:**</ins>
+
 Within Visual Studio, configure the CMake cache to fetch dependencies and prepare the build.
 
 <ins>**4. Build the project:**</ins>
+
 Within Visual Studio, you can now build and execute the project.
 
 ## External dependencies
