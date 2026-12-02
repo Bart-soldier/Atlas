@@ -62,6 +62,11 @@ namespace Atlas
 		uint32_t                      QuadIndexCount       = 0;
 		QuadVertex*                   QuadVertexBufferBase = nullptr;
 
+		// Textures
+		std::shared_ptr<Texture2D> WhiteTexture;
+		std::array<std::shared_ptr<Texture2D>, MaxTextureSlots> TextureSlots;
+		uint32_t TextureSlotIndex = 1; // 0 = white texture
+
 		// Camera
 		struct CameraData
 		{
@@ -74,7 +79,7 @@ namespace Atlas
 		CameraData CameraBuffer;
 		std::shared_ptr<UniformBuffer> CameraUniformBuffer;
 
-		std::shared_ptr<Descriptor> UniformBufferDescriptors;
+		std::shared_ptr<Descriptor> SpriteRendererDescriptors;
 	};
 
 	static RendererData s_RendererData;
@@ -97,10 +102,13 @@ namespace Atlas
 
 	void Renderer::Init()
 	{
-		Init2DRenderer();
+		InitQuadData();
+		InitUniforms();
+		InitTextures();
+		InitGraphicsPipelines();
 	}
 
-	void Renderer::Init2DRenderer()
+	void Renderer::InitQuadData()
 	{
 		s_RendererData.QuadShader = Shader::Create({
 				{ ShaderStage::Vertex,   "vertMain", std::filesystem::path(ATLAS_SHADER_DIR) / "slang.spv" },
@@ -143,19 +151,36 @@ namespace Atlas
 
 		s_RendererData.QuadIndexBuffer = IndexBuffer::Create(quadIndices, s_RendererData.MaxQuadIndices * sizeof(uint32_t));
 		delete[] quadIndices;
+	}
 
-		// TODO: Move elsewhere
+	void Renderer::InitUniforms()
+	{
 		s_RendererData.CameraUniformBuffer = UniformBuffer::Create(sizeof(RendererData::CameraData), 0);
+	}
 
-		s_RendererData.UniformBufferDescriptors = Descriptor::Create({ s_RendererData.CameraUniformBuffer });
+	void Renderer::InitTextures()
+	{
+		TextureSpecification whiteTextureSpecification = TextureSpecification();
+		whiteTextureSpecification.GenerateMips = false;
+		uint32_t whiteTextureData = 0xffffffff;
 
-		s_RendererData.SpriteRenderer = GraphicsPipeline::Create(*s_RendererData.QuadShader, *s_RendererData.UniformBufferDescriptors);
+		s_RendererData.WhiteTexture    = Texture2D::Create(whiteTextureSpecification, 1, &whiteTextureData);
+		s_RendererData.TextureSlots[0] = s_RendererData.WhiteTexture;
+	}
+
+	void Renderer::InitGraphicsPipelines()
+	{
+		s_RendererData.SpriteRendererDescriptors = Descriptor::Create(
+			{ s_RendererData.CameraUniformBuffer },
+			{});
+
+		s_RendererData.SpriteRenderer = GraphicsPipeline::Create(*s_RendererData.QuadShader, *s_RendererData.SpriteRendererDescriptors);
 	}
 
 	void Renderer::Shutdown()
 	{
 		s_RendererData.CameraUniformBuffer      = nullptr;
-		s_RendererData.UniformBufferDescriptors = nullptr;
+		s_RendererData.SpriteRendererDescriptors = nullptr;
 
 		s_RendererData.SpriteRenderer = nullptr;
 
@@ -208,7 +233,7 @@ namespace Atlas
 
 	void Renderer::BeginRenderingPass()
 	{
-		s_RendererAPI->BeginRenderingPass(*s_RendererData.SpriteRenderer, *s_RendererData.UniformBufferDescriptors);
+		s_RendererAPI->BeginRenderingPass(*s_RendererData.SpriteRenderer, *s_RendererData.SpriteRendererDescriptors);
 	}
 
 	void Renderer::EndRenderingPass()
@@ -252,11 +277,6 @@ namespace Atlas
 		//Flush();
 	}
 
-	//void Renderer::DrawQuad()
-	//{
-	//	s_RendererAPI->Draw(s_RendererData.QuadVertexBuffer, s_RendererData.QuadIndexBuffer, s_RendererData.CameraUniformBuffer);
-	//}
-
 	void Renderer::SetUniformBuffers(const glm::mat4& cameraProjection, const glm::mat4& cameraView, const glm::vec3& cameraPosition)
 	{
 		s_RendererData.CameraBuffer.ViewProjection = cameraProjection * cameraView;
@@ -266,6 +286,40 @@ namespace Atlas
 		s_RendererData.CameraUniformBuffer->SetData(&s_RendererData.CameraBuffer, sizeof(RendererData::CameraData));
 	}
 
+	uint32_t Renderer::EnsureTextureSlot(const std::shared_ptr<Texture2D>& texture)
+	{
+		uint32_t textureIndex = 0;
+
+		if (texture == nullptr)
+		{
+			return textureIndex;
+		}
+
+		// Check if texture is already slotted
+		for (uint32_t i = 1; i < s_RendererData.TextureSlotIndex; i++)
+		{
+			if (*s_RendererData.TextureSlots[i] == *texture)
+			{
+				textureIndex = i;
+				break;
+			}
+		}
+
+		// If texture is not found
+		if (textureIndex == 0)
+		{
+			if (s_RendererData.TextureSlotIndex >= RendererData::MaxTextureSlots)
+			{
+				s_RendererData.TextureSlotIndex = 1;
+			}
+
+			textureIndex = s_RendererData.TextureSlotIndex;
+			s_RendererData.TextureSlots[s_RendererData.TextureSlotIndex] = texture;
+			s_RendererData.TextureSlotIndex++;
+		}
+
+		return textureIndex;
+	}
 
 	void Renderer::DrawQuad(const glm::vec2& position, const glm::vec2& size, const glm::vec4& color)
 	{
@@ -324,6 +378,68 @@ namespace Atlas
 		//RenderCommand::DrawIndexed(s_RendererData.QuadVertexArray, s_RendererData.QuadIndexCount);
 	}
 
+	/* --------------- TEXTURE VERSION --------------- */
+
+	void Renderer::DrawQuad(const glm::vec2& position, const glm::vec2& size, const std::shared_ptr<Texture2D>& texture, float tilingFactor, const glm::vec4& tintColor)
+	{
+		DrawQuad({ position.x, position.y, 0.0f }, size, texture, tilingFactor, tintColor);
+	}
+
+	void Renderer::DrawQuad(const glm::vec3& position, const glm::vec2& size, const std::shared_ptr<Texture2D>& texture, float tilingFactor, const glm::vec4& tintColor)
+	{
+		glm::mat4 transform =
+			  glm::translate(glm::mat4(1.0f), position)
+			* glm::scale(glm::mat4(1.0f), { size.x, size.y, 1.0f });
+
+		DrawQuad(transform, texture, tilingFactor, tintColor);
+	}
+
+	void Renderer::DrawRotatedQuad(const glm::vec2& position, const glm::vec2& size, const std::shared_ptr<Texture2D>& texture, float rotation, float tilingFactor, const glm::vec4& tintColor)
+	{
+		DrawRotatedQuad({ position.x, position.y, 0.0f }, size, texture, rotation, tilingFactor, tintColor);
+	}
+
+	void Renderer::DrawRotatedQuad(const glm::vec3& position, const glm::vec2& size, const std::shared_ptr<Texture2D>& texture, float rotation, float tilingFactor, const glm::vec4& tintColor)
+	{
+		glm::mat4 transform =
+			  glm::translate(glm::mat4(1.0f), position)
+			* glm::rotate(glm::mat4(1.0f), rotation, { 0.0f, 0.0f, 1.0f })
+			* glm::scale(glm::mat4(1.0f), { size.x, size.y, 1.0f });
+
+		DrawQuad(transform, texture, tilingFactor, tintColor);
+	}
+
+	void Renderer::DrawQuad(const glm::mat4& transform, const std::shared_ptr<Texture2D>& texture, float tilingFactor, const glm::vec4& tintColor, int entityID)
+	{
+		constexpr size_t quadVertexCount = 4;
+		constexpr size_t quadIndexCount  = 6;
+		constexpr glm::vec2 textureCoords[] = {
+			{ 0.0f, 0.0f },
+			{ 1.0f, 0.0f },
+			{ 1.0f, 1.0f },
+			{ 0.0f, 1.0f }
+		};
+
+		uint32_t textureIndex = EnsureTextureSlot(texture);
+
+		for (size_t i = 0; i < quadVertexCount; i++)
+		{
+			s_RendererData.QuadVertexBufferBase[s_RendererData.QuadVertexCount].Position     = transform * s_RendererData.QuadVertexPositions[i];
+			s_RendererData.QuadVertexBufferBase[s_RendererData.QuadVertexCount].Color        = tintColor;
+			s_RendererData.QuadVertexBufferBase[s_RendererData.QuadVertexCount].TexCoord     = textureCoords[i];
+			s_RendererData.QuadVertexBufferBase[s_RendererData.QuadVertexCount].TexIndex     = textureIndex;
+			s_RendererData.QuadVertexBufferBase[s_RendererData.QuadVertexCount].TilingFactor = tilingFactor;
+			s_RendererData.QuadVertexBufferBase[s_RendererData.QuadVertexCount].EntityID     = entityID;
+			s_RendererData.QuadVertexCount++;
+		}
+
+		s_RendererData.QuadIndexCount += quadIndexCount;
+
+		s_RendererData.QuadVertexBuffer->SetData(s_RendererData.QuadVertexBufferBase, sizeof(QuadVertex) * s_RendererData.QuadVertexCount);
+
+		s_RendererAPI->Draw(*s_RendererData.QuadVertexBuffer, *s_RendererData.QuadIndexBuffer);
+	}
+
 	/* --------------- EDITOR-USE VERSION --------------- */
 
 	void Renderer::DrawSprite(const glm::mat4& transform, const SpriteRendererComponent& src, int entityID)
@@ -331,19 +447,18 @@ namespace Atlas
 		switch (src.Type)
 		{
 			case SpriteRendererComponent::RenderType::Square:
-				DrawQuad(transform, src.Color, entityID);
-				//if (!src.Texture)
-				//{
-				//	DrawQuad(transform, src.Color, entityID);
-				//}
+				if (!src.Texture)
+				{
+					DrawQuad(transform, src.Color, entityID);
+				}
 				//else if (src.SubTexture)
 				//{
 				//	DrawQuad(transform, src.SubTexture, src.TilingFactor, src.Color, entityID);
 				//}
-				//else
-				//{
-				//	DrawQuad(transform, src.Texture, src.TilingFactor, src.Color, entityID);
-				//}
+				else
+				{
+					DrawQuad(transform, src.Texture, src.TilingFactor, src.Color, entityID);
+				}
 				break;
 			case SpriteRendererComponent::RenderType::Circle:
 				//DrawCircle(transform, src.Color, src.Thickness, src.Fade, entityID);

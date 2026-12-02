@@ -56,11 +56,11 @@ namespace Atlas
 		virtual ~Texture() = default;
 
 		virtual const TextureSpecification&  GetSpecification() const = 0;
-		virtual       uint32_t               GetWidth()         const = 0;
-		virtual       uint32_t               GetHeight()        const = 0;
+		virtual const uint32_t&              GetWidth()         const = 0;
+		virtual const uint32_t&              GetHeight()        const = 0;
 		virtual const std::filesystem::path& GetPath()          const = 0;
-
-		virtual void SetData(void* data, uint32_t size) = 0;
+		virtual const uint32_t&              GetBinding()       const = 0;
+		virtual const uint32_t&              GetRendererID()    const = 0;
 
 		virtual bool IsLoaded() const = 0;
 
@@ -70,7 +70,7 @@ namespace Atlas
 	class Texture2D : public Texture
 	{
 	public:
-		static std::shared_ptr<Texture2D> Create(const TextureSpecification& specification);
-		static std::shared_ptr<Texture2D> Create(const std::filesystem::path& path, const bool generateMips = true, const bool flipOnLoad = true);
+		static std::shared_ptr<Texture2D> Create(const TextureSpecification& specification, uint32_t binding, void* data);
+		static std::shared_ptr<Texture2D> Create(const std::filesystem::path& path, uint32_t binding, const bool generateMips = true, const bool flipOnLoad = true);
 	};
 }

@@ -15,27 +15,45 @@ struct UniformBuffer
     float4x4 view;
     float4   position;
 };
-[[vk::binding(0, 0)]]
 ConstantBuffer<UniformBuffer> ubo;
 
 struct VSOutput
 {
     float4 v_Position : SV_Position;
     float4 v_Color;
+    float2 v_TexCoord;
+    float  v_TilingFactor;
+    uint   v_TexIndex;
+    int    v_EntityID;
 };
 
 [shader("vertex")]
 VSOutput vertMain(VSInput input) {
     VSOutput output;
 
+    output.v_Color        = input.a_Color;
+    output.v_TexCoord     = input.a_TexCoord;
+    output.v_TilingFactor = input.a_TilingFactor;
+    output.v_TexIndex     = input.a_TexIndex;
+
+    output.v_EntityID     = input.a_EntityID;
+
     output.v_Position = mul(ubo.viewProjection, float4(input.a_Position, 1.0));
-    output.v_Color    = input.a_Color;
 
     return output;
 }
 
+Sampler2D texture;
+
 [shader("fragment")]
 float4 fragMain(VSOutput vertexInput) : SV_Target
 {
-    return vertexInput.v_Color;
+    float4 texColor = vertexInput.v_Color * texture.Sample(vertexInput.v_TexCoord * vertexInput.v_TilingFactor);
+
+    if (texColor.a == 0.0)
+    {
+        discard;
+    }
+
+    return texColor;
 }

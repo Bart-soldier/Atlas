@@ -80,12 +80,22 @@ namespace Atlas
 		}
 	}
 
-	VulkanTexture2D::VulkanTexture2D(const TextureSpecification& specification)
+	VulkanTexture2D::VulkanTexture2D(const TextureSpecification& specification, uint32_t binding, void* data)
+		: m_Specification(specification)
 	{
+		CreateStorage(data);
+		CreateImageView();
+		CreateSampler();
 
+		m_LayoutBinding = {
+			.binding         = binding,
+			.descriptorType  = vk::DescriptorType::eCombinedImageSampler,
+			.descriptorCount = 1,
+			.stageFlags      = vk::ShaderStageFlagBits::eFragment
+		};
 	}
 
-	VulkanTexture2D::VulkanTexture2D(const std::filesystem::path& path, const bool generateMips, const bool flipOnLoad)
+	VulkanTexture2D::VulkanTexture2D(const std::filesystem::path& path, uint32_t binding, const bool generateMips, const bool flipOnLoad)
 		: m_Path(path)
 	{
 		int width, height, channels;
@@ -135,6 +145,21 @@ namespace Atlas
 
 		CreateStorage(data);
 		stbi_image_free(data);
+
+		CreateImageView();
+		CreateSampler();
+
+		m_LayoutBinding = {
+            .binding         = binding,
+            .descriptorType  = vk::DescriptorType::eCombinedImageSampler,
+            .descriptorCount = 1,
+            .stageFlags      = vk::ShaderStageFlagBits::eFragment
+        };
+	}
+
+	VulkanTexture2D::~VulkanTexture2D()
+	{
+
 	}
 
 	void VulkanTexture2D::CreateStorage(void* data)
@@ -289,11 +314,6 @@ namespace Atlas
 			.compareOp        = vk::CompareOp::eAlways
 		};
 
-		m_TextureSampler = vk::raii::Sampler(device, samplerInfo);
-	}
-
-	void VulkanTexture2D::SetData(void* data, uint32_t size)
-	{
-
+		m_Sampler = vk::raii::Sampler(device, samplerInfo);
 	}
 }

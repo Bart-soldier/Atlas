@@ -79,7 +79,7 @@ namespace Atlas
 		glm::vec4 Color{ 1.0f, 1.0f, 1.0f, 1.0f };
 
 		// Square-specific
-		//Ref<Texture2D> Texture;
+		std::shared_ptr<Texture2D> Texture;
 		float TilingFactor = 1.0f;
 		bool  SpriteSheet  = false;
 		//Ref<SubTexture2D> SubTexture;
@@ -93,7 +93,7 @@ namespace Atlas
 
 		void ResetTextureValues()
 		{
-			//Texture              = nullptr;
+			Texture              = nullptr;
 			TilingFactor         = 1.0f;
 			SpriteSheet          = false;
 			//SubTexture           = nullptr;

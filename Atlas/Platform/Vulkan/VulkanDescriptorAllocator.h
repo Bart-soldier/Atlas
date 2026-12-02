@@ -11,11 +11,11 @@ namespace Atlas
 	{
 		uint32_t maxSets = 64;
 		std::vector<vk::DescriptorPoolSize> poolSizes = {
-			{ vk::DescriptorType::eUniformBuffer,        64 },
-			{ vk::DescriptorType::eCombinedImageSampler, 64 },
-			{ vk::DescriptorType::eStorageBuffer,        64 },
-			{ vk::DescriptorType::eStorageImage,         64 },
-			{ vk::DescriptorType::eSampler,              64 }
+			{ vk::DescriptorType::eUniformBuffer,        maxSets },
+			{ vk::DescriptorType::eCombinedImageSampler, maxSets },
+			{ vk::DescriptorType::eStorageBuffer,        maxSets },
+			{ vk::DescriptorType::eStorageImage,         maxSets },
+			{ vk::DescriptorType::eSampler,              maxSets }
 		};
 	};
 

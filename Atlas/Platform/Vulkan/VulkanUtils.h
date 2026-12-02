@@ -8,6 +8,14 @@
 
 namespace Atlas::Utils
 {
+	constexpr uint32_t InvalidRendererID = 0;
+
+	inline uint32_t GenerateRendererID()
+	{
+		static std::atomic<uint32_t> s_NextID{ 1 };
+		return s_NextID.fetch_add(1, std::memory_order_relaxed);
+	}
+
 	inline uint32_t FindMemoryType(uint32_t typeFilter, vk::MemoryPropertyFlags properties)
 	{
 		const auto& physicalDevice = (static_cast<const VulkanContext&>(Renderer::GetGraphicsContext())).GetPhysicalDevice();

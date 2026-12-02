@@ -19,8 +19,17 @@ namespace Atlas
         const vk::SurfaceFormatKHR&   swapChainSurfaceFormat = context.GetSwapChainSurfaceFormat();
         const std::vector<vk::Image>& swapChainImages        = context.GetSwapChainImages();
 
-        m_DescriptorAllocator = std::make_unique<VulkanDescriptorAllocator>(device);
-        m_FrameManager        = std::make_unique<VulkanFrameManager>(device, queueIndex, swapChainImages, 2);
+        uint32_t framesInFlight = 2;
+
+        VulkanDescriptorPoolConfig poolConfig;
+        poolConfig.maxSets = framesInFlight;
+        poolConfig.poolSizes = {
+            { vk::DescriptorType::eUniformBuffer,        framesInFlight },
+			{ vk::DescriptorType::eCombinedImageSampler, framesInFlight }
+        };
+
+        m_DescriptorAllocator = std::make_unique<VulkanDescriptorAllocator>(device, poolConfig);
+        m_FrameManager        = std::make_unique<VulkanFrameManager>(device, queueIndex, swapChainImages, framesInFlight);
     }
 
     void* VulkanRendererAPI::GetViewportTexture() const

@@ -2,6 +2,7 @@
 
 #include "Atlas/Renderer/Camera.h"
 #include "Atlas/Renderer/EditorCamera.h"
+#include "Atlas/Renderer/Texture.h"
 
 #include "Atlas/Scene/Components.h"
 
@@ -52,16 +53,25 @@ namespace Atlas
 		static void DrawRotatedQuad(const glm::vec3& position,  const glm::vec2& size,  const glm::vec4& color, float rotation);
 		static void DrawQuad       (const glm::mat4& transform, const glm::vec4& color, int entityID = -1);
 
+		static void DrawQuad       (const glm::vec2& position, const glm::vec2& size, const std::shared_ptr<Texture2D>& texture,                 float tilingFactor = 1.0f, const glm::vec4& tintColor = glm::vec4(1.0f));
+		static void DrawQuad       (const glm::vec3& position, const glm::vec2& size, const std::shared_ptr<Texture2D>& texture,                 float tilingFactor = 1.0f, const glm::vec4& tintColor = glm::vec4(1.0f));
+		static void DrawRotatedQuad(const glm::vec2& position, const glm::vec2& size, const std::shared_ptr<Texture2D>& texture, float rotation, float tilingFactor = 1.0f, const glm::vec4& tintColor = glm::vec4(1.0f));
+		static void DrawRotatedQuad(const glm::vec3& position, const glm::vec2& size, const std::shared_ptr<Texture2D>& texture, float rotation, float tilingFactor = 1.0f, const glm::vec4& tintColor = glm::vec4(1.0f));
+		static void DrawQuad       (const glm::mat4& transform, const std::shared_ptr<Texture2D>& texture, float tilingFactor = 1.0f, const glm::vec4& tintColor = glm::vec4(1.0f), int entityID = -1);
+
 		static void DrawSprite(const glm::mat4& transform, const SpriteRendererComponent& src, int entityID);
 
 	private:
 		static void Init();
 		static void Shutdown();
 
-		static void Init2DRenderer();
-		static void UpdateCamera();
+		static void InitQuadData();
+		static void InitUniforms();
+		static void InitTextures();
+		static void InitGraphicsPipelines();
 
 		static void SetUniformBuffers(const glm::mat4& cameraProjection, const glm::mat4& cameraView, const glm::vec3& cameraPosition);
+		static uint32_t EnsureTextureSlot(const std::shared_ptr<Texture2D>& texture);
 
 		static API s_API;
 
