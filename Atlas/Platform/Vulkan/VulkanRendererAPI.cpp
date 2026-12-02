@@ -25,7 +25,7 @@ namespace Atlas
         poolConfig.maxSets = framesInFlight;
         poolConfig.poolSizes = {
             { vk::DescriptorType::eUniformBuffer,        framesInFlight },
-			{ vk::DescriptorType::eCombinedImageSampler, framesInFlight }
+            { vk::DescriptorType::eCombinedImageSampler, framesInFlight * 32 } // TODO: Link with max capabilities in Renderer
         };
 
         m_DescriptorAllocator = std::make_unique<VulkanDescriptorAllocator>(device, poolConfig);

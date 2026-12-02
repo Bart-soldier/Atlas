@@ -9,7 +9,7 @@ namespace Atlas
 {
 	std::shared_ptr<Descriptor> Descriptor::Create(
 		const std::vector<std::shared_ptr<UniformBuffer>>& uniformBuffers,
-		const std::vector<std::shared_ptr<Texture>>& textures)
+		const std::vector<std::shared_ptr<Texture2D>>& textures)
 	{
 		switch (Renderer::GetAPI())
 		{

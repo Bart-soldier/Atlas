@@ -103,6 +103,7 @@ namespace Atlas
 		stbi_uc* data = nullptr;
 
 		data = stbi_load(path.string().c_str(), &width, &height, &channels, STBI_rgb_alpha);
+		channels = 4;
 		//data = stbi_load(path.string().c_str(), &width, &height, &channels, 0);
 
 		if (!data)

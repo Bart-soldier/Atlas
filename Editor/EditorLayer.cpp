@@ -375,7 +375,7 @@ namespace Atlas
 		thirdSquareEntity->GetComponent<TransformComponent>().Translation = glm::vec3(-1.0f, 0.0f, 0.0f);
 		thirdSquareEntity->AddComponent<SpriteRendererComponent>();
 		thirdSquareEntity->GetComponent<SpriteRendererComponent>().Color = glm::vec4(0.0f, 1.0f, 0.0f, 1.0f);
-		//thirdSquareEntity->GetComponent<SpriteRendererComponent>().Texture = Texture2D::Create("D:/Atlas/Resources/ExampleProject/Textures/texture.jpg", false);
+		thirdSquareEntity->GetComponent<SpriteRendererComponent>().Texture = Texture2D::Create("D:/Atlas/Resources/ExampleProject/Textures/texture.jpg", 1, false);
 
 		Entity* cameraEntity = newScene->CreateEntity("Camera");
 		cameraEntity->AddComponent<CameraComponent>();

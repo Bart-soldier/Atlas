@@ -10,12 +10,12 @@ struct VSInput
 
 struct UniformBuffer
 {
-    float4x4 viewProjection;
-    float4x4 projection;
-    float4x4 view;
-    float4   position;
+    float4x4 u_ViewProjection;
+    float4x4 u_Projection;
+    float4x4 u_View;
+    float4   u_Position;
 };
-ConstantBuffer<UniformBuffer> ubo;
+ConstantBuffer<UniformBuffer> Camera;
 
 struct VSOutput
 {
@@ -38,19 +38,19 @@ VSOutput vertMain(VSInput input) {
 
     output.v_EntityID     = input.a_EntityID;
 
-    output.v_Position = mul(ubo.viewProjection, float4(input.a_Position, 1.0));
+    output.v_Position = mul(Camera.u_ViewProjection, float4(input.a_Position, 1.0));
 
     return output;
 }
 
-Sampler2D texture;
+Sampler2D u_Textures[32];
 
 [shader("fragment")]
 float4 fragMain(VSOutput vertexInput) : SV_Target
 {
-    float4 texColor = vertexInput.v_Color * texture.Sample(vertexInput.v_TexCoord * vertexInput.v_TilingFactor);
+    float4 texColor = vertexInput.v_Color * u_Textures[vertexInput.v_TexIndex].Sample(vertexInput.v_TexCoord * vertexInput.v_TilingFactor);
 
-    if (texColor.a == 0.0)
+    if (texColor.a == 0.0 && vertexInput.v_EntityID > 0)
     {
         discard;
     }

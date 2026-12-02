@@ -20,7 +20,7 @@ namespace Atlas
 	vk::raii::DescriptorPool VulkanDescriptorAllocator::CreatePool() const
 	{
 		vk::DescriptorPoolCreateInfo poolInfo {
-			.flags         = vk::DescriptorPoolCreateFlagBits::eFreeDescriptorSet,
+			.flags         = vk::DescriptorPoolCreateFlagBits::eFreeDescriptorSet | vk::DescriptorPoolCreateFlagBits::eUpdateAfterBind,
 			.maxSets       = m_Config.maxSets,
 			.poolSizeCount = static_cast<uint32_t>(m_Config.poolSizes.size()),
 			.pPoolSizes    = m_Config.poolSizes.data()

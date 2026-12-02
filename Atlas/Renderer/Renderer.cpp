@@ -44,13 +44,14 @@ namespace Atlas
 	struct RendererData
 	{
 		// Per draw call
-		static const uint32_t MaxTriangles    = 200000;
-		static const uint32_t MaxVertices     = MaxTriangles * 3; // TODO: Check renderer capabilities
-		static const uint32_t MaxIndices      = MaxTriangles * 3; // TODO: Check renderer capabilities
-		static const uint32_t MaxQuads        = MaxTriangles / 2;
-		static const uint32_t MaxQuadVertices = MaxQuads * 4; // TODO: Check renderer capabilities
-		static const uint32_t MaxQuadIndices  = MaxQuads * 6; // TODO: Check renderer capabilities
-		static const uint32_t MaxTextureSlots = 32; // TODO: Check renderer capabilities
+		// // TODO: Check renderer capabilities
+		static constexpr uint32_t MaxTriangles    = 200000;
+		static constexpr uint32_t MaxVertices     = MaxTriangles * 3;
+		static constexpr uint32_t MaxIndices      = MaxTriangles * 3;
+		static constexpr uint32_t MaxQuads        = MaxTriangles / 2;
+		static constexpr uint32_t MaxQuadVertices = MaxQuads * 4;
+		static constexpr uint32_t MaxQuadIndices  = MaxQuads * 6;
+		static constexpr uint32_t MaxTextureSlots = 32;
 
 		std::shared_ptr<GraphicsPipeline> SpriteRenderer;
 
@@ -170,16 +171,24 @@ namespace Atlas
 
 	void Renderer::InitGraphicsPipelines()
 	{
+		std::vector<std::shared_ptr<Texture2D>> textures(s_RendererData.TextureSlots.size(), s_RendererData.WhiteTexture);
+
 		s_RendererData.SpriteRendererDescriptors = Descriptor::Create(
 			{ s_RendererData.CameraUniformBuffer },
-			{});
+			textures);
 
 		s_RendererData.SpriteRenderer = GraphicsPipeline::Create(*s_RendererData.QuadShader, *s_RendererData.SpriteRendererDescriptors);
 	}
 
 	void Renderer::Shutdown()
 	{
-		s_RendererData.CameraUniformBuffer      = nullptr;
+		s_RendererData.WhiteTexture = nullptr;
+		for (auto& texture : s_RendererData.TextureSlots)
+		{
+			texture = nullptr;
+		}
+
+		s_RendererData.CameraUniformBuffer       = nullptr;
 		s_RendererData.SpriteRendererDescriptors = nullptr;
 
 		s_RendererData.SpriteRenderer = nullptr;
@@ -315,6 +324,8 @@ namespace Atlas
 
 			textureIndex = s_RendererData.TextureSlotIndex;
 			s_RendererData.TextureSlots[s_RendererData.TextureSlotIndex] = texture;
+			s_RendererData.SpriteRendererDescriptors->UpdateTextureSlot(textureIndex, texture);
+
 			s_RendererData.TextureSlotIndex++;
 		}
 

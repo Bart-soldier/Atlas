@@ -15,7 +15,7 @@ namespace Atlas
 {
 	VulkanDescriptor::VulkanDescriptor(
 		const std::vector<std::shared_ptr<UniformBuffer>>& uniformBuffers,
-		const std::vector<std::shared_ptr<Texture>>& textures)
+		const std::vector<std::shared_ptr<Texture2D>>& textures)
 	{
 		const VulkanContext& context = static_cast<const VulkanContext&>(Renderer::GetGraphicsContext());
 		const vk::raii::Device& device = context.GetDevice();
@@ -24,8 +24,8 @@ namespace Atlas
 		VulkanDescriptorAllocator& allocator = rendererAPI.GetDescriptorAllocator();
 		const uint32_t framesInFlight        = rendererAPI.GetFramesInFlight();
 
-        std::vector<vk::DescriptorSetLayoutBinding> layoutBindings;
-        layoutBindings.reserve(uniformBuffers.size());
+		std::vector<vk::DescriptorSetLayoutBinding> layoutBindings;
+		layoutBindings.reserve(uniformBuffers.size() + (textures.empty() ? 0 : 1));
 
 		// TODO: Generalize for a "bindable object"?
         for (const auto& uniformBuffer : uniformBuffers)
@@ -35,37 +35,60 @@ namespace Atlas
             layoutBindings.push_back(vkUniformBuffer.GetLayoutBinding());
         }
 
-		for (const auto& texture : textures)
+		if (!textures.empty())
 		{
-			const auto& vkTexture = static_cast<const VulkanTexture2D&>(*texture);
+			const auto& vkTexture = static_cast<const VulkanTexture2D&>(*textures.front());
 
-			layoutBindings.push_back(vkTexture.GetLayoutBinding());
+			vk::DescriptorSetLayoutBinding textureBinding = vkTexture.GetLayoutBinding();
+			textureBinding.descriptorCount = textures.size();
+
+			layoutBindings.push_back(textureBinding);
 		}
 
-        vk::DescriptorSetLayoutCreateInfo layoutInfo {
-			.bindingCount = static_cast<uint32_t>(layoutBindings.size()),
-			.pBindings    = layoutBindings.data()
+		std::vector<vk::DescriptorBindingFlags> bindingFlags(layoutBindings.size());
+		if (!textures.empty())
+		{
+			bindingFlags.back() = vk::DescriptorBindingFlagBits::eUpdateAfterBind;
+		}
+
+		vk::DescriptorSetLayoutBindingFlagsCreateInfo bindingFlagsInfo {
+			.bindingCount  = static_cast<uint32_t>(bindingFlags.size()),
+			.pBindingFlags = bindingFlags.data()
 		};
-        m_Layout = vk::raii::DescriptorSetLayout(device, layoutInfo);
+
+		vk::StructureChain<vk::DescriptorSetLayoutCreateInfo, vk::DescriptorSetLayoutBindingFlagsCreateInfo> layoutInfoChain = {
+			{
+				.flags        = textures.empty() ? vk::DescriptorSetLayoutCreateFlags{} : vk::DescriptorSetLayoutCreateFlagBits::eUpdateAfterBindPool,
+				.bindingCount = static_cast<uint32_t>(layoutBindings.size()),
+				.pBindings    = layoutBindings.data()
+			},
+			bindingFlagsInfo
+		};
+		m_Layout = vk::raii::DescriptorSetLayout(device, layoutInfoChain.get<vk::DescriptorSetLayoutCreateInfo>());
 
 		std::vector<vk::DescriptorSetLayout> layouts(framesInFlight, *m_Layout);
 		m_Sets = allocator.Allocate(layouts);
 
-
 		for (uint32_t i = 0; i < framesInFlight; ++i)
 		{
 			std::vector<vk::WriteDescriptorSet> descriptorWrite;
-			descriptorWrite.reserve(uniformBuffers.size() + textures.size());
+			descriptorWrite.reserve(uniformBuffers.size() + (textures.empty() ? 0 : 1));
+
+			std::vector<vk::DescriptorBufferInfo> bufferInfos;
+			bufferInfos.reserve(uniformBuffers.size());
+
+			std::vector<vk::DescriptorImageInfo> imageInfos;
+			imageInfos.reserve(textures.size());
 
 			for (const auto& uniformBuffer : uniformBuffers)
 			{
 				const auto& vkUniformBuffer = static_cast<const VulkanUniformBuffer&>(*uniformBuffer);
 
-                vk::DescriptorBufferInfo bufferInfo {
+				bufferInfos.push_back({
 					.buffer = vkUniformBuffer.GetBuffer(i),
 					.offset = 0,
 					.range  = vkUniformBuffer.GetSize()
-				};
+				});
 
 				descriptorWrite.push_back({
 					.dstSet          = m_Sets[i],
@@ -73,31 +96,66 @@ namespace Atlas
 					.dstArrayElement = 0,
 					.descriptorCount = 1,
 					.descriptorType  = vk::DescriptorType::eUniformBuffer,
-					.pBufferInfo     = &bufferInfo
+					.pBufferInfo     = &bufferInfos.back()
 				});
 			}
 
-			for (const auto& texture : textures)
+			if (!textures.empty())
 			{
-				const auto& vkTexture = static_cast<const VulkanTexture2D&>(*texture);
+				const auto& fallbackTexture = static_cast<const VulkanTexture2D&>(*textures.front());
 
-				vk::DescriptorImageInfo imageInfo {
-					.sampler     = vkTexture.GetSampler(),
-					.imageView   = vkTexture.GetImageView(),
-					.imageLayout = vk::ImageLayout::eShaderReadOnlyOptimal
-				};
+				for (uint32_t slot = 0; slot < textures.size(); ++slot)
+				{
+					const auto& vkTexture = static_cast<const VulkanTexture2D&>(*textures[slot]);
+					imageInfos.push_back({
+						.sampler     = vkTexture.GetSampler(),
+						.imageView   = vkTexture.GetImageView(),
+						.imageLayout = vk::ImageLayout::eShaderReadOnlyOptimal
+					});
+				}
 
 				descriptorWrite.push_back({
 					.dstSet          = m_Sets[i],
-					.dstBinding      = vkTexture.GetBinding(),
+					.dstBinding      = fallbackTexture.GetBinding(),
 					.dstArrayElement = 0,
-					.descriptorCount = 1,
+					.descriptorCount = static_cast<uint32_t>(textures.size()),
 					.descriptorType  = vk::DescriptorType::eCombinedImageSampler,
-					.pImageInfo      = &imageInfo
+					.pImageInfo      = imageInfos.data()
 				});
 			}
 
 			device.updateDescriptorSets(descriptorWrite, {});
 		}
+	}
+
+	void VulkanDescriptor::UpdateTextureSlot(uint32_t slot, const std::shared_ptr<Texture2D>& texture)
+	{
+		const VulkanContext& context = static_cast<const VulkanContext&>(Renderer::GetGraphicsContext());
+		const vk::raii::Device& device = context.GetDevice();
+
+		const auto& vkTexture = static_cast<const VulkanTexture2D&>(*texture);
+
+		vk::DescriptorImageInfo imageInfo {
+			.sampler     = vkTexture.GetSampler(),
+			.imageView   = vkTexture.GetImageView(),
+			.imageLayout = vk::ImageLayout::eShaderReadOnlyOptimal
+		};
+
+		std::vector<vk::WriteDescriptorSet> writes;
+		writes.reserve(m_Sets.size());
+
+		for (const auto& set : m_Sets)
+		{
+			writes.push_back({
+				.dstSet          = set,
+				.dstBinding      = vkTexture.GetBinding(),
+				.dstArrayElement = slot,
+				.descriptorCount = 1,
+				.descriptorType  = vk::DescriptorType::eCombinedImageSampler,
+				.pImageInfo      = &imageInfo
+			});
+		}
+
+		device.updateDescriptorSets(writes, {});
 	}
 }

@@ -158,10 +158,25 @@ namespace Atlas
             throw std::runtime_error("Could not find a queue for graphics and present -> terminating");
         }
 
-        vk::StructureChain<vk::PhysicalDeviceFeatures2, vk::PhysicalDeviceVulkan13Features, vk::PhysicalDeviceExtendedDynamicStateFeaturesEXT> featureChain = {
-            {.features = {.samplerAnisotropy = true}},                   // vk::PhysicalDeviceFeatures2
-            {.synchronization2 = true, .dynamicRendering = true},        // vk::PhysicalDeviceVulkan13Features
-            {.extendedDynamicState = true}                               // vk::PhysicalDeviceExtendedDynamicStateFeaturesEXT
+        vk::StructureChain<vk::PhysicalDeviceFeatures2, vk::PhysicalDeviceVulkan12Features, vk::PhysicalDeviceVulkan13Features, vk::PhysicalDeviceExtendedDynamicStateFeaturesEXT> featureChain = {
+            { // vk::PhysicalDeviceFeatures2
+                .features = {
+                    .samplerAnisotropy = true,
+                    .shaderSampledImageArrayDynamicIndexing = true
+                }
+            },
+            { // vk::PhysicalDeviceVulkan12Features
+                .descriptorBindingSampledImageUpdateAfterBind = true,
+                .descriptorBindingPartiallyBound              = true,
+                .runtimeDescriptorArray                       = true
+            },
+            { // vk::PhysicalDeviceVulkan13Features
+                .synchronization2 = true,
+                .dynamicRendering = true
+            },
+            { // vk::PhysicalDeviceExtendedDynamicStateFeaturesEXT
+                .extendedDynamicState = true
+            }
         };
 
         float queuePriority = 0.5f;
@@ -289,12 +304,18 @@ namespace Atlas
 
         auto features = physicalDevice.template getFeatures2<
             vk::PhysicalDeviceFeatures2,
+            vk::PhysicalDeviceVulkan12Features,
             vk::PhysicalDeviceVulkan13Features,
             vk::PhysicalDeviceExtendedDynamicStateFeaturesEXT>();
 
         bool supportsRequiredFeatures =
-            features.template get<vk::PhysicalDeviceFeatures2>().features.samplerAnisotropy &&
-            features.template get<vk::PhysicalDeviceVulkan13Features>().dynamicRendering    &&
+            features.template get<vk::PhysicalDeviceFeatures2>().features.samplerAnisotropy                          &&
+            features.template get<vk::PhysicalDeviceFeatures2>().features.shaderSampledImageArrayDynamicIndexing     &&
+            features.template get<vk::PhysicalDeviceVulkan12Features>().descriptorBindingSampledImageUpdateAfterBind &&
+            features.template get<vk::PhysicalDeviceVulkan12Features>().descriptorBindingPartiallyBound              &&
+            features.template get<vk::PhysicalDeviceVulkan12Features>().runtimeDescriptorArray                       &&
+            features.template get<vk::PhysicalDeviceVulkan13Features>().synchronization2                             &&
+            features.template get<vk::PhysicalDeviceVulkan13Features>().dynamicRendering                             &&
             features.template get<vk::PhysicalDeviceExtendedDynamicStateFeaturesEXT>().extendedDynamicState;
 
         return supportsVulkan && supportsGraphicsAndPresent && supportsAllRequiredExtensions && supportsRequiredFeatures;
