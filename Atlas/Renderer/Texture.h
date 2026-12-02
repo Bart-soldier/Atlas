@@ -29,8 +29,11 @@ namespace Atlas
 	enum class Wrap
 	{
 		None = 0,
+		Repeat,
+		MirroredRepeat,
 		ClampToEdge,
-		Repeat
+		MirrorClampToEdge,
+		ClampToBorder
 	};
 
 	struct TextureSpecification
@@ -42,8 +45,9 @@ namespace Atlas
 
 		ResizeFilter MagFilter = ResizeFilter::Linear;
 		ResizeFilter MinFilter = ResizeFilter::Linear;
-		Wrap WrapS = Wrap::ClampToEdge;
-		Wrap WrapT = Wrap::ClampToEdge;
+		Wrap WrapU = Wrap::Repeat;
+		Wrap WrapV = Wrap::Repeat;
+		Wrap WrapW = Wrap::Repeat;
 	};
 
 	class Texture

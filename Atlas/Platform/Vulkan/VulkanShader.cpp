@@ -180,10 +180,10 @@ namespace Atlas
 			for (const auto& element : layout.GetElements())
 			{
 				attributeDescriptions.emplace_back(
-					location,
+					static_cast<uint32_t>(location),
 					binding,
 					Utils::DataTypeToVkFormat(element.Type),
-					element.Offset
+					static_cast<uint32_t>(element.Offset)
 				);
 
 				location++;

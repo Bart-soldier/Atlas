@@ -27,7 +27,7 @@ namespace Atlas
 			case ImageFormat::RGBA32F: return 16;
 			}
 
-			ATLAS_CORE_ASSERT(false);
+			ATLAS_CORE_ERROR("Unsupported image format.");
 			return 0;
 		}
 
@@ -48,8 +48,35 @@ namespace Atlas
 			case ImageFormat::RGBA32F: return vk::Format::eR32G32B32A32Sfloat;
 			}
 
-			ATLAS_CORE_ASSERT(false);
+			ATLAS_CORE_ERROR("Unsupported image format.");
 			return vk::Format::eUndefined;
+		}
+
+		static vk::Filter AtlasResizeFilterToVkFilter(ResizeFilter filter)
+		{
+			switch (filter)
+			{
+			case Atlas::ResizeFilter::Linear:  return vk::Filter::eLinear;
+			case Atlas::ResizeFilter::Nearest: return vk::Filter::eNearest;
+			}
+
+			ATLAS_CORE_ERROR("Unsupported resize filter.");
+			return (vk::Filter)0;
+		}
+
+		static vk::SamplerAddressMode AtlasWrapToVkSamplerAddressMode(Wrap wrap)
+		{
+			switch (wrap)
+			{
+			case Atlas::Wrap::Repeat:            return vk::SamplerAddressMode::eRepeat;
+			case Atlas::Wrap::MirroredRepeat:    return vk::SamplerAddressMode::eMirroredRepeat;
+			case Atlas::Wrap::ClampToEdge:       return vk::SamplerAddressMode::eClampToEdge;
+			case Atlas::Wrap::MirrorClampToEdge: return vk::SamplerAddressMode::eMirrorClampToEdge;
+			case Atlas::Wrap::ClampToBorder:     return vk::SamplerAddressMode::eClampToBorder;
+			}
+
+			ATLAS_CORE_ERROR("Unsupported wrap mode.");
+			return (vk::SamplerAddressMode)0;
 		}
 	}
 
@@ -106,19 +133,18 @@ namespace Atlas
 			ATLAS_CORE_ASSERT(false, "Format not supported!");
 		}
 
-		CreateTextureStorage(m_Specification, data);
-
+		CreateStorage(data);
 		stbi_image_free(data);
 	}
 
-	void VulkanTexture2D::CreateTextureStorage(const TextureSpecification& specification, void* data)
+	void VulkanTexture2D::CreateStorage(void* data)
 	{
 		const VulkanContext& context = static_cast<const VulkanContext&>(Renderer::GetGraphicsContext());
 		const vk::raii::Device&      device              = context.GetDevice();
 		const vk::raii::CommandPool& transferCommandPool = context.GetTransferCommandPool();
 		const vk::raii::Queue&       queue               = context.GetQueue();
 
-		vk::DeviceSize imageSize = specification.Width * specification.Height * Utils::AtlasImageFormatToBytes(specification.Format);
+		vk::DeviceSize imageSize = m_Specification.Width * m_Specification.Height * Utils::AtlasImageFormatToBytes(m_Specification.Format);
 
 		auto [stagingBuffer, stagingBufferMemory] = Utils::CreateBuffer(
 			imageSize,
@@ -132,8 +158,8 @@ namespace Atlas
 
 		vk::ImageCreateInfo imageInfo{
 			.imageType   = vk::ImageType::e2D,
-			.format      = Utils::AtlasImageFormatToVkFormat(specification.Format),
-			.extent      = {specification.Width, specification.Height, 1},
+			.format      = Utils::AtlasImageFormatToVkFormat(m_Specification.Format),
+			.extent      = {m_Specification.Width, m_Specification.Height, 1},
 			.mipLevels   = 1,
 			.arrayLayers = 1,
 			.samples     = vk::SampleCountFlagBits::e1,
@@ -155,7 +181,7 @@ namespace Atlas
 		vk::raii::CommandBuffer commandBuffer = Utils::BeginSingleTimeCommands(device, transferCommandPool);
 		
 		TransitionImageLayout(commandBuffer, m_Image, vk::ImageLayout::eUndefined, vk::ImageLayout::eTransferDstOptimal);
-		CopyBufferToImage(commandBuffer, stagingBuffer, m_Image, static_cast<uint32_t>(specification.Width), static_cast<uint32_t>(specification.Height));
+		CopyBufferToImage(commandBuffer, stagingBuffer, m_Image, static_cast<uint32_t>(m_Specification.Width), static_cast<uint32_t>(m_Specification.Height));
 		TransitionImageLayout(commandBuffer, m_Image, vk::ImageLayout::eTransferDstOptimal, vk::ImageLayout::eShaderReadOnlyOptimal);
 		
 		Utils::EndSingleTimeCommands(device, queue, commandBuffer);
@@ -219,6 +245,51 @@ namespace Atlas
 			.imageExtent = {width, height, 1} };
 
 		commandBuffer.copyBufferToImage(buffer, image, vk::ImageLayout::eTransferDstOptimal, region);
+	}
+
+	void VulkanTexture2D::CreateImageView()
+	{
+		const VulkanContext& context = static_cast<const VulkanContext&>(Renderer::GetGraphicsContext());
+		const vk::raii::Device& device = context.GetDevice();
+
+		vk::ImageViewCreateInfo viewInfo{
+		    .image            = m_Image,
+		    .viewType         = vk::ImageViewType::e2D,
+		    .format           = Utils::AtlasImageFormatToVkFormat(m_Specification.Format),
+		    .subresourceRange = {
+				.aspectMask     = vk::ImageAspectFlagBits::eColor,
+				.baseMipLevel   = 0,
+				.levelCount     = 1,
+				.baseArrayLayer = 0,
+				.layerCount     = 1
+			}
+		};
+
+		m_ImageView = vk::raii::ImageView(device, viewInfo);
+	}
+
+	void VulkanTexture2D::CreateSampler()
+	{
+		const VulkanContext& context = static_cast<const VulkanContext&>(Renderer::GetGraphicsContext());
+		const vk::raii::Device&         device         = context.GetDevice();
+		const vk::raii::PhysicalDevice& physicalDevice = context.GetPhysicalDevice();
+
+		vk::PhysicalDeviceProperties properties = physicalDevice.getProperties();
+		vk::SamplerCreateInfo        samplerInfo{
+			.magFilter        = Utils::AtlasResizeFilterToVkFilter(m_Specification.MagFilter),
+			.minFilter        = Utils::AtlasResizeFilterToVkFilter(m_Specification.MinFilter),
+			.mipmapMode       = vk::SamplerMipmapMode::eLinear,
+			.addressModeU     = Utils::AtlasWrapToVkSamplerAddressMode(m_Specification.WrapU),
+			.addressModeV     = Utils::AtlasWrapToVkSamplerAddressMode(m_Specification.WrapV),
+			.addressModeW     = Utils::AtlasWrapToVkSamplerAddressMode(m_Specification.WrapW),
+			.mipLodBias       = 0.0f,
+			.anisotropyEnable = vk::True,
+			.maxAnisotropy    = properties.limits.maxSamplerAnisotropy,
+			.compareEnable    = vk::False,
+			.compareOp        = vk::CompareOp::eAlways
+		};
+
+		m_TextureSampler = vk::raii::Sampler(device, samplerInfo);
 	}
 
 	void VulkanTexture2D::SetData(void* data, uint32_t size)

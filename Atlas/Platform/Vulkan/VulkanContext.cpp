@@ -158,10 +158,10 @@ namespace Atlas
             throw std::runtime_error("Could not find a queue for graphics and present -> terminating");
         }
 
-        vk::StructureChain<vk::PhysicalDeviceFeatures2, vk::PhysicalDeviceVulkan13Features>
-            featureChain = {
-                {                                                      },
-                {.synchronization2 = true, .dynamicRendering = true}
+        vk::StructureChain<vk::PhysicalDeviceFeatures2, vk::PhysicalDeviceVulkan13Features, vk::PhysicalDeviceExtendedDynamicStateFeaturesEXT> featureChain = {
+            {.features = {.samplerAnisotropy = true}},                   // vk::PhysicalDeviceFeatures2
+            {.synchronization2 = true, .dynamicRendering = true},        // vk::PhysicalDeviceVulkan13Features
+            {.extendedDynamicState = true}                               // vk::PhysicalDeviceExtendedDynamicStateFeaturesEXT
         };
 
         float queuePriority = 0.5f;
@@ -287,13 +287,17 @@ namespace Atlas
                 }
             );
 
-        auto features = physicalDevice.template getFeatures2<vk::PhysicalDeviceFeatures2, vk::PhysicalDeviceVulkan13Features>();
+        auto features = physicalDevice.template getFeatures2<
+            vk::PhysicalDeviceFeatures2,
+            vk::PhysicalDeviceVulkan13Features,
+            vk::PhysicalDeviceExtendedDynamicStateFeaturesEXT>();
 
-        bool supportsRequiredFeatures = features.template get<vk::PhysicalDeviceVulkan13Features>().dynamicRendering &&
-            features.template get<vk::PhysicalDeviceVulkan13Features>().synchronization2 &&
-            supportsGraphicsAndPresent;
+        bool supportsRequiredFeatures =
+            features.template get<vk::PhysicalDeviceFeatures2>().features.samplerAnisotropy &&
+            features.template get<vk::PhysicalDeviceVulkan13Features>().dynamicRendering    &&
+            features.template get<vk::PhysicalDeviceExtendedDynamicStateFeaturesEXT>().extendedDynamicState;
 
-        return supportsVulkan && supportsAllRequiredExtensions && supportsRequiredFeatures;
+        return supportsVulkan && supportsGraphicsAndPresent && supportsAllRequiredExtensions && supportsRequiredFeatures;
     }
 
     uint32_t VulkanContext::ChooseSwapMinImageCount(vk::SurfaceCapabilitiesKHR const& surfaceCapabilities)

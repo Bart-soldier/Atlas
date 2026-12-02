@@ -31,7 +31,10 @@ namespace Atlas
 		};
 
 	private:
-		void CreateTextureStorage(const TextureSpecification& specification, void* data);
+		void CreateStorage(void* data);
+		void CreateImageView();
+		void CreateSampler();
+
 		void TransitionImageLayout(vk::raii::CommandBuffer& commandBuffer, const vk::raii::Image& image, vk::ImageLayout oldLayout, vk::ImageLayout newLayout);
 		void CopyBufferToImage(vk::raii::CommandBuffer& commandBuffer, const vk::raii::Buffer& buffer, vk::raii::Image& image, uint32_t width, uint32_t height);
 
@@ -40,7 +43,9 @@ namespace Atlas
 		std::filesystem::path m_Path;
 		bool m_IsLoaded = false;
 
-		vk::raii::Image        m_Image       = nullptr;
-		vk::raii::DeviceMemory m_ImageMemory = nullptr;
+		vk::raii::Image        m_Image          = nullptr;
+		vk::raii::DeviceMemory m_ImageMemory    = nullptr;
+		vk::raii::ImageView    m_ImageView      = nullptr;
+		vk::raii::Sampler      m_TextureSampler = nullptr;
 	};
 }
