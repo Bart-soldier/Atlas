@@ -77,19 +77,24 @@ namespace Atlas
 			throw std::runtime_error("Failed to initialize ImGui Vulkan backend");
 		}
 
-		RegisterViewportTexture(Renderer::GetViewportImageView());
+		const auto& rendererAPI = static_cast<const VulkanRendererAPI&>(Renderer::GetRendererAPI());
+		RegisterViewportTexture(
+			Renderer::GetViewportImageView(),
+			reinterpret_cast<void*>(rendererAPI.GetEditorViewportSampler()));
 	}
 
-	void VulkanImGuiLayer::RegisterViewportTexture(void* imageView)
+	void VulkanImGuiLayer::RegisterViewportTexture(void* imageView, void* sampler)
 	{
 		RemoveViewportTexture();
 		m_RegisteredImageView = imageView;
+		m_RegisteredSampler = sampler;
 		if (imageView == nullptr)
 		{
 			return;
 		}
 
 		m_ViewportTexture = ImGui_ImplVulkan_AddTexture(
+			reinterpret_cast<VkSampler>(sampler),
 			reinterpret_cast<VkImageView>(imageView),
 			VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
 		);
@@ -105,6 +110,7 @@ namespace Atlas
 			m_ViewportTexture = VK_NULL_HANDLE;
 			Renderer::SetViewportTexture(nullptr);
 		}
+		m_RegisteredSampler = nullptr;
 	}
 
 	void VulkanImGuiLayer::OnDetach()
@@ -122,11 +128,13 @@ namespace Atlas
 
 	void VulkanImGuiLayer::Begin()
 	{
+		const auto& rendererAPI = static_cast<const VulkanRendererAPI&>(Renderer::GetRendererAPI());
 		void* imageView = Renderer::GetViewportImageView();
+		void* sampler = reinterpret_cast<void*>(rendererAPI.GetEditorViewportSampler());
 
-		if (imageView != m_RegisteredImageView)
+		if (imageView != m_RegisteredImageView || sampler != m_RegisteredSampler)
 		{
-			RegisterViewportTexture(imageView);
+			RegisterViewportTexture(imageView, sampler);
 		}
 
 		ImGui_ImplVulkan_NewFrame();
@@ -138,9 +146,13 @@ namespace Atlas
 	void VulkanImGuiLayer::End()
 	{
 		ImGui::Render();
-
 		const auto& rendererAPI = static_cast<const VulkanRendererAPI&>(Renderer::GetRendererAPI());
-		ImGui_ImplVulkan_RenderDrawData(ImGui::GetDrawData(), rendererAPI.GetCurrentCommandBuffer());
+		if (!rendererAPI.IsEditorFrameActive())
+			return;
+
+		ImDrawData* drawData = ImGui::GetDrawData();
+
+		ImGui_ImplVulkan_RenderDrawData(drawData, rendererAPI.GetCurrentCommandBuffer());
 
 		ImGuiIO& io = ImGui::GetIO();
 		if (io.ConfigFlags & ImGuiConfigFlags_ViewportsEnable)
@@ -150,5 +162,7 @@ namespace Atlas
 			ImGui::RenderPlatformWindowsDefault();
 			glfwMakeContextCurrent(backup_current_context);
 		}
+
+		Renderer::SubmitEditorFrame(drawData != nullptr && drawData->CmdListsCount > 0);
 	}
 }

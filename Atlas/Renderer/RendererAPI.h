@@ -18,6 +18,9 @@ namespace Atlas
 
 		virtual void BeginRenderingPass(const GraphicsPipeline& graphicsPipeline, const Descriptor& descriptor) = 0;
 		virtual void EndRenderingPass() = 0;
+		virtual void BeginEditorRenderingPass(const GraphicsPipeline& graphicsPipeline, const Descriptor& descriptor) = 0;
+		virtual void EndEditorScenePass() = 0;
+		virtual void SubmitEditorFrame(bool hasImGuiDrawData) = 0;
 
 		virtual void* GetViewportTexture()   const = 0;
 		virtual void* GetViewportImageView() const = 0;

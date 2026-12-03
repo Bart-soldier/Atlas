@@ -38,6 +38,9 @@ namespace Atlas
 
 		static void BeginRenderingPass();
 		static void EndRenderingPass();
+		static void BeginEditorRenderingPass();
+		static void EndEditorScenePass();
+		static void SubmitEditorFrame(bool hasImGuiDrawData);
 		static void* GetViewportTexture();
 		static void* GetViewportImageView();
 		static void SetViewportTexture(void* texture);

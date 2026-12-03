@@ -250,6 +250,21 @@ namespace Atlas
 		s_RendererAPI->EndRenderingPass();
 	}
 
+	void Renderer::BeginEditorRenderingPass()
+	{
+		s_RendererAPI->BeginEditorRenderingPass(*s_RendererData.SpriteRenderer, *s_RendererData.SpriteRendererDescriptors);
+	}
+
+	void Renderer::EndEditorScenePass()
+	{
+		s_RendererAPI->EndEditorScenePass();
+	}
+
+	void Renderer::SubmitEditorFrame(bool hasImGuiDrawData)
+	{
+		s_RendererAPI->SubmitEditorFrame(hasImGuiDrawData);
+	}
+
 	void* Renderer::GetViewportTexture()
 	{
 		return s_RendererAPI->GetViewportTexture();
