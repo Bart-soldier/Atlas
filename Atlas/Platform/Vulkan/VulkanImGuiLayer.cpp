@@ -184,7 +184,7 @@ namespace Atlas
 		const auto& rendererAPI = static_cast<const VulkanRendererAPI&>(Renderer::GetRendererAPI());
 		ImGui_ImplVulkan_RenderDrawData(ImGui::GetDrawData(), rendererAPI.GetCurrentCommandBuffer());
 
-		// End Rendering Pass?
+		Renderer::EndImGuiRenderingPass();
 
 		ImGuiIO& io = ImGui::GetIO();
 		if (io.ConfigFlags & ImGuiConfigFlags_ViewportsEnable)
@@ -194,7 +194,5 @@ namespace Atlas
 			ImGui::RenderPlatformWindowsDefault();
 			glfwMakeContextCurrent(backup_current_context);
 		}
-
-		Renderer::EndImGuiRenderingPass();
 	}
 }
