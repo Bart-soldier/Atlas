@@ -21,7 +21,7 @@ namespace Atlas
 	public:
 		VulkanRendererAPI();
 
-		virtual void SetViewport(uint32_t x, uint32_t y, uint32_t width, uint32_t height) override;
+		virtual bool ResizeFramebuffer(uint32_t width, uint32_t height) override;
 		
 		virtual void WaitIdle          () override;
 		virtual void FramebufferResized() override;
@@ -43,11 +43,11 @@ namespace Atlas
 		const uint32_t                       GetFrameIndex          () const { return  m_FrameIndex; }
 		vk::CommandBuffer                    GetCurrentCommandBuffer() const { return *m_FrameManager->GetCommandBuffer(m_FrameIndex); }
 		VulkanDescriptorAllocator&           GetDescriptorAllocator ()       { return *m_DescriptorAllocator; }
-		const std::vector<vk::raii::ImageView>& GetOffscreenColorImageViews() const { return m_OffscreenColorImageViews; }
+		const std::vector<vk::raii::ImageView>& GetOffscreenColorImageViews() const { return m_FramebufferColorImageViews; }
 
 	private:
-		void CreateOffscreenResources(uint32_t width, uint32_t height);
-		void RecreateOffscreenResources(uint32_t width, uint32_t height);
+		void CreateFramebuffers();
+		void RecreateFramebuffers();
 
 		void TransitionImageLayout(
 			const vk::Image&              image,
@@ -63,17 +63,16 @@ namespace Atlas
 
 		uint32_t m_ImageIndex         = 0;
 		uint32_t m_FrameIndex         = 0;
-		bool     m_FrameBufferResized = false;
+		bool     m_SwapchainResized = false;
 
-		vk::Format   m_OffscreenColorFormat = vk::Format::eB8G8R8A8Unorm; // Match your graphics pipeline color format
-		vk::Extent2D m_ViewportExtent = { 1280, 720 };
-		bool         m_ViewportResized = false;
+		// TODO: Create framebuffer class?
+		vk::Extent2D m_FramebufferExtent;
+		bool         m_FramebufferResized         = false;
+		void*        m_FramebufferTexture         = nullptr;
+		void*        m_FramebufferImageViewHandle = nullptr;
 
-		std::vector<vk::raii::Image>        m_OffscreenColorImages;
-		std::vector<vk::raii::DeviceMemory> m_OffscreenColorMemories;
-		std::vector<vk::raii::ImageView>    m_OffscreenColorImageViews;
-
-		void* m_ViewportTexture         = nullptr;
-		void* m_ViewportImageViewHandle = nullptr;
+		std::vector<vk::raii::Image>        m_FramebufferColorImages;
+		std::vector<vk::raii::DeviceMemory> m_FramebufferColorMemories;
+		std::vector<vk::raii::ImageView>    m_FramebufferColorImageViews;
 	};
 }

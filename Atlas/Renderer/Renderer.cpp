@@ -225,9 +225,9 @@ namespace Atlas
 		}
 	}
 
-	void Renderer::SetViewport(uint32_t x, uint32_t y, uint32_t width, uint32_t height)
+	bool Renderer::ResizeFramebuffer(uint32_t width, uint32_t height)
 	{
-		s_RendererAPI->SetViewport(x, y, width, height);
+		return s_RendererAPI->ResizeFramebuffer(width, height);
 	}
 
 	void Renderer::WaitIdle()

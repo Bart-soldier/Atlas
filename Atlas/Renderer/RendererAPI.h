@@ -11,8 +11,8 @@ namespace Atlas
 	public:
 		virtual ~RendererAPI() = default;
 
-		virtual void SetViewport(uint32_t x, uint32_t y, uint32_t width, uint32_t height) = 0;
-	
+		virtual bool ResizeFramebuffer(uint32_t width, uint32_t height) = 0;
+
 		virtual void WaitIdle          () = 0;
 		virtual void FramebufferResized() = 0;
 

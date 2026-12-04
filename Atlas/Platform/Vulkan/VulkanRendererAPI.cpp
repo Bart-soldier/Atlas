@@ -19,9 +19,9 @@ namespace Atlas
         const uint32_t&               queueIndex             = context.GetQueueIndex();
         const vk::SurfaceFormatKHR&   swapChainSurfaceFormat = context.GetSwapChainSurfaceFormat();
         const std::vector<vk::Image>& swapChainImages        = context.GetSwapChainImages();
+        const vk::Extent2D&           swapChainExtent        = context.GetSwapChainExtent();
 
         uint32_t framesInFlight = 2;
-        m_OffscreenColorFormat = swapChainSurfaceFormat.format;
 
         VulkanDescriptorPoolConfig poolConfig;
         poolConfig.maxSets = framesInFlight;
@@ -33,103 +33,106 @@ namespace Atlas
         m_DescriptorAllocator = std::make_unique<VulkanDescriptorAllocator>(device, poolConfig);
         m_FrameManager        = std::make_unique<VulkanFrameManager>(device, queueIndex, swapChainImages, framesInFlight);
 
-        // TODO : Change for actual viewport sizes
-        m_ViewportExtent = context.GetSwapChainExtent();
-        CreateOffscreenResources(m_ViewportExtent.width, m_ViewportExtent.height);
+        m_FramebufferExtent = vk::Extent2D{ swapChainExtent.width, swapChainExtent.height };
+        m_FramebufferResized = true;
     }
 
-    void VulkanRendererAPI::CreateOffscreenResources(uint32_t width, uint32_t height)
+    void VulkanRendererAPI::CreateFramebuffers()
     {
         const VulkanContext& context = static_cast<const VulkanContext&>(Renderer::GetGraphicsContext());
-        const vk::raii::Device& device = context.GetDevice();
+        const vk::raii::Device&     device                 = context.GetDevice();
+        const vk::SurfaceFormatKHR& swapChainSurfaceFormat = context.GetSwapChainSurfaceFormat();
 
-        m_ViewportExtent = vk::Extent2D{ width, height };
         uint32_t framesInFlight = m_FrameManager->GetFramesInFlight();
 
-        m_OffscreenColorImages.clear();
-        m_OffscreenColorMemories.clear();
-        m_OffscreenColorImageViews.clear();
+        m_FramebufferColorImages    .clear();
+        m_FramebufferColorMemories  .clear();
+        m_FramebufferColorImageViews.clear();
 
-        m_OffscreenColorImages.reserve(framesInFlight);
-        m_OffscreenColorMemories.reserve(framesInFlight);
-        m_OffscreenColorImageViews.reserve(framesInFlight);
+        m_FramebufferColorImages    .reserve(framesInFlight);
+        m_FramebufferColorMemories  .reserve(framesInFlight);
+        m_FramebufferColorImageViews.reserve(framesInFlight);
 
         for (uint32_t i = 0; i < framesInFlight; ++i)
         {
             vk::ImageCreateInfo imageInfo{
-                .imageType = vk::ImageType::e2D,
-                .format = m_OffscreenColorFormat,
-                .extent = { width, height, 1 },
-                .mipLevels = 1,
-                .arrayLayers = 1,
-                .samples = vk::SampleCountFlagBits::e1,
-                .tiling = vk::ImageTiling::eOptimal,
-                .usage = vk::ImageUsageFlagBits::eColorAttachment | vk::ImageUsageFlagBits::eSampled,
-                .sharingMode = vk::SharingMode::eExclusive,
+                .imageType     = vk::ImageType::e2D,
+                .format        = swapChainSurfaceFormat.format,
+                .extent        = { m_FramebufferExtent.width, m_FramebufferExtent.height, 1 },
+                .mipLevels     = 1,
+                .arrayLayers   = 1,
+                .samples       = vk::SampleCountFlagBits::e1,
+                .tiling        = vk::ImageTiling::eOptimal,
+                .usage         = vk::ImageUsageFlagBits::eColorAttachment | vk::ImageUsageFlagBits::eSampled,
+                .sharingMode   = vk::SharingMode::eExclusive,
                 .initialLayout = vk::ImageLayout::eUndefined
             };
 
-            m_OffscreenColorImages.emplace_back(device, imageInfo);
+            m_FramebufferColorImages.emplace_back(device, imageInfo);
 
-            vk::MemoryRequirements memReqs = m_OffscreenColorImages[i].getMemoryRequirements();
+            vk::MemoryRequirements memReqs = m_FramebufferColorImages[i].getMemoryRequirements();
             vk::MemoryAllocateInfo allocInfo{
-                .allocationSize = memReqs.size,
+                .allocationSize  = memReqs.size,
                 .memoryTypeIndex = Utils::FindMemoryType(memReqs.memoryTypeBits, vk::MemoryPropertyFlagBits::eDeviceLocal)
             };
 
-            m_OffscreenColorMemories.emplace_back(device, allocInfo);
-            m_OffscreenColorImages[i].bindMemory(*m_OffscreenColorMemories[i], 0);
+            m_FramebufferColorMemories.emplace_back(device, allocInfo);
+            m_FramebufferColorImages[i].bindMemory(*m_FramebufferColorMemories[i], 0);
 
             vk::ImageViewCreateInfo viewInfo{
-                .image = *m_OffscreenColorImages[i],
-                .viewType = vk::ImageViewType::e2D,
-                .format = m_OffscreenColorFormat,
+                .image            = *m_FramebufferColorImages[i],
+                .viewType         = vk::ImageViewType::e2D,
+                .format           = swapChainSurfaceFormat.format,
                 .subresourceRange = {
-                    .aspectMask = vk::ImageAspectFlagBits::eColor,
-                    .baseMipLevel = 0,
-                    .levelCount = 1,
+                    .aspectMask     = vk::ImageAspectFlagBits::eColor,
+                    .baseMipLevel   = 0,
+                    .levelCount     = 1,
                     .baseArrayLayer = 0,
-                    .layerCount = 1
+                    .layerCount     = 1
                 }
             };
 
-            m_OffscreenColorImageViews.emplace_back(device, viewInfo);
+            m_FramebufferColorImageViews.emplace_back(device, viewInfo);
         }
     }
 
-    void VulkanRendererAPI::RecreateOffscreenResources(uint32_t width, uint32_t height)
+    void VulkanRendererAPI::RecreateFramebuffers()
     {
-        if (width == 0 || height == 0)
-            return;
-
         WaitIdle();
-        CreateOffscreenResources(width, height);
-        m_ViewportResized = false;
+        CreateFramebuffers();
     }
 
     void* VulkanRendererAPI::GetViewportTexture() const
     {
-        return m_ViewportTexture;
+        return m_FramebufferTexture;
     }
 
     void* VulkanRendererAPI::GetViewportImageView() const
     {
-        return m_ViewportImageViewHandle;
+        return m_FramebufferImageViewHandle;
     }
 
     void VulkanRendererAPI::SetViewportTexture(void* texture)
     {
-        m_ViewportTexture = texture;
+        m_FramebufferTexture = texture;
     }
 
-	void VulkanRendererAPI::SetViewport(uint32_t x, uint32_t y, uint32_t width, uint32_t height)
-	{
-        if (width > 0 && height > 0 && (width != m_ViewportExtent.width || height != m_ViewportExtent.height))
+    bool VulkanRendererAPI::ResizeFramebuffer(uint32_t width, uint32_t height)
+    {
+        bool resized = false;
+
+        // Zero sized framebuffer is invalid
+        if (width > 0.0f && height > 0.0f && (m_FramebufferExtent.width != width || m_FramebufferExtent.height != height))
         {
-            m_ViewportExtent = vk::Extent2D{ width, height };
-            m_ViewportResized = true;
+            resized = true;
+
+            m_FramebufferExtent = vk::Extent2D{ width, height };
+            m_FramebufferResized = resized;
+
         }
-	}
+
+        return resized;
+    }
 
     void VulkanRendererAPI::BeginRenderingPass(const GraphicsPipeline& graphicsPipeline, const Descriptor& descriptor)
     {
@@ -145,6 +148,12 @@ namespace Atlas
         const auto& vkGraphicsPipeline = static_cast<const VulkanGraphicsPipeline&>(graphicsPipeline);
         const auto& vkDescriptor       = static_cast<const VulkanDescriptor&>      (descriptor);
 
+        if (m_FramebufferResized)
+        {
+            RecreateFramebuffers();
+            m_FramebufferResized = false;
+        }
+
         // Frame setup
         auto fenceResult = device.waitForFences(*m_FrameManager->GetInFlightFence(m_FrameIndex), vk::True, UINT64_MAX);
         if (fenceResult != vk::Result::eSuccess)
@@ -154,7 +163,7 @@ namespace Atlas
 
         auto [result, imageIndex] = swapChain.acquireNextImage(UINT64_MAX, *m_FrameManager->GetPresentCompleteSemaphore(m_FrameIndex), nullptr);
         m_ImageIndex = imageIndex;
-        m_ViewportImageViewHandle = reinterpret_cast<void*>(static_cast<VkImageView>(*m_OffscreenColorImageViews[m_FrameIndex]));
+        m_FramebufferImageViewHandle = reinterpret_cast<void*>(static_cast<VkImageView>(*m_FramebufferColorImageViews[m_FrameIndex]));
 
         if (result == vk::Result::eErrorOutOfDateKHR)
         {
@@ -185,7 +194,7 @@ namespace Atlas
         commandBuffer.begin({});
 
         TransitionImageLayout(
-            *m_OffscreenColorImages[m_FrameIndex],
+            *m_FramebufferColorImages[m_FrameIndex],
             vk::ImageLayout::eUndefined,
             vk::ImageLayout::eColorAttachmentOptimal,
             {},                                                  // srcAccessMask (no need to wait for previous operations)
@@ -197,7 +206,7 @@ namespace Atlas
         vk::ClearValue clearColor = vk::ClearColorValue(0.0f, 0.0f, 0.0f, 1.0f);
 
         vk::RenderingAttachmentInfo attachmentInfo = {
-            .imageView   = *m_OffscreenColorImageViews[m_FrameIndex],
+            .imageView   = *m_FramebufferColorImageViews[m_FrameIndex],
             .imageLayout = vk::ImageLayout::eColorAttachmentOptimal,
             .loadOp      = vk::AttachmentLoadOp::eClear,
             .storeOp     = vk::AttachmentStoreOp::eStore,
@@ -207,7 +216,7 @@ namespace Atlas
         vk::RenderingInfo renderingInfo = {
             .renderArea = {
                 .offset = { 0, 0 },
-                .extent = m_ViewportExtent
+                .extent = m_FramebufferExtent
         },
             .layerCount           = 1,
             .colorAttachmentCount = 1,
@@ -216,8 +225,8 @@ namespace Atlas
 
         commandBuffer.beginRendering(renderingInfo);
         commandBuffer.bindPipeline  (vk::PipelineBindPoint::eGraphics, vkGraphicsPipeline.GetPipeline());
-        commandBuffer.setViewport   (0, vk::Viewport(0.0f, static_cast<float>(m_ViewportExtent.height), static_cast<float>(m_ViewportExtent.width), -static_cast<float>(m_ViewportExtent.height), 0.0f, 1.0f));
-        commandBuffer.setScissor    (0, vk::Rect2D(vk::Offset2D(0, 0), m_ViewportExtent));
+        commandBuffer.setViewport   (0, vk::Viewport(0.0f, static_cast<float>(m_FramebufferExtent.height), static_cast<float>(m_FramebufferExtent.width), -static_cast<float>(m_FramebufferExtent.height), 0.0f, 1.0f));
+        commandBuffer.setScissor    (0, vk::Rect2D(vk::Offset2D(0, 0), m_FramebufferExtent));
 
         commandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, vkGraphicsPipeline.GetLayout(), 0, *vkDescriptor.Get(m_FrameIndex), nullptr);
     }
@@ -236,7 +245,7 @@ namespace Atlas
 
         // After rendering, transition the swapchain image to vk::ImageLayout::ePresentSrcKHR
         TransitionImageLayout(
-            *m_OffscreenColorImages[m_FrameIndex],
+            *m_FramebufferColorImages[m_FrameIndex],
             vk::ImageLayout::eColorAttachmentOptimal,
             vk::ImageLayout::eShaderReadOnlyOptimal,
             vk::AccessFlagBits2::eColorAttachmentWrite,                // srcAccessMask
@@ -341,9 +350,9 @@ namespace Atlas
 
         vk::Result result = queue.presentKHR(presentInfoKHR);
 
-        if ((result == vk::Result::eSuboptimalKHR) || (result == vk::Result::eErrorOutOfDateKHR) || m_FrameBufferResized)
+        if ((result == vk::Result::eSuboptimalKHR) || (result == vk::Result::eErrorOutOfDateKHR) || m_SwapchainResized)
         {
-            m_FrameBufferResized = false;
+            m_SwapchainResized = false;
             context.RecreateSwapChain();
         }
         else
@@ -375,7 +384,7 @@ namespace Atlas
 
     void VulkanRendererAPI::FramebufferResized()
     {
-        m_FrameBufferResized = true;
+        m_SwapchainResized = true;
     }
 
     void VulkanRendererAPI::TransitionImageLayout(

@@ -31,7 +31,7 @@ namespace Atlas
 
 		static void SetAPI(const API& api);
 
-		static void SetViewport(uint32_t x, uint32_t y, uint32_t width, uint32_t height);
+		static bool ResizeFramebuffer(uint32_t width, uint32_t height);
 
 		static void WaitIdle();
 		static void FramebufferResized();

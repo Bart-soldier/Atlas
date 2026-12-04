@@ -43,13 +43,13 @@ namespace Atlas
 			return;
 		}
 
-		//// Resize
-		//if (Renderer::ResizeFramebuffer((uint32_t)m_ViewportSize.x, (uint32_t)m_ViewportSize.y))
-		//{
-		//	m_EditorCamera.SetViewportSize(m_ViewportSize.x, m_ViewportSize.y);
-		//	m_ActiveScene->OnViewportResize((uint32_t)m_ViewportSize.x, (uint32_t)m_ViewportSize.y);
-		//	m_ViewportInvalidated = true;
-		//}
+		// Resize
+		if (Renderer::ResizeFramebuffer((uint32_t)m_ViewportSize.x, (uint32_t)m_ViewportSize.y))
+		{
+			m_EditorCamera.SetViewportSize(m_ViewportSize.x, m_ViewportSize.y);
+			m_ActiveScene->OnViewportResize((uint32_t)m_ViewportSize.x, (uint32_t)m_ViewportSize.y);
+			m_ViewportInvalidated = true;
+		}
 
 		Renderer::BeginRenderingPass();
 
