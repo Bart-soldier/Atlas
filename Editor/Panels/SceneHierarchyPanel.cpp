@@ -329,30 +329,30 @@ namespace Atlas
 
 			if (component.Type == SpriteRendererComponent::RenderType::Square)
 			{
-				ImGuiUtils::BeginTextureViewer("Texture", component.Texture, 150.0, 150.0, true);
+				//ImGuiUtils::BeginTextureViewer("Texture", component.Texture, 150.0, 150.0, true);
 
-				if (ImGui::BeginDragDropTarget())
-				{
-					if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("CONTENT_BROWSER_ITEM"))
-					{
-						const wchar_t* path = (const wchar_t*)payload->Data;
-						std::filesystem::path payloadPath(path);
+				//if (ImGui::BeginDragDropTarget())
+				//{
+				//	if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("CONTENT_BROWSER_ITEM"))
+				//	{
+				//		const wchar_t* path = (const wchar_t*)payload->Data;
+				//		std::filesystem::path payloadPath(path);
 
-						std::shared_ptr<Texture2D> texture = Texture2D::Create(payloadPath.string(), 1, false);
-						if (texture->IsLoaded())
-						{
-							component.Texture = texture;
-							component.SpriteSheet = false;
-							//component.SubTexture = nullptr;
-						}
-					}
-					ImGui::EndDragDropTarget();
-				}
+				//		std::shared_ptr<Texture2D> texture = Texture2D::Create(payloadPath.string(), 1, false);
+				//		if (texture->IsLoaded())
+				//		{
+				//			component.Texture = texture;
+				//			component.SpriteSheet = false;
+				//			//component.SubTexture = nullptr;
+				//		}
+				//	}
+				//	ImGui::EndDragDropTarget();
+				//}
 
-				if (ImGuiUtils::EndTextureViewer(component.Texture))
-				{
-					component.ResetTextureValues();
-				}
+				//if (ImGuiUtils::EndTextureViewer(component.Texture))
+				//{
+				//	component.ResetTextureValues();
+				//}
 
 				if (component.Texture)
 				{

@@ -310,6 +310,7 @@ namespace Atlas
 			selectedEntities.push_back(selectedEntity);
 		}
 
+		// Sprites
 		auto group = m_Registry.group<TransformComponent>(entt::get<SpriteRendererComponent>);
 		for (auto entityHandle : group)
 		{
@@ -336,32 +337,21 @@ namespace Atlas
 			}
 		}
 
-		//if (selectedEntity && !isSelectedEntityTransparent)
-		//{
-		//	if (selectedEntity->TryGetComponent<MeshComponent>() == nullptr)
-		//	{
-		//		DrawSelectedEntity(selectedEntities);
-		//	}
+		if (selectedEntity && !isSelectedEntityTransparent)
+		{
+			DrawSelectedEntity(selectedEntities);
+		}
 
-		//	{
-		//		DrawSelectedEntityOutline(selectedEntities);
-		//	}
-		//}
-
+		// Transparent Sprites
 		if (transparentEntities.size())
 		{
-			//Renderer::NextBatch();
+			Renderer::NextBatch();
 
 			for (std::map<float, entt::entity>::reverse_iterator it = transparentEntities.rbegin(); it != transparentEntities.rend(); ++it)
 			{
 				if (isSelectedEntityTransparent && it->second == *selectedEntity)
 				{
-					//if (selectedEntity->TryGetComponent<MeshComponent>() == nullptr)
-					//{
-					//	DrawSelectedEntity(selectedEntities);
-					//}
-
-					//DrawSelectedEntityOutline(selectedEntities);
+					DrawSelectedEntity(selectedEntities);
 				}
 				else
 				{
@@ -393,10 +383,10 @@ namespace Atlas
 	{
 		//Renderer::NextBatch();
 
-		//for (Entity* entity : entities)
-		//{
-		//	DrawEntity(entity);
-		//}
+		for (Entity* entity : entities)
+		{
+			DrawEntity(entity);
+		}
 
 		//RenderCommand::SetStencilMask(0xFF);
 		//Renderer::NextBatch();

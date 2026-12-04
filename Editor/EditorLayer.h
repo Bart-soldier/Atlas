@@ -4,6 +4,8 @@
 #include "Atlas/Scene/Entity.h"
 #include "Atlas/Core/Layer.h"
 #include "Atlas/Events/ApplicationEvent.h"
+#include "Atlas/Events/MouseEvent.h"
+#include "Atlas/Events/KeyEvent.h"
 
 #include "Editor/Panels/SceneHierarchyPanel.h"
 
@@ -23,8 +25,13 @@ namespace Atlas
 		        void OnEvent      (Event& event)      override;
 
 	private:
-		//bool OnKeyPressed(KeyPressedEvent& e);
-		//bool OnMouseButtonPressed(MouseButtonPressedEvent& e);
+		bool OnKeyPressed(KeyPressedEvent& e);
+		bool OnMouseButtonPressed(MouseButtonPressedEvent& e);
+
+		bool IsViewportClickable();
+
+		void OnDuplicateEntity();
+		void OnDestroyEntity();
 
 		std::shared_ptr<Scene> NewScene();
 		std::shared_ptr<Scene> NewScene(std::string name);
@@ -57,6 +64,6 @@ namespace Atlas
 		std::filesystem::path  m_EditorScenePath;
 
 		// Panels
-		//SceneHierarchyPanel m_SceneHierarchyPanel;
+		SceneHierarchyPanel m_SceneHierarchyPanel;
 	};
 }

@@ -43,9 +43,10 @@ namespace Atlas
 		static void BeginImGuiRenderingPass();
 		static void EndImGuiRenderingPass();
 
-		static void BeginScene(const Camera& camera, const TransformComponent& cameraTransform/*, const std::vector<LightData>& lights*/);
-		static void BeginScene(const EditorCamera& camera/*, const std::vector<LightData>& lights*/);
+		static void BeginScene(const Camera& camera, const TransformComponent& cameraTransform);
+		static void BeginScene(const EditorCamera& camera);
 		static void EndScene();
+		static void NextBatch();
 
 		// Primitives
 		static void DrawQuad       (const glm::vec2& position,  const glm::vec2& size,  const glm::vec4& color);
@@ -73,6 +74,9 @@ namespace Atlas
 
 		static void SetUniformBuffers(const glm::mat4& cameraProjection, const glm::mat4& cameraView, const glm::vec3& cameraPosition);
 		static uint32_t EnsureTextureSlot(const std::shared_ptr<Texture2D>& texture);
+
+		static void StartBatch();
+		static void Flush();
 
 		static API s_API;
 

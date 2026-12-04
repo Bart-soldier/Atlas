@@ -1,6 +1,7 @@
 #include "Editor/EditorLayer.h"
 
 #include "Atlas/Core/Application.h"
+#include "Atlas/Core/Input.h"
 #include "Atlas/Utils/PlatformUtils.h"
 
 #include <imgui.h>
@@ -70,7 +71,7 @@ namespace Atlas
 
 				if (m_ActiveScene)
 				{
-					m_ActiveScene->OnUpdateEditor(ts, m_EditorCamera, nullptr/*, m_SceneHierarchyPanel.GetSelectedEntity()*/);
+					m_ActiveScene->OnUpdateEditor(ts, m_EditorCamera, m_SceneHierarchyPanel.GetSelectedEntity());
 				}
 				break;
 			}
@@ -103,8 +104,132 @@ namespace Atlas
 
 		EventDispatcher dispatcher(e);
 		dispatcher.Dispatch<WindowMovedEvent>(ATLAS_BIND_EVENT_FN(EditorLayer::OnWindowMoved));
-		//dispatcher.Dispatch<KeyPressedEvent>(ATLAS_BIND_EVENT_FN(EditorLayer::OnKeyPressed));
-		//dispatcher.Dispatch<MouseButtonPressedEvent>(ATLAS_BIND_EVENT_FN(EditorLayer::OnMouseButtonPressed));
+		dispatcher.Dispatch<KeyPressedEvent>(ATLAS_BIND_EVENT_FN(EditorLayer::OnKeyPressed));
+		dispatcher.Dispatch<MouseButtonPressedEvent>(ATLAS_BIND_EVENT_FN(EditorLayer::OnMouseButtonPressed));
+	}
+
+	bool EditorLayer::OnKeyPressed(KeyPressedEvent& e)
+	{
+		// Editor-only shortcuts
+		if (e.IsRepeat() || m_SceneState != SceneState::Edit || Application::Get().GetImGuiLayer()->GetActiveWidgetID() != 0)
+		{
+			return false;
+		}
+
+		bool control = Input::IsKeyPressed(Key::LeftControl) || Input::IsKeyPressed(Key::RightControl);
+		bool shift   = Input::IsKeyPressed(Key::LeftShift)   || Input::IsKeyPressed(Key::RightShift);
+
+		switch (e.GetKeyCode())
+		{
+			// Project Commands
+			case Key::N:
+				if (control)
+				{
+					NewScene();
+				}
+				break;
+			case Key::O:
+				if (control)
+				{
+					//OpenProject();
+				}
+				break;
+			case Key::S:
+				if (control)
+				{
+					if (shift)
+					{
+						//SaveSceneAs();
+					}
+					else
+					{
+						//SaveScene();
+					}
+				}
+				break;
+
+			// Scene Commands
+			case Key::D:
+				if (control)
+				{
+					OnDuplicateEntity();
+				}
+				break;
+			case Key::Delete:
+			{
+				OnDestroyEntity();
+				break;
+			}
+
+			// Gizmos
+			/*case Key::Q:
+				if (!ImGuizmo::IsUsing())
+				{
+					m_GizmoType = -1;
+				}
+				break;
+			case Key::T:
+				if (!ImGuizmo::IsUsing())
+				{
+					m_GizmoType = ImGuizmo::OPERATION::TRANSLATE;
+				}
+				break;
+			case Key::R:
+				if (!ImGuizmo::IsUsing())
+				{
+					m_GizmoType = ImGuizmo::OPERATION::ROTATE;
+				}
+				break;
+			case Key::E:
+				if (!ImGuizmo::IsUsing())
+				{
+					m_GizmoType = ImGuizmo::OPERATION::SCALE;
+				}
+				break;*/
+		}
+
+		return false;
+	}
+
+	bool EditorLayer::OnMouseButtonPressed(MouseButtonPressedEvent& e)
+	{
+		switch (e.GetMouseButton())
+		{
+			case Mouse::ButtonLeft:
+				if (IsViewportClickable())
+				{
+					m_SceneHierarchyPanel.SelectEntity(m_HoveredEntity);
+				}
+				break;
+			case Mouse::ButtonRight:
+				if (IsViewportClickable())
+				{
+					m_SceneHierarchyPanel.SelectEntity(m_HoveredEntity);
+				}
+				break;
+		}
+
+		return false;
+	}
+
+	bool EditorLayer::IsViewportClickable()
+	{
+		return m_ViewportHovered && /*!ImGuizmo::IsOver() &&*/ !Input::IsKeyPressed(Key::LeftAlt);
+	}
+
+	void EditorLayer::OnDuplicateEntity()
+	{
+		m_SceneHierarchyPanel.DuplicateSelectedEntity();
+	}
+
+	void EditorLayer::OnDestroyEntity()
+	{
+		if (m_SceneHierarchyPanel.GetSelectedEntity() == m_HoveredEntity)
+		{
+			m_HoveredEntity = nullptr;
+		}
+
+		m_SceneHierarchyPanel.DestroySelectedEntity();
 	}
 
 	void EditorLayer::OnImGuiRender()
@@ -183,7 +308,7 @@ namespace Atlas
 
 				if (ImGui::MenuItem("New Scene", "Ctrl+N"))
 				{
-					//NewScene();
+					NewScene();
 				}
 
 				if (ImGui::MenuItem("Open Scene"))
@@ -224,7 +349,7 @@ namespace Atlas
 			ImGui::EndMenuBar();
 		}
 
-		//m_SceneHierarchyPanel.OnImGuiRender();
+		m_SceneHierarchyPanel.OnImGuiRender();
 		//m_SceneSettingsPanel.OnImGuiRender();
 		//m_ContentBrowserPanel->OnImGuiRender();
 
@@ -331,7 +456,6 @@ namespace Atlas
 
 		ImGui::PopStyleVar();
 
-		/*
 		if (IsViewportClickable() && ImGui::BeginPopupContextWindow())
 		{
 			if (ImGui::MenuItem("Duplicate Entity"))
@@ -346,7 +470,6 @@ namespace Atlas
 
 			ImGui::EndPopup();
 		}
-		*/
 		
 		ImGui::End();
 
@@ -385,7 +508,7 @@ namespace Atlas
 		Entity* thirdSquareEntity = newScene->CreateEntity("Textured Square");
 		thirdSquareEntity->GetComponent<TransformComponent>().Translation = glm::vec3(-1.0f, 0.0f, 0.0f);
 		thirdSquareEntity->AddComponent<SpriteRendererComponent>();
-		thirdSquareEntity->GetComponent<SpriteRendererComponent>().Color = glm::vec4(0.0f, 1.0f, 0.0f, 1.0f);
+		thirdSquareEntity->GetComponent<SpriteRendererComponent>().Color = glm::vec4(0.0f, 0.0f, 1.0f, 1.0f);
 		thirdSquareEntity->GetComponent<SpriteRendererComponent>().Texture = Texture2D::Create("D:/Atlas/Resources/ExampleProject/Textures/texture.jpg", 1, false);
 
 		Entity* cameraEntity = newScene->CreateEntity("Camera");
@@ -406,7 +529,7 @@ namespace Atlas
 	{
 		m_EditorScene = scene;
 		m_EditorScene->OnViewportResize((uint32_t)m_ViewportSize.x, (uint32_t)m_ViewportSize.y);
-		//m_SceneHierarchyPanel.SetContext(m_EditorScene);
+		m_SceneHierarchyPanel.SetContext(m_EditorScene);
 		//m_SceneSettingsPanel.SetContext(m_EditorScene);
 
 		m_ActiveScene     = m_EditorScene;

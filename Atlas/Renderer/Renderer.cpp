@@ -270,25 +270,48 @@ namespace Atlas
 		s_RendererAPI->SetFramebuffer(texture);
 	}
 
-	void Renderer::BeginScene(const Camera& camera, const TransformComponent& cameraTransform/*, const std::vector<LightData>& lights*/)
+	void Renderer::BeginScene(const Camera& camera, const TransformComponent& cameraTransform)
 	{
 		SetUniformBuffers(camera.GetProjection(), glm::inverse(cameraTransform.GetTransform()), cameraTransform.Translation);
-		//SetStorageBuffers(lights);
 
-		//StartBatch();
+		StartBatch();
 	}
 
-	void Renderer::BeginScene(const EditorCamera& camera/*, const std::vector<LightData>& lights*/)
+	void Renderer::BeginScene(const EditorCamera& camera)
 	{
 		SetUniformBuffers(camera.GetProjection(), camera.GetViewMatrix(), camera.GetPosition());
-		//SetStorageBuffers(lights);
 
-		//StartBatch();
+		StartBatch();
 	}
 
 	void Renderer::EndScene()
 	{
-		//Flush();
+		Flush();
+	}
+
+	void Renderer::Flush()
+	{
+		if (s_RendererData.QuadIndexCount)
+		{
+			// VBO
+			s_RendererData.QuadVertexBuffer->SetData(s_RendererData.QuadVertexBufferBase, sizeof(QuadVertex) * s_RendererData.QuadVertexCount);
+
+			s_RendererAPI->Draw(*s_RendererData.QuadVertexBuffer, *s_RendererData.QuadIndexBuffer);
+		}
+	}
+
+	void Renderer::StartBatch()
+	{
+		s_RendererData.QuadVertexCount = 0;
+		s_RendererData.QuadIndexCount  = 0;
+
+		s_RendererData.TextureSlotIndex = 1;
+	}
+
+	void Renderer::NextBatch()
+	{
+		Flush();
+		StartBatch();
 	}
 
 	void Renderer::SetUniformBuffers(const glm::mat4& cameraProjection, const glm::mat4& cameraView, const glm::vec3& cameraPosition)
@@ -324,7 +347,7 @@ namespace Atlas
 		{
 			if (s_RendererData.TextureSlotIndex >= RendererData::MaxTextureSlots)
 			{
-				s_RendererData.TextureSlotIndex = 1;
+				NextBatch();
 			}
 
 			textureIndex = s_RendererData.TextureSlotIndex;
@@ -374,6 +397,12 @@ namespace Atlas
 		constexpr glm::vec2 textureCoords[] = { { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 1.0f }, { 0.0f, 1.0f } };
 		const     float     tilingFactor    = 1.0f;
 
+		if (s_RendererData.QuadVertexCount + quadVertexCount >= RendererData::MaxVertices ||
+			s_RendererData.QuadIndexCount  + quadIndexCount  >= RendererData::MaxIndices)
+		{
+			NextBatch();
+		}
+
 		for (size_t i = 0; i < quadVertexCount; i++)
 		{
 			s_RendererData.QuadVertexBufferBase[s_RendererData.QuadVertexCount].Position     = transform * s_RendererData.QuadVertexPositions[i];
@@ -386,12 +415,6 @@ namespace Atlas
 		}
 
 		s_RendererData.QuadIndexCount += quadIndexCount;
-
-		s_RendererData.QuadVertexBuffer->SetData(s_RendererData.QuadVertexBufferBase, sizeof(QuadVertex) * s_RendererData.QuadVertexCount);
-
-		s_RendererAPI->Draw(*s_RendererData.QuadVertexBuffer, *s_RendererData.QuadIndexBuffer);
-
-		//RenderCommand::DrawIndexed(s_RendererData.QuadVertexArray, s_RendererData.QuadIndexCount);
 	}
 
 	/* --------------- TEXTURE VERSION --------------- */
@@ -436,6 +459,12 @@ namespace Atlas
 			{ 0.0f, 1.0f }
 		};
 
+		if (s_RendererData.QuadVertexCount + quadVertexCount >= RendererData::MaxVertices ||
+			s_RendererData.QuadIndexCount  + quadIndexCount  >= RendererData::MaxIndices)
+		{
+			NextBatch();
+		}
+
 		uint32_t textureIndex = EnsureTextureSlot(texture);
 
 		for (size_t i = 0; i < quadVertexCount; i++)
@@ -450,10 +479,6 @@ namespace Atlas
 		}
 
 		s_RendererData.QuadIndexCount += quadIndexCount;
-
-		s_RendererData.QuadVertexBuffer->SetData(s_RendererData.QuadVertexBufferBase, sizeof(QuadVertex) * s_RendererData.QuadVertexCount);
-
-		s_RendererAPI->Draw(*s_RendererData.QuadVertexBuffer, *s_RendererData.QuadIndexBuffer);
 	}
 
 	/* --------------- EDITOR-USE VERSION --------------- */
