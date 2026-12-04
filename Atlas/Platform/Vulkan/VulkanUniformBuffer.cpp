@@ -14,7 +14,7 @@ namespace Atlas
 
 		for (size_t i = 0; i < rendererAPI.GetFramesInFlight(); ++i)
 		{
-			auto [buffer, bufferMemory] = Utils::CreateBuffer(
+			auto [buffer, bufferMemory] = VulkanUtils::CreateBuffer(
 				size,
 				vk::BufferUsageFlagBits::eUniformBuffer,
 				vk::MemoryPropertyFlagBits::eHostVisible | vk::MemoryPropertyFlagBits::eHostCoherent

@@ -73,7 +73,7 @@ namespace Atlas
             vk::MemoryRequirements memReqs = m_FramebufferColorImages[i].getMemoryRequirements();
             vk::MemoryAllocateInfo allocInfo{
                 .allocationSize  = memReqs.size,
-                .memoryTypeIndex = Utils::FindMemoryType(memReqs.memoryTypeBits, vk::MemoryPropertyFlagBits::eDeviceLocal)
+                .memoryTypeIndex = VulkanUtils::FindMemoryType(memReqs.memoryTypeBits, vk::MemoryPropertyFlagBits::eDeviceLocal)
             };
 
             m_FramebufferColorMemories.emplace_back(device, allocInfo);

@@ -6,7 +6,7 @@
 #define VULKAN_HPP_NO_STRUCT_CONSTRUCTORS
 #include <vulkan/vulkan_raii.hpp>
 
-namespace Atlas::Utils
+namespace Atlas::VulkanUtils
 {
 	constexpr uint32_t InvalidRendererID = 0;
 

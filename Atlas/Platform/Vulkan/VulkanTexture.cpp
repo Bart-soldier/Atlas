@@ -172,7 +172,7 @@ namespace Atlas
 
 		vk::DeviceSize imageSize = m_Specification.Width * m_Specification.Height * Utils::AtlasImageFormatToBytes(m_Specification.Format);
 
-		auto [stagingBuffer, stagingBufferMemory] = Utils::CreateBuffer(
+		auto [stagingBuffer, stagingBufferMemory] = VulkanUtils::CreateBuffer(
 			imageSize,
 			vk::BufferUsageFlagBits::eTransferSrc,
 			vk::MemoryPropertyFlagBits::eHostVisible | vk::MemoryPropertyFlagBits::eHostCoherent
@@ -199,18 +199,18 @@ namespace Atlas
 		vk::MemoryRequirements memRequirements = m_Image.getMemoryRequirements();
 		vk::MemoryAllocateInfo allocInfo{
 			.allocationSize = memRequirements.size,
-			.memoryTypeIndex = Utils::FindMemoryType(memRequirements.memoryTypeBits, vk::MemoryPropertyFlagBits::eDeviceLocal)
+			.memoryTypeIndex = VulkanUtils::FindMemoryType(memRequirements.memoryTypeBits, vk::MemoryPropertyFlagBits::eDeviceLocal)
 		};
 		m_ImageMemory = vk::raii::DeviceMemory(device, allocInfo);
 		m_Image.bindMemory(m_ImageMemory, 0);
 
-		vk::raii::CommandBuffer commandBuffer = Utils::BeginSingleTimeCommands(device, transferCommandPool);
+		vk::raii::CommandBuffer commandBuffer = VulkanUtils::BeginSingleTimeCommands(device, transferCommandPool);
 		
 		TransitionImageLayout(commandBuffer, m_Image, vk::ImageLayout::eUndefined, vk::ImageLayout::eTransferDstOptimal);
 		CopyBufferToImage(commandBuffer, stagingBuffer, m_Image, static_cast<uint32_t>(m_Specification.Width), static_cast<uint32_t>(m_Specification.Height));
 		TransitionImageLayout(commandBuffer, m_Image, vk::ImageLayout::eTransferDstOptimal, vk::ImageLayout::eShaderReadOnlyOptimal);
 		
-		Utils::EndSingleTimeCommands(device, queue, commandBuffer);
+		VulkanUtils::EndSingleTimeCommands(device, queue, commandBuffer);
 	}
 
 	void VulkanTexture2D::TransitionImageLayout(vk::raii::CommandBuffer& commandBuffer, const vk::raii::Image& image, vk::ImageLayout oldLayout, vk::ImageLayout newLayout)
