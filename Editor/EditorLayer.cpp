@@ -51,18 +51,22 @@ namespace Atlas
 			m_ViewportInvalidated = true;
 		}
 
+		// Get mouse position
+		auto [mx, my] = ImGui::GetMousePos();
+		int mouseX = (int)(mx - m_ViewportBounds[0].x);
+		int mouseY = (int)(m_ViewportSize.y - (my - m_ViewportBounds[0].y));
+		m_ViewportHovered = mouseX >= 0 && mouseY >= 0 && mouseX < (int)m_ViewportSize.x && mouseY < (int)m_ViewportSize.y;
+
 		Renderer::BeginGraphicsRenderingPass();
 
 		switch (m_SceneState)
 		{
 			case SceneState::Edit:
 			{
-				//if (m_ViewportHovered)
-				//{
-				//	m_EditorCamera.OnUpdate(ts);
-				//}
-
-				m_EditorCamera.OnUpdate(ts);
+				if (m_ViewportHovered)
+				{
+					m_EditorCamera.OnUpdate(ts);
+				}
 
 				if (m_ActiveScene)
 				{
@@ -79,6 +83,13 @@ namespace Atlas
 				break;
 			}
 		}
+
+		//// Check viewport boundaries
+		//if (m_ViewportHovered)
+		//{
+		//	int pixelData = Renderer::GetEntityIDFromPixel(mouseX, mouseY);
+		//	m_HoveredEntity = pixelData == -1 ? nullptr : m_ActiveScene->GetEntity((entt::entity)pixelData);
+		//}
 
 		Renderer::EndGraphicsRenderingPass();
 	}
