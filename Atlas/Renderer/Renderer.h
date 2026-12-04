@@ -31,19 +31,17 @@ namespace Atlas
 
 		static void SetAPI(const API& api);
 
-		static bool ResizeFramebuffer(uint32_t width, uint32_t height);
+		static bool  ResizeFramebuffer(uint32_t width, uint32_t height);
+		static void* GetFramebuffer();
+		static void  SetFramebuffer(void* framebuffer);
 
 		static void WaitIdle();
-		static void FramebufferResized();
+		static void WindowResized();
 
 		static void BeginRenderingPass();
 		static void EndRenderingPass();
 		static void BeginImGuiRenderingPass();
 		static void EndImGuiRenderingPass();
-
-		static void* GetViewportTexture();
-		static void* GetViewportImageView();
-		static void SetViewportTexture(void* texture);
 
 		static void BeginScene(const Camera& camera, const TransformComponent& cameraTransform/*, const std::vector<LightData>& lights*/);
 		static void BeginScene(const EditorCamera& camera/*, const std::vector<LightData>& lights*/);

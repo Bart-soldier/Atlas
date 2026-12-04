@@ -235,9 +235,9 @@ namespace Atlas
 		s_RendererAPI->WaitIdle();
 	}
 
-	void Renderer::FramebufferResized()
+	void Renderer::WindowResized()
 	{
-		s_RendererAPI->FramebufferResized();
+		s_RendererAPI->WindowResized();
 	}
 
 	void Renderer::BeginRenderingPass()
@@ -260,19 +260,14 @@ namespace Atlas
 		s_RendererAPI->EndImGuiRenderingPass();
 	}
 
-	void* Renderer::GetViewportTexture()
+	void* Renderer::GetFramebuffer()
 	{
-		return s_RendererAPI->GetViewportTexture();
+		return s_RendererAPI->GetFramebuffer();
 	}
 
-	void* Renderer::GetViewportImageView()
+	void Renderer::SetFramebuffer(void* texture)
 	{
-		return s_RendererAPI->GetViewportImageView();
-	}
-
-	void Renderer::SetViewportTexture(void* texture)
-	{
-		s_RendererAPI->SetViewportTexture(texture);
+		s_RendererAPI->SetFramebuffer(texture);
 	}
 
 	void Renderer::BeginScene(const Camera& camera, const TransformComponent& cameraTransform/*, const std::vector<LightData>& lights*/)

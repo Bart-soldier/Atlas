@@ -11,19 +11,17 @@ namespace Atlas
 	public:
 		virtual ~RendererAPI() = default;
 
-		virtual bool ResizeFramebuffer(uint32_t width, uint32_t height) = 0;
+		virtual bool  ResizeFramebuffer(uint32_t width, uint32_t height)       = 0;
+		virtual void* GetFramebuffer()                                   const = 0;
+		virtual void  SetFramebuffer(void* framebuffer)                        = 0;
 
-		virtual void WaitIdle          () = 0;
-		virtual void FramebufferResized() = 0;
+		virtual void WaitIdle     () = 0;
+		virtual void WindowResized() = 0;
 
 		virtual void BeginRenderingPass(const GraphicsPipeline& graphicsPipeline, const Descriptor& descriptor) = 0;
 		virtual void EndRenderingPass() = 0;
 		virtual void BeginImGuiRenderingPass() = 0;
 		virtual void EndImGuiRenderingPass() = 0;
-
-		virtual void* GetViewportTexture()   const = 0;
-		virtual void* GetViewportImageView() const = 0;
-		virtual void SetViewportTexture(void* texture) = 0;
 
 		virtual void Draw(
 			const VertexBuffer& vertexBuffer,

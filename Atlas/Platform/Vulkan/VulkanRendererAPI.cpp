@@ -102,19 +102,14 @@ namespace Atlas
         CreateFramebuffers();
     }
 
-    void* VulkanRendererAPI::GetViewportTexture() const
+    void* VulkanRendererAPI::GetFramebuffer() const
     {
-        return m_FramebufferTexture;
+        return m_Framebuffer;
     }
 
-    void* VulkanRendererAPI::GetViewportImageView() const
+    void VulkanRendererAPI::SetFramebuffer(void* framebuffer)
     {
-        return m_FramebufferImageViewHandle;
-    }
-
-    void VulkanRendererAPI::SetViewportTexture(void* texture)
-    {
-        m_FramebufferTexture = texture;
+        m_Framebuffer = framebuffer;
     }
 
     bool VulkanRendererAPI::ResizeFramebuffer(uint32_t width, uint32_t height)
@@ -163,7 +158,6 @@ namespace Atlas
 
         auto [result, imageIndex] = swapChain.acquireNextImage(UINT64_MAX, *m_FrameManager->GetPresentCompleteSemaphore(m_FrameIndex), nullptr);
         m_ImageIndex = imageIndex;
-        m_FramebufferImageViewHandle = reinterpret_cast<void*>(static_cast<VkImageView>(*m_FramebufferColorImageViews[m_FrameIndex]));
 
         if (result == vk::Result::eErrorOutOfDateKHR)
         {
@@ -382,7 +376,7 @@ namespace Atlas
         device.waitIdle();
     }
 
-    void VulkanRendererAPI::FramebufferResized()
+    void VulkanRendererAPI::WindowResized()
     {
         m_SwapchainResized = true;
     }

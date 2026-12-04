@@ -21,19 +21,18 @@ namespace Atlas
 	public:
 		VulkanRendererAPI();
 
-		virtual bool ResizeFramebuffer(uint32_t width, uint32_t height) override;
+		virtual bool  ResizeFramebuffer(uint32_t width, uint32_t height)       override;
+		virtual void* GetFramebuffer()                                   const override;
+		virtual void  SetFramebuffer(void* framebuffer)                        override;
 		
 		virtual void WaitIdle          () override;
-		virtual void FramebufferResized() override;
+		virtual void WindowResized() override;
 
 		virtual void BeginRenderingPass(const GraphicsPipeline& graphicsPipeline, const Descriptor& descriptor) override;
 		virtual void EndRenderingPass() override;
 		virtual void BeginImGuiRenderingPass() override;
 		virtual void EndImGuiRenderingPass() override;
 
-		virtual void* GetViewportTexture  () const        override;
-		virtual void* GetViewportImageView() const        override;
-		virtual void  SetViewportTexture  (void* texture) override;
 
 		virtual void Draw(
 			const VertexBuffer& vertexBuffer,
@@ -43,7 +42,9 @@ namespace Atlas
 		const uint32_t                       GetFrameIndex          () const { return  m_FrameIndex; }
 		vk::CommandBuffer                    GetCurrentCommandBuffer() const { return *m_FrameManager->GetCommandBuffer(m_FrameIndex); }
 		VulkanDescriptorAllocator&           GetDescriptorAllocator ()       { return *m_DescriptorAllocator; }
-		const std::vector<vk::raii::ImageView>& GetOffscreenColorImageViews() const { return m_FramebufferColorImageViews; }
+
+		// TODO: Create framebuffer class?
+		const std::vector<vk::raii::ImageView>& GetFramebufferColorImageViews() const { return m_FramebufferColorImageViews; }
 
 	private:
 		void CreateFramebuffers();
@@ -67,9 +68,8 @@ namespace Atlas
 
 		// TODO: Create framebuffer class?
 		vk::Extent2D m_FramebufferExtent;
-		bool         m_FramebufferResized         = false;
-		void*        m_FramebufferTexture         = nullptr;
-		void*        m_FramebufferImageViewHandle = nullptr;
+		bool         m_FramebufferResized = false;
+		void*        m_Framebuffer        = nullptr;
 
 		std::vector<vk::raii::Image>        m_FramebufferColorImages;
 		std::vector<vk::raii::DeviceMemory> m_FramebufferColorMemories;

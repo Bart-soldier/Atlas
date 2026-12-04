@@ -89,7 +89,7 @@ namespace Atlas
 	void VulkanImGuiLayer::SyncViewportTextures(uint32_t framesInFlight)
 	{
 		const auto& rendererAPI = static_cast<const VulkanRendererAPI&>(Renderer::GetRendererAPI());
-		const auto& views = rendererAPI.GetOffscreenColorImageViews(); // Or expose a getter on VulkanRendererAPI
+		const auto& views = rendererAPI.GetFramebufferColorImageViews(); // Or expose a getter on VulkanRendererAPI
 
 		if (views.size() != framesInFlight)
 			return;
@@ -131,7 +131,7 @@ namespace Atlas
 		}
 
 		const uint32_t frameIndex = rendererAPI.GetFrameIndex();
-		Renderer::SetViewportTexture(reinterpret_cast<void*>(m_ViewportTextures[frameIndex]));
+		Renderer::SetFramebuffer(reinterpret_cast<void*>(m_ViewportTextures[frameIndex]));
 	}
 
 	void VulkanImGuiLayer::ClearViewportTextures()
@@ -146,7 +146,7 @@ namespace Atlas
 			}
 		}
 		std::fill(m_RegisteredImageViews.begin(), m_RegisteredImageViews.end(), nullptr);
-		Renderer::SetViewportTexture(nullptr);
+		Renderer::SetFramebuffer(nullptr);
 	}
 
 	void VulkanImGuiLayer::OnDetach()
@@ -167,7 +167,7 @@ namespace Atlas
 		SyncViewportTextures(rendererAPI.GetFramesInFlight());
 
 		const uint32_t frameIndex = rendererAPI.GetFrameIndex();
-		Renderer::SetViewportTexture(reinterpret_cast<void*>(m_ViewportTextures[frameIndex]));
+		Renderer::SetFramebuffer(reinterpret_cast<void*>(m_ViewportTextures[frameIndex]));
 
 		ImGui_ImplVulkan_NewFrame();
 		ImGui_ImplGlfw_NewFrame();
