@@ -129,60 +129,12 @@ namespace Atlas
         return resized;
     }
 
-    void VulkanRendererAPI::BeginRenderingPass(const GraphicsPipeline& graphicsPipeline, const Descriptor& descriptor)
+    void VulkanRendererAPI::BeginGraphicsRenderingPass(const GraphicsPipeline& graphicsPipeline, const Descriptor& descriptor)
     {
-        VulkanContext& context = static_cast<VulkanContext&>(Renderer::GetGraphicsContext());
-        
-        const vk::raii::Device&                 device              = context.GetDevice();
-        const vk::raii::Queue&                  queue               = context.GetQueue();
-        const vk::raii::SwapchainKHR&           swapChain           = context.GetSwapChain();
-        const std::vector<vk::Image>&           swapChainImages     = context.GetSwapChainImages();
-        const vk::Extent2D&                     swapChainExtent     = context.GetSwapChainExtent();
-        const std::vector<vk::raii::ImageView>& swapChainImageViews = context.GetSwapChainImageViews();
+        BeginFrame();
 
         const auto& vkGraphicsPipeline = static_cast<const VulkanGraphicsPipeline&>(graphicsPipeline);
         const auto& vkDescriptor       = static_cast<const VulkanDescriptor&>      (descriptor);
-
-        if (m_FramebufferResized)
-        {
-            RecreateFramebuffers();
-            m_FramebufferResized = false;
-        }
-
-        // Frame setup
-        auto fenceResult = device.waitForFences(*m_FrameManager->GetInFlightFence(m_FrameIndex), vk::True, UINT64_MAX);
-        if (fenceResult != vk::Result::eSuccess)
-        {
-            throw std::runtime_error("failed to wait for fence!");
-        }
-
-        auto [result, imageIndex] = swapChain.acquireNextImage(UINT64_MAX, *m_FrameManager->GetPresentCompleteSemaphore(m_FrameIndex), nullptr);
-        m_ImageIndex = imageIndex;
-
-        if (result == vk::Result::eErrorOutOfDateKHR)
-        {
-            context.RecreateSwapChain();
-            return;
-        }
-        if (result != vk::Result::eSuccess && result != vk::Result::eSuboptimalKHR)
-        {
-            assert(result == vk::Result::eTimeout || result == vk::Result::eNotReady);
-            throw std::runtime_error("failed to acquire swap chain image!");
-        }
-
-        device.resetFences(*m_FrameManager->GetInFlightFence(m_FrameIndex));
-
-        m_FrameManager->GetCommandBuffer(m_FrameIndex).reset();
-        // End frame setup
-
-
-        //StartRecordingCommandBuffer(
-        //    vkGraphicsPipeline,
-        //    vkDescriptor,
-        //    m_ImageIndex,
-        //    swapChainImages,
-        //    swapChainExtent,
-        //    swapChainImageViews);
 
         auto& commandBuffer = m_FrameManager->GetCommandBuffer(m_FrameIndex);
         commandBuffer.begin({});
@@ -225,15 +177,8 @@ namespace Atlas
         commandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, vkGraphicsPipeline.GetLayout(), 0, *vkDescriptor.Get(m_FrameIndex), nullptr);
     }
 
-    void VulkanRendererAPI::EndRenderingPass()
+    void VulkanRendererAPI::EndGraphicsRenderingPass()
     {
-        VulkanContext& context = static_cast<VulkanContext&>(Renderer::GetGraphicsContext());
-        
-        const vk::raii::Device&                 device              = context.GetDevice();
-        const vk::raii::Queue&                  queue               = context.GetQueue();
-        const vk::raii::SwapchainKHR&           swapChain           = context.GetSwapChain();
-        const std::vector<vk::Image>&           swapChainImages     = context.GetSwapChainImages();
-
         auto& commandBuffer = m_FrameManager->GetCommandBuffer(m_FrameIndex);
         commandBuffer.endRendering();
 
@@ -253,14 +198,9 @@ namespace Atlas
     {
         VulkanContext& context = static_cast<VulkanContext&>(Renderer::GetGraphicsContext());
         
-        const vk::raii::Device&                 device              = context.GetDevice();
-        const vk::raii::Queue&                  queue               = context.GetQueue();
-        const vk::raii::SwapchainKHR&           swapChain           = context.GetSwapChain();
         const std::vector<vk::Image>&           swapChainImages     = context.GetSwapChainImages();
         const vk::Extent2D&                     swapChainExtent     = context.GetSwapChainExtent();
         const std::vector<vk::raii::ImageView>& swapChainImageViews = context.GetSwapChainImageViews();
-
-        auto& commandBuffer = m_FrameManager->GetCommandBuffer(m_FrameIndex);
 
         TransitionImageLayout(
             swapChainImages[m_ImageIndex],
@@ -292,17 +232,14 @@ namespace Atlas
             .pColorAttachments = &attachmentInfo
         };
 
+        auto& commandBuffer = m_FrameManager->GetCommandBuffer(m_FrameIndex);
         commandBuffer.beginRendering(renderingInfo);
     }
 
     void VulkanRendererAPI::EndImGuiRenderingPass()
     {
         VulkanContext& context = static_cast<VulkanContext&>(Renderer::GetGraphicsContext());
-        
-        const vk::raii::Device&                 device              = context.GetDevice();
-        const vk::raii::Queue&                  queue               = context.GetQueue();
-        const vk::raii::SwapchainKHR&           swapChain           = context.GetSwapChain();
-        const std::vector<vk::Image>&           swapChainImages     = context.GetSwapChainImages();
+        const std::vector<vk::Image>& swapChainImages = context.GetSwapChainImages();
 
         auto& commandBuffer = m_FrameManager->GetCommandBuffer(m_FrameIndex);
         commandBuffer.endRendering();
@@ -318,6 +255,55 @@ namespace Atlas
             vk::PipelineStageFlagBits2::eBottomOfPipe                  // dstStage
         );
 
+        EndFrame();
+    }
+
+    void VulkanRendererAPI::BeginFrame()
+    {
+        VulkanContext& context = static_cast<VulkanContext&>(Renderer::GetGraphicsContext());
+        
+        const vk::raii::Device&       device    = context.GetDevice();
+        const vk::raii::SwapchainKHR& swapChain = context.GetSwapChain();
+
+        if (m_FramebufferResized)
+        {
+            RecreateFramebuffers();
+            m_FramebufferResized = false;
+        }
+
+        auto fenceResult = device.waitForFences(*m_FrameManager->GetInFlightFence(m_FrameIndex), vk::True, UINT64_MAX);
+        if (fenceResult != vk::Result::eSuccess)
+        {
+            ATLAS_CORE_CRITICAL("Failed to wait for fence!");
+        }
+
+        auto [result, imageIndex] = swapChain.acquireNextImage(UINT64_MAX, *m_FrameManager->GetPresentCompleteSemaphore(m_FrameIndex), nullptr);
+        m_ImageIndex = imageIndex;
+
+        if (result == vk::Result::eErrorOutOfDateKHR)
+        {
+            context.RecreateSwapChain();
+            return;
+        }
+        if (result != vk::Result::eSuccess && result != vk::Result::eSuboptimalKHR)
+        {
+            assert(result == vk::Result::eTimeout || result == vk::Result::eNotReady);
+            ATLAS_CORE_CRITICAL("Failed to acquire swap chain image!");
+        }
+
+        device.resetFences(*m_FrameManager->GetInFlightFence(m_FrameIndex));
+
+        m_FrameManager->GetCommandBuffer(m_FrameIndex).reset();
+    }
+
+    void VulkanRendererAPI::EndFrame()
+    {
+        VulkanContext& context = static_cast<VulkanContext&>(Renderer::GetGraphicsContext());
+        
+        const vk::raii::Queue&        queue     = context.GetQueue();
+        const vk::raii::SwapchainKHR& swapChain = context.GetSwapChain();
+
+        auto& commandBuffer = m_FrameManager->GetCommandBuffer(m_FrameIndex);
         commandBuffer.end();
 
         vk::PipelineStageFlags waitDestinationStageMask(vk::PipelineStageFlagBits::eColorAttachmentOutput);

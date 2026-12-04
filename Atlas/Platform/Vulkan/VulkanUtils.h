@@ -30,7 +30,9 @@ namespace Atlas::VulkanUtils
 			}
 		}
 
-		ATLAS_CORE_ERROR("Failed to find suitable memory type!");
+		ATLAS_CORE_CRITICAL("Failed to find suitable memory type! typeFilter={:#x}, properties={}",
+			typeFilter, vk::to_string(properties));
+		throw std::runtime_error("Failed to find suitable Vulkan memory type");
 	}
 
 	inline std::pair<vk::raii::Buffer, vk::raii::DeviceMemory> CreateBuffer(vk::DeviceSize size, vk::BufferUsageFlags usage, vk::MemoryPropertyFlags properties)

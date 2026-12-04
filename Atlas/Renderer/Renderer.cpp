@@ -240,14 +240,14 @@ namespace Atlas
 		s_RendererAPI->WindowResized();
 	}
 
-	void Renderer::BeginRenderingPass()
+	void Renderer::BeginGraphicsRenderingPass()
 	{
-		s_RendererAPI->BeginRenderingPass(*s_RendererData.SpriteRenderer, *s_RendererData.SpriteRendererDescriptors);
+		s_RendererAPI->BeginGraphicsRenderingPass(*s_RendererData.SpriteRenderer, *s_RendererData.SpriteRendererDescriptors);
 	}
 
-	void Renderer::EndRenderingPass()
+	void Renderer::EndGraphicsRenderingPass()
 	{
-		s_RendererAPI->EndRenderingPass();
+		s_RendererAPI->EndGraphicsRenderingPass();
 	}
 
 	void Renderer::BeginImGuiRenderingPass()

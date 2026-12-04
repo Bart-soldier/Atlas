@@ -38,8 +38,8 @@ namespace Atlas
 		static void WaitIdle();
 		static void WindowResized();
 
-		static void BeginRenderingPass();
-		static void EndRenderingPass();
+		static void BeginGraphicsRenderingPass();
+		static void EndGraphicsRenderingPass();
 		static void BeginImGuiRenderingPass();
 		static void EndImGuiRenderingPass();
 

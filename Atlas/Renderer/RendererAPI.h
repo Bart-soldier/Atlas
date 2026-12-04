@@ -18,10 +18,10 @@ namespace Atlas
 		virtual void WaitIdle     () = 0;
 		virtual void WindowResized() = 0;
 
-		virtual void BeginRenderingPass(const GraphicsPipeline& graphicsPipeline, const Descriptor& descriptor) = 0;
-		virtual void EndRenderingPass() = 0;
-		virtual void BeginImGuiRenderingPass() = 0;
-		virtual void EndImGuiRenderingPass() = 0;
+		virtual void BeginGraphicsRenderingPass(const GraphicsPipeline& graphicsPipeline, const Descriptor& descriptor) = 0;
+		virtual void EndGraphicsRenderingPass()                                                                         = 0;
+		virtual void BeginImGuiRenderingPass()                                                                          = 0;
+		virtual void EndImGuiRenderingPass()                                                                            = 0;
 
 		virtual void Draw(
 			const VertexBuffer& vertexBuffer,

@@ -28,11 +28,10 @@ namespace Atlas
 		virtual void WaitIdle          () override;
 		virtual void WindowResized() override;
 
-		virtual void BeginRenderingPass(const GraphicsPipeline& graphicsPipeline, const Descriptor& descriptor) override;
-		virtual void EndRenderingPass() override;
-		virtual void BeginImGuiRenderingPass() override;
-		virtual void EndImGuiRenderingPass() override;
-
+		virtual void BeginGraphicsRenderingPass(const GraphicsPipeline& graphicsPipeline, const Descriptor& descriptor) override;
+		virtual void EndGraphicsRenderingPass()                                                                         override;
+		virtual void BeginImGuiRenderingPass()                                                                          override;
+		virtual void EndImGuiRenderingPass()                                                                            override;
 
 		virtual void Draw(
 			const VertexBuffer& vertexBuffer,
@@ -49,6 +48,9 @@ namespace Atlas
 	private:
 		void CreateFramebuffers();
 		void RecreateFramebuffers();
+
+		void BeginFrame();
+		void EndFrame();
 
 		void TransitionImageLayout(
 			const vk::Image&              image,

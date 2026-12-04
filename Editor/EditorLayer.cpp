@@ -51,7 +51,7 @@ namespace Atlas
 			m_ViewportInvalidated = true;
 		}
 
-		Renderer::BeginRenderingPass();
+		Renderer::BeginGraphicsRenderingPass();
 
 		switch (m_SceneState)
 		{
@@ -80,7 +80,7 @@ namespace Atlas
 			}
 		}
 
-		Renderer::EndRenderingPass();
+		Renderer::EndGraphicsRenderingPass();
 	}
 
 	void EditorLayer::OnEvent(Event& e)
