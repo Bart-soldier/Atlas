@@ -1,4 +1,4 @@
-#include "EditorLayer.h"
+#include "Editor/EditorLayer.h"
 
 #include "Atlas/Core/Application.h"
 #include "Atlas/Utils/PlatformUtils.h"

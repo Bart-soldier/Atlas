@@ -5,6 +5,8 @@
 #include "Atlas/Core/Layer.h"
 #include "Atlas/Events/ApplicationEvent.h"
 
+#include "Editor/Panels/SceneHierarchyPanel.h"
+
 namespace Atlas
 {
 	class EditorLayer : public Layer
@@ -53,5 +55,8 @@ namespace Atlas
 		std::shared_ptr<Scene> m_ActiveScene;
 		std::shared_ptr<Scene> m_EditorScene;
 		std::filesystem::path  m_EditorScenePath;
+
+		// Panels
+		//SceneHierarchyPanel m_SceneHierarchyPanel;
 	};
 }
