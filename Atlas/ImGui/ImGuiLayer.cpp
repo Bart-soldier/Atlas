@@ -48,6 +48,10 @@ namespace Atlas
 
 	void ImGuiLayer::OnDetach()
 	{
+		if (ImGui::GetCurrentContext() != nullptr)
+		{
+			ImGui::DestroyContext();
+		}
 	}
 
 	void ImGuiLayer::OnEvent(Event& event)

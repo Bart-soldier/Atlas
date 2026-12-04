@@ -3,9 +3,9 @@
 #include "Atlas/Platform/Vulkan/VulkanImGuiLayer.h"
 
 #include "Atlas/Core/Application.h"
-#include "Atlas/Platform/Vulkan/VulkanContext.h"
-#include "Atlas/Platform/Vulkan/VulkanRendererAPI.h"
 #include "Atlas/Renderer/Renderer.h"
+#include "Atlas/Platform/Vulkan/VulkanRendererAPI.h"
+#include "Atlas/Platform/Vulkan/VulkanContext.h"
 
 #include <imgui.h>
 #include <backends/imgui_impl_glfw.h>
@@ -57,7 +57,7 @@ namespace Atlas
 		const VkFormat colorFormat = static_cast<VkFormat>(context.GetSwapChainSurfaceFormat().format);
 
 		ImGui_ImplVulkan_InitInfo initInfo{};
-		initInfo.ApiVersion          = VK_API_VERSION_1_3;
+		initInfo.ApiVersion          = context.GetAPIVersion();
 		initInfo.Instance            = *context.GetInstance();
 		initInfo.PhysicalDevice      = *context.GetPhysicalDevice();
 		initInfo.Device              = *device;
@@ -74,60 +74,100 @@ namespace Atlas
 
 		if (!ImGui_ImplVulkan_Init(&initInfo))
 		{
-			throw std::runtime_error("Failed to initialize ImGui Vulkan backend");
+			ATLAS_CORE_ERROR("Failed to initialize ImGui Vulkan backend.");
 		}
 
-		RegisterViewportTexture(Renderer::GetViewportImageView());
+		const auto& rendererAPI = static_cast<const VulkanRendererAPI&>(Renderer::GetRendererAPI());
+		const uint32_t framesInFlight = rendererAPI.GetFramesInFlight();
+
+		m_ViewportTextures.assign(framesInFlight, VK_NULL_HANDLE);
+		m_RegisteredImageViews.assign(framesInFlight, nullptr);
+
+		SyncViewportTextures(framesInFlight);
 	}
 
-	void VulkanImGuiLayer::RegisterViewportTexture(void* imageView)
+	void VulkanImGuiLayer::SyncViewportTextures(uint32_t framesInFlight)
 	{
-		RemoveViewportTexture();
-		m_RegisteredImageView = imageView;
-		if (imageView == nullptr)
-		{
+		const auto& rendererAPI = static_cast<const VulkanRendererAPI&>(Renderer::GetRendererAPI());
+		const auto& views = rendererAPI.GetOffscreenColorImageViews(); // Or expose a getter on VulkanRendererAPI
+
+		if (views.size() != framesInFlight)
 			return;
+
+		bool anyChanged = false;
+		for (uint32_t i = 0; i < framesInFlight; ++i)
+		{
+			void* currentView = reinterpret_cast<void*>(static_cast<VkImageView>(*views[i]));
+			if (currentView != m_RegisteredImageViews[i])
+			{
+				anyChanged = true;
+				break;
+			}
 		}
 
-		m_ViewportTexture = ImGui_ImplVulkan_AddTexture(
-			reinterpret_cast<VkImageView>(imageView),
-			VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
-		);
+		if (!anyChanged)
+			return;
 
-		Renderer::SetViewportTexture(reinterpret_cast<void*>(m_ViewportTexture));
+		Renderer::WaitIdle();
+
+		for (uint32_t i = 0; i < framesInFlight; ++i)
+		{
+			if (m_ViewportTextures[i] != VK_NULL_HANDLE)
+			{
+				ImGui_ImplVulkan_RemoveTexture(m_ViewportTextures[i]);
+				m_ViewportTextures[i] = VK_NULL_HANDLE;
+			}
+
+			void* currentView = reinterpret_cast<void*>(static_cast<VkImageView>(*views[i]));
+			m_RegisteredImageViews[i] = currentView;
+
+			if (currentView != nullptr)
+			{
+				m_ViewportTextures[i] = ImGui_ImplVulkan_AddTexture(
+					reinterpret_cast<VkImageView>(currentView),
+					VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
+				);
+			}
+		}
+
+		const uint32_t frameIndex = rendererAPI.GetFrameIndex();
+		Renderer::SetViewportTexture(reinterpret_cast<void*>(m_ViewportTextures[frameIndex]));
 	}
 
-	void VulkanImGuiLayer::RemoveViewportTexture()
+	void VulkanImGuiLayer::ClearViewportTextures()
 	{
-		if (m_ViewportTexture != VK_NULL_HANDLE)
+		Renderer::WaitIdle();
+		for (auto& tex : m_ViewportTextures)
 		{
-			ImGui_ImplVulkan_RemoveTexture(m_ViewportTexture);
-			m_ViewportTexture = VK_NULL_HANDLE;
-			Renderer::SetViewportTexture(nullptr);
+			if (tex != VK_NULL_HANDLE)
+			{
+				ImGui_ImplVulkan_RemoveTexture(tex);
+				tex = VK_NULL_HANDLE;
+			}
 		}
+		std::fill(m_RegisteredImageViews.begin(), m_RegisteredImageViews.end(), nullptr);
+		Renderer::SetViewportTexture(nullptr);
 	}
 
 	void VulkanImGuiLayer::OnDetach()
 	{
-		ImGuiLayer::OnDetach();
-
 		if (ImGui::GetCurrentContext() != nullptr)
 		{
-			Renderer::WaitIdle();
+			ClearViewportTextures();
 			ImGui_ImplVulkan_Shutdown();
 			ImGui_ImplGlfw_Shutdown();
-			ImGui::DestroyContext();
 		}
+
+		ImGuiLayer::OnDetach();
 	}
 
 	void VulkanImGuiLayer::Begin()
 	{
-		void* imageView = Renderer::GetViewportImageView();
+		const auto& rendererAPI = static_cast<const VulkanRendererAPI&>(Renderer::GetRendererAPI());
+		SyncViewportTextures(rendererAPI.GetFramesInFlight());
 
-		if (imageView != m_RegisteredImageView)
-		{
-			RegisterViewportTexture(imageView);
-		}
+		const uint32_t frameIndex = rendererAPI.GetFrameIndex();
+		Renderer::SetViewportTexture(reinterpret_cast<void*>(m_ViewportTextures[frameIndex]));
 
 		ImGui_ImplVulkan_NewFrame();
 		ImGui_ImplGlfw_NewFrame();
@@ -139,8 +179,12 @@ namespace Atlas
 	{
 		ImGui::Render();
 
+		Renderer::BeginImGuiRenderingPass();
+
 		const auto& rendererAPI = static_cast<const VulkanRendererAPI&>(Renderer::GetRendererAPI());
 		ImGui_ImplVulkan_RenderDrawData(ImGui::GetDrawData(), rendererAPI.GetCurrentCommandBuffer());
+
+		// End Rendering Pass?
 
 		ImGuiIO& io = ImGui::GetIO();
 		if (io.ConfigFlags & ImGuiConfigFlags_ViewportsEnable)
@@ -150,5 +194,7 @@ namespace Atlas
 			ImGui::RenderPlatformWindowsDefault();
 			glfwMakeContextCurrent(backup_current_context);
 		}
+
+		Renderer::EndImGuiRenderingPass();
 	}
 }

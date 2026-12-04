@@ -14,6 +14,8 @@ namespace Atlas
 		VulkanContext();
 		virtual ~VulkanContext();
 
+		const uint32_t& GetAPIVersion() const { return m_ApiVersion; }
+
 		const vk::raii::Device&                 GetDevice()                 const { return m_Device;                 }
 		const vk::raii::Instance&               GetInstance()               const { return m_Instance;               }
 		const vk::raii::PhysicalDevice&         GetPhysicalDevice()         const { return m_PhysicalDevice;         }

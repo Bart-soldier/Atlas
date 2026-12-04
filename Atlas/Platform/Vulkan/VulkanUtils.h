@@ -30,7 +30,7 @@ namespace Atlas::Utils
 			}
 		}
 
-		throw std::runtime_error("Failed to find suitable memory type!");
+		ATLAS_CORE_ERROR("Failed to find suitable memory type!");
 	}
 
 	inline std::pair<vk::raii::Buffer, vk::raii::DeviceMemory> CreateBuffer(vk::DeviceSize size, vk::BufferUsageFlags usage, vk::MemoryPropertyFlags properties)

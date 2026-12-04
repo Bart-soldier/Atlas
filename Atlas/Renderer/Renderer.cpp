@@ -250,6 +250,16 @@ namespace Atlas
 		s_RendererAPI->EndRenderingPass();
 	}
 
+	void Renderer::BeginImGuiRenderingPass()
+	{
+		s_RendererAPI->BeginImGuiRenderingPass();
+	}
+
+	void Renderer::EndImGuiRenderingPass()
+	{
+		s_RendererAPI->EndImGuiRenderingPass();
+	}
+
 	void* Renderer::GetViewportTexture()
 	{
 		return s_RendererAPI->GetViewportTexture();
