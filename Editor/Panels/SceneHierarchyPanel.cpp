@@ -1,6 +1,7 @@
 #include "Editor/Panels/SceneHierarchyPanel.h"
 
 #include "Atlas/Scene/Components.h"
+#include "Atlas/Utils/PlatformUtils.h"
 
 #include "Editor/Utils/ImGuiUtils.h"
 
@@ -9,8 +10,23 @@
 
 namespace Atlas
 {
+	SceneHierarchyPanel::SceneHierarchyPanel()
+	{
+		// TODO: Move to asset manager
+		TextureSpecification whiteTextureSpecification = TextureSpecification();
+		whiteTextureSpecification.GenerateMips = false;
+		uint32_t whiteTextureData = 0xffffffff;
+		m_WhiteTexture = ImGuiImage::Create(Texture2D::Create(whiteTextureSpecification, 1, &whiteTextureData));
+	}
+
 	SceneHierarchyPanel::SceneHierarchyPanel(const std::shared_ptr<Scene>& context)
 	{
+		// TODO: Move to asset manager
+		TextureSpecification whiteTextureSpecification = TextureSpecification();
+		whiteTextureSpecification.GenerateMips = false;
+		uint32_t whiteTextureData = 0xffffffff;
+		m_WhiteTexture = ImGuiImage::Create(Texture2D::Create(whiteTextureSpecification, 1, &whiteTextureData));
+
 		SetContext(context);
 	}
 
@@ -299,7 +315,7 @@ namespace Atlas
 			}
 		});
 
-		DrawComponent<SpriteRendererComponent>("Sprite Renderer", entity, [](auto& component)
+		DrawComponent<SpriteRendererComponent>("Sprite Renderer", entity, [this](auto& component)
 		{
 			ImGuiUtils::ColorEdit4("Color", *glm::value_ptr(component.Color));
 
@@ -329,30 +345,44 @@ namespace Atlas
 
 			if (component.Type == SpriteRendererComponent::RenderType::Square)
 			{
-				//ImGuiUtils::BeginTextureViewer("Texture", component.Texture, 150.0, 150.0, true);
+				std::shared_ptr<ImGuiImage> texture = m_WhiteTexture;
 
-				//if (ImGui::BeginDragDropTarget())
-				//{
-				//	if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("CONTENT_BROWSER_ITEM"))
-				//	{
-				//		const wchar_t* path = (const wchar_t*)payload->Data;
-				//		std::filesystem::path payloadPath(path);
+				if (component.Texture)
+				{
+					if (auto it = m_TextureImages.find(component.Texture->GetRendererID()); it != m_TextureImages.end())
+					{
+						texture = it->second;
+					}
+				}
 
-				//		std::shared_ptr<Texture2D> texture = Texture2D::Create(payloadPath.string(), 1, false);
-				//		if (texture->IsLoaded())
-				//		{
-				//			component.Texture = texture;
-				//			component.SpriteSheet = false;
-				//			//component.SubTexture = nullptr;
-				//		}
-				//	}
-				//	ImGui::EndDragDropTarget();
-				//}
+				ImGuiUtils::BeginTextureViewer("Texture", texture, 150.0, 150.0, true);
 
-				//if (ImGuiUtils::EndTextureViewer(component.Texture))
-				//{
-				//	component.ResetTextureValues();
-				//}
+				if (ImGui::BeginDragDropTarget())
+				{
+					if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("CONTENT_BROWSER_ITEM"))
+					{
+						const wchar_t* path = (const wchar_t*)payload->Data;
+						std::filesystem::path payloadPath(path);
+
+						std::shared_ptr<ImGuiImage> image = ImGuiImage::Create(payloadPath.string());
+						if (image->IsLoaded())
+						{
+							m_TextureImages[image->GetRendererID()] = image;
+
+							component.Texture     = image->GetTexture();
+							component.SpriteSheet = false;
+							//component.SubTexture = nullptr;
+						}
+					}
+					ImGui::EndDragDropTarget();
+				}
+
+				if (ImGuiUtils::EndTextureViewer(component.Texture))
+				{
+					m_TextureImages.erase(component.Texture->GetRendererID());
+
+					component.ResetTextureValues();
+				}
 
 				if (component.Texture)
 				{

@@ -4,6 +4,8 @@
 #include "Atlas/Scene/Scene.h"
 #include "Atlas/Scene/Entity.h"
 
+#include "Editor/Utils/ImGuiImage.h"
+
 #include <glm/gtc/type_ptr.hpp>
 
 namespace Atlas
@@ -11,7 +13,7 @@ namespace Atlas
 	class SceneHierarchyPanel
 	{
 	public:
-		SceneHierarchyPanel() = default;
+		SceneHierarchyPanel();
 		SceneHierarchyPanel(const std::shared_ptr<Scene>& context);
 
 		void SetContext(const std::shared_ptr<Scene>& context);
@@ -40,5 +42,9 @@ namespace Atlas
 
 		std::shared_ptr<Scene> m_Context;
 		Entity* m_SelectedEntity;
+
+		// TODO: This should be in asset manager
+		std::shared_ptr<ImGuiImage> m_WhiteTexture;
+		std::unordered_map<uint32_t, std::shared_ptr<ImGuiImage>> m_TextureImages;
 	};
 }

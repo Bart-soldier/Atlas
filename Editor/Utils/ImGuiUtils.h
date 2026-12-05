@@ -3,6 +3,8 @@
 #include "Atlas/Core/Base.h"
 #include "Atlas/Renderer/Texture.h"
 
+#include "Editor/Utils/ImGuiImage.h"
+
 #include <string>
 
 namespace Atlas
@@ -20,7 +22,7 @@ namespace Atlas
 		static bool BeginCombo(const std::string& label, const char& value, float maxWidth = -1, int uniqueID = -1);
 		static void EndCombo();
 
-		static void BeginTextureViewer(const std::string& label, const std::shared_ptr<Texture2D> texture, float desiredWidth, float desiredHeight, bool flipped);
-		static bool EndTextureViewer(const std::shared_ptr<Texture2D> texture);
+		static void BeginTextureViewer(const std::string& label, const std::shared_ptr<ImGuiImage>& texture, float desiredWidth, float desiredHeight, bool flipped);
+		static bool EndTextureViewer(const std::shared_ptr<Texture2D>& texture);
 	};
 }

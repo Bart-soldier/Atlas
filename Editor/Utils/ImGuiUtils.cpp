@@ -310,7 +310,7 @@ namespace Atlas
 		ImGui::Columns(1);
 	}
 
-	void ImGuiUtils::BeginTextureViewer(const std::string& label, const std::shared_ptr<Texture2D> texture, float desiredWidth, float desiredHeight, bool flipped)
+	void ImGuiUtils::BeginTextureViewer(const std::string& label, const std::shared_ptr<ImGuiImage>& texture, float desiredWidth, float desiredHeight, bool flipped)
 	{
 		// Texture UV
 		ImVec2 uv_min;                                   // Top-left
@@ -340,22 +340,23 @@ namespace Atlas
 		ImGui::Text(label.c_str());
 		ImGui::NextColumn();
 
-		if (texture == nullptr)
+		ImTextureID textureID    = (ImTextureID)texture->GetHandle();
+		float textureWidth       = (float)      texture->GetWidth();
+		float textureHeight      = (float)      texture->GetHeight();
+
+		if (textureWidth * textureHeight == 1)
 		{
-			ImGui::Image(nullptr, ImVec2(desiredWidth, desiredHeight), uv_min, uv_max, tint_col, border_col);
+			ImTextureID textureID = (ImTextureID)texture->GetHandle();
+			ImGui::Image(textureID, ImVec2(desiredWidth, desiredHeight), uv_min, uv_max, tint_col, border_col);
 		}
 		else
 		{
-			ImTextureID textureID    = (ImTextureID)(uint64_t)texture->GetRendererID();
-			float textureWidth       = (float)texture->GetWidth();
-			float textureHeight      = (float)texture->GetHeight();
-			float resizeFactorWidth  = textureWidth / desiredWidth;
+			float resizeFactorWidth  = textureWidth  / desiredWidth;
 			float resizeFactorHeight = textureHeight / desiredHeight;
 
 			{
 				ImVec2 uiWindowPos = ImGui::GetCursorScreenPos();
 
-				// TODO: Vulkan problem?
 				ImGui::Image(textureID, ImVec2(desiredWidth, desiredHeight), uv_min, uv_max, tint_col, border_col);
 				if (ImGui::BeginItemTooltip())
 				{
@@ -415,7 +416,7 @@ namespace Atlas
 		}
 	}
 
-	bool ImGuiUtils::EndTextureViewer(const std::shared_ptr<Texture2D> texture)
+	bool ImGuiUtils::EndTextureViewer(const std::shared_ptr<Texture2D>& texture)
 	{
 		bool deleteTexture = false;
 
