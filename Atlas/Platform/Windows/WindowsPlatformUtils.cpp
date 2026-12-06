@@ -10,11 +10,6 @@
 
 namespace Atlas
 {
-	float Time::GetTime()
-	{
-		return glfwGetTime();
-	}
-
 	std::string FileDialogs::OpenFile(const char* filter)
 	{
 		OPENFILENAMEA ofn;
@@ -65,4 +60,8 @@ namespace Atlas
 		return std::string();
 	}
 
+	float Time::GetTime()
+	{
+		return glfwGetTime();
+	}
 }

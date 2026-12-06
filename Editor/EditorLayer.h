@@ -8,6 +8,7 @@
 #include "Atlas/Events/KeyEvent.h"
 
 #include "Editor/Panels/SceneHierarchyPanel.h"
+#include "Editor/Utils/ImGuiImage.h"
 
 namespace Atlas
 {
@@ -40,18 +41,25 @@ namespace Atlas
 		void SetEditorScene(std::shared_ptr<Scene> scene);
 		void SetEditorScene(std::shared_ptr<Scene> scene, const std::filesystem::path& path);
 
-
 		// Events
 		bool OnWindowMoved(WindowMovedEvent& e) { m_ViewportInvalidated = true; return false; }
 
+		// Toolbar Buttons
+		void OnScenePlay();
+		void OnSceneStop();
+
+		// UI Panels
+		void UI_Toolbar();
+
 		// Viewport related
-		glm::vec2 m_ViewportSize = { 0.0f, 0.0f };
-		glm::vec2 m_ViewportBounds[2] = { { 0.0f, 0.0f }, { 0.0f, 0.0f } };
-		bool m_ViewportFocused = false, m_ViewportHovered = false;
 		EditorCamera m_EditorCamera;
-		int m_GizmoType = -1;
-		Entity* m_HoveredEntity = nullptr;
-		bool m_ViewportInvalidated = false;
+		glm::vec2    m_ViewportSize        = { 0.0f, 0.0f };
+		glm::vec2    m_ViewportBounds[2]   = { { 0.0f, 0.0f }, { 0.0f, 0.0f } };
+		bool         m_ViewportFocused     = false;
+		bool         m_ViewportHovered     = false;
+		bool         m_ViewportInvalidated = false;
+		Entity*      m_HoveredEntity       = nullptr;
+		int          m_GizmoType           = -1;
 
 		enum class SceneState
 		{
@@ -65,5 +73,9 @@ namespace Atlas
 
 		// Panels
 		SceneHierarchyPanel m_SceneHierarchyPanel;
+
+		// Editor resources
+		std::shared_ptr<ImGuiImage> m_IconPlay;
+		std::shared_ptr<ImGuiImage> m_IconStop;
 	};
 }

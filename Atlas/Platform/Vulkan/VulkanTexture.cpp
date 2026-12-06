@@ -93,6 +93,8 @@ namespace Atlas
 			.descriptorCount = 1,
 			.stageFlags      = vk::ShaderStageFlagBits::eFragment
 		};
+
+		m_RendererID = VulkanUtils::GenerateRendererID();
 	}
 
 	VulkanTexture2D::VulkanTexture2D(const std::filesystem::path& path, uint32_t binding, const bool generateMips, const bool flipOnLoad)
@@ -156,6 +158,8 @@ namespace Atlas
             .descriptorCount = 1,
             .stageFlags      = vk::ShaderStageFlagBits::eFragment
         };
+
+		m_RendererID = VulkanUtils::GenerateRendererID();
 	}
 
 	VulkanTexture2D::~VulkanTexture2D()

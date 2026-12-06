@@ -4,6 +4,8 @@
 #include "Atlas/Core/Input.h"
 #include "Atlas/Utils/PlatformUtils.h"
 
+#include "Editor/Utils/AssetUtils.h"
+
 #include <imgui.h>
 #include <imgui_internal.h>
 #include <Atlas/Renderer/Renderer.h>
@@ -17,8 +19,8 @@ namespace Atlas
 	void EditorLayer::OnAttach()
 	{
 		// Editor resources
-		//m_IconPlay = Texture2D::Create("Resources/Icons/PlayButton.png", false);
-		//m_IconStop = Texture2D::Create("Resources/Icons/StopButton.png", false);
+		m_IconPlay = ImGuiImage::Create(AssetUtils::ResolveAssetPath("Icons/PlayButton.png"));
+		m_IconStop = ImGuiImage::Create(AssetUtils::ResolveAssetPath("Icons/StopButton.png"));
 
 		auto commandLineArgs = Application::Get().GetSpecification().CommandLineArgs;
 		if (commandLineArgs.Count > 1)
@@ -473,7 +475,7 @@ namespace Atlas
 		
 		ImGui::End();
 
-		//UI_Toolbar();
+		UI_Toolbar();
 
 		ImGui::End();
 	}
@@ -535,5 +537,152 @@ namespace Atlas
 		m_ActiveScene     = m_EditorScene;
 		m_EditorScenePath = path;
 		m_HoveredEntity   = nullptr;
+	}
+
+	void EditorLayer::OnScenePlay()
+	{
+		m_SceneState = SceneState::Play;
+
+		m_ActiveScene = Scene::Copy(m_EditorScene);
+		m_ActiveScene->OnRuntimeStart();
+
+		m_SceneHierarchyPanel.SetContext(m_ActiveScene);
+	}
+
+	void EditorLayer::OnSceneStop()
+	{
+		m_SceneState = SceneState::Edit;
+
+		m_ActiveScene->OnRuntimeStop();
+		m_ActiveScene = m_EditorScene;
+
+		m_SceneHierarchyPanel.SetContext(m_ActiveScene);
+	}
+
+	void EditorLayer::UI_Toolbar()
+	{
+		float padding = GImGui->Style.FramePadding.x;
+
+		/* ---------- STYLE ---------- */
+		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, padding));
+		ImGui::PushStyleVar(ImGuiStyleVar_ItemInnerSpacing, ImVec2(0, 0));
+		ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0, 0, 0, 0));
+		auto& colors = ImGui::GetStyle().Colors;
+		const auto& buttonHovered = colors[ImGuiCol_ButtonHovered];
+		ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(buttonHovered.x, buttonHovered.y, buttonHovered.z, 0.5f));
+		const auto& buttonActive = colors[ImGuiCol_ButtonActive];
+		ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(buttonActive.x, buttonActive.y, buttonActive.z, 0.5f));
+
+		ImGui::Begin("##toolbar", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+
+		bool toolbarEnabled = (bool)m_ActiveScene;
+
+		ImVec4 tintColor = ImVec4(1, 1, 1, 1);
+		if (!toolbarEnabled)
+		{
+			tintColor.w = 0.5f;
+		}
+
+		/* ---------- POLYGON TYPE ---------- */
+		ImGui::PushItemWidth(120);
+		ImGui::SetCursorPosX(padding);
+		ImGui::SetCursorPosY(ImGui::GetWindowHeight() * 0.5 - ImGui::GetTextLineHeightWithSpacing() * 0.5);
+		//const char* polygonTypeStrings[] = { "Fill", "Line", "Point"};
+		//const char* currentPolygonTypeString = polygonTypeStrings[(int)Renderer::GetPolygonMode()];
+		//if (ImGui::BeginCombo("##PolygonType", currentPolygonTypeString))
+		//{
+		//	for (int i = 0; i < 3; i++)
+		//	{
+		//		bool isSelected = currentPolygonTypeString == polygonTypeStrings[i];
+		//		if (ImGui::Selectable(polygonTypeStrings[i], isSelected))
+		//		{
+		//			currentPolygonTypeString = polygonTypeStrings[i];
+		//			Renderer::SetPolygonMode((RendererAPI::PolygonMode)i);
+		//		}
+
+		//		if (isSelected)
+		//		{
+		//			ImGui::SetItemDefaultFocus();
+		//		}
+		//	}
+
+		//	ImGui::EndCombo();
+		//}
+		ImGui::PopItemWidth();
+
+		/* ---------- PostProcessing ---------- */
+		ImGui::SameLine();
+		bool ppEnabled = m_EditorCamera.IsPostProcessEnabled();
+		if (ImGui::Checkbox("Post Processing", &ppEnabled))
+		{
+			m_EditorCamera.SetIsPostProcessEnabled(ppEnabled);
+		}
+
+		/* ---------- PLAY / STOP ---------- */
+		float size = ImGui::GetWindowHeight() - 2 * padding;
+		std::shared_ptr<ImGuiImage> icon = m_SceneState == SceneState::Edit ? m_IconPlay : m_IconStop;
+		ImGui::SetCursorPosX((ImGui::GetWindowContentRegionMax().x * 0.5f) - (size * 0.5f));
+		ImGui::SetCursorPosY(padding);
+		if (ImGui::ImageButton("##PlayPause", (ImTextureID)icon->GetHandle(), ImVec2(size, size), ImVec2(0, 0), ImVec2(1, 1), ImVec4(0.0f, 0.0f, 0.0f, 0.0f), tintColor) && toolbarEnabled)
+		{
+			if (m_SceneState == SceneState::Edit)
+			{
+				OnScenePlay();
+			}
+			else if (m_SceneState == SceneState::Play)
+			{
+				OnSceneStop();
+			}
+		}
+
+		if (!toolbarEnabled)
+		{
+			ImGui::BeginDisabled();
+		}
+
+		/* ---------- EDITOR CAMERA ---------- */
+		ImGui::SameLine(ImGui::GetWindowContentRegionMax().x - 240);
+		ImGui::SetCursorPosY(ImGui::GetWindowHeight() * 0.5 - ImGui::GetTextLineHeightWithSpacing() * 0.5);
+		bool isLocked = m_EditorCamera.IsRotationLocked();
+		if (ImGui::Checkbox("Lock Rotation", &isLocked))
+		{
+			m_EditorCamera.SetRotationLock(isLocked);
+		}
+
+		ImGui::PushItemWidth(-1);
+		ImGui::SameLine(0);
+		ImGui::SetCursorPosY(ImGui::GetWindowHeight() * 0.5 - ImGui::GetTextLineHeightWithSpacing() * 0.5);
+		const char* projectionTypeStrings[] = { "Perspective", "Orthographic" };
+		const char* currentProjectionTypeString = projectionTypeStrings[(int)m_EditorCamera.GetProjectionType()];
+		if (ImGui::BeginCombo("##Projection", currentProjectionTypeString))
+		{
+			for (int i = 0; i < 2; i++)
+			{
+				bool isSelected = currentProjectionTypeString == projectionTypeStrings[i];
+				if (ImGui::Selectable(projectionTypeStrings[i], isSelected))
+				{
+					currentProjectionTypeString = projectionTypeStrings[i];
+					m_EditorCamera.SetProjectionType((EditorCamera::ProjectionType)i);
+				}
+
+				if (isSelected)
+				{
+					ImGui::SetItemDefaultFocus();
+				}
+			}
+
+			ImGui::EndCombo();
+		}
+		ImGui::PopItemWidth();
+
+		if (!toolbarEnabled)
+		{
+			ImGui::EndDisabled();
+		}
+
+		ImGui::PopStyleVar(2);
+		ImGui::PopStyleColor(3);
+
+		ImGui::End();
 	}
 }
