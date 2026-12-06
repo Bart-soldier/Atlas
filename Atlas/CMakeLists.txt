@@ -20,29 +20,29 @@ function(add_slang_shader_target TARGET)
 endfunction()
 
 file(GLOB SHADER_SLANG_SOURCES CONFIGURE_DEPENDS
-    "${CMAKE_CURRENT_LIST_DIR}/shaders/*.slang"
+    "${CMAKE_CURRENT_SOURCE_DIR}/assets/shaders/*.slang"
 )
 
 add_slang_shader_target(CompileShaders SOURCES ${SHADER_SLANG_SOURCES})
 
 file(GLOB_RECURSE ATLAS_SOURCES CONFIGURE_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/Core/*.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/Renderer/*.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/Platform/Vulkan/*.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/Platform/Windows/*.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/Scene/*.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/ImGui/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Core/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Renderer/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Platform/Vulkan/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Platform/Windows/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Scene/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/ImGui/*.cpp"
 )
 
 file(GLOB_RECURSE ATLAS_HEADERS CONFIGURE_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/Core/*.h"
-    "${CMAKE_CURRENT_SOURCE_DIR}/Events/*.h"
-    "${CMAKE_CURRENT_SOURCE_DIR}/Utils/*.h"
-    "${CMAKE_CURRENT_SOURCE_DIR}/Renderer/*.h"
-    "${CMAKE_CURRENT_SOURCE_DIR}/Platform/Vulkan/*.h"
-    "${CMAKE_CURRENT_SOURCE_DIR}/Platform/Windows/*.h"
-    "${CMAKE_CURRENT_SOURCE_DIR}/Scene/*.h"
-    "${CMAKE_CURRENT_SOURCE_DIR}/ImGui/*.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Core/*.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Events/*.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Utils/*.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Renderer/*.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Platform/Vulkan/*.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Platform/Windows/*.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Scene/*.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/ImGui/*.h"
 )
 
 add_library(AtlasEngine STATIC ${ATLAS_SOURCES} ${ATLAS_HEADERS})
@@ -70,5 +70,5 @@ target_link_libraries(AtlasEngine
 )
 
 target_precompile_headers(AtlasEngine PUBLIC 
-    "${CMAKE_CURRENT_SOURCE_DIR}/atlaspch.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/atlaspch.h"
 )

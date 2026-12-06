@@ -1,15 +1,15 @@
 add_executable(AtlasEditor
-	EditorApp.cpp
-	EditorLayer.cpp
-	"Panels/SceneHierarchyPanel.h"
-	"Panels/SceneHierarchyPanel.cpp"
-	"Utils/AssetUtils.h"
-	"Utils/ImGuiUtils.h"
-	"Utils/ImGuiUtils.cpp"
-	"Utils/ImGuiImage.h"
-	"Utils/ImGuiImage.cpp"
-	"Platform/Vulkan/VulkanImGuiImage.h"
-	"Platform/Vulkan/VulkanImGuiImage.cpp")
+	"src/EditorApp.cpp"
+	"src/EditorLayer.cpp"
+	"src/Panels/SceneHierarchyPanel.h"
+	"src/Panels/SceneHierarchyPanel.cpp"
+	"src/Utils/AssetUtils.h"
+	"src/Utils/ImGuiUtils.h"
+	"src/Utils/ImGuiUtils.cpp"
+	"src/Utils/ImGuiImage.h"
+	"src/Utils/ImGuiImage.cpp"
+	"src/Platform/Vulkan/VulkanImGuiImage.h"
+	"src/Platform/Vulkan/VulkanImGuiImage.cpp")
 
 target_link_libraries(AtlasEditor PRIVATE
 	AtlasEngine
