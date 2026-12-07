@@ -52,10 +52,16 @@ namespace Atlas
 
 	void SceneHierarchyPanel::DestroySelectedEntity()
 	{
-		if (m_SelectedEntity)
+		if (m_SelectedEntity && m_DeferredOpCallback)
 		{
-			m_Context->DestroyEntity(m_SelectedEntity);
-			m_SelectedEntity = nullptr;
+			Entity* entityToDelete = m_SelectedEntity;
+			m_DeferredOpCallback([this, entityToDelete]() {
+				m_Context->DestroyEntity(entityToDelete);
+				if (m_SelectedEntity == entityToDelete)
+				{
+					m_SelectedEntity = nullptr;
+				}
+			});
 		}
 	}
 
@@ -184,13 +190,16 @@ namespace Atlas
 			ImGui::EndDragDropTarget();
 		}
 
-		if (entityDeleted)
+		if (entityDeleted && m_DeferredOpCallback)
 		{
-			if (m_SelectedEntity == entity)
-			{
-				m_SelectedEntity = nullptr;
-			}
-			m_Context->DestroyEntity(entity);
+			Entity* entityToDelete = entity;
+			m_DeferredOpCallback([this, entityToDelete]() {
+				m_Context->DestroyEntity(entityToDelete);
+				if (m_SelectedEntity == entityToDelete)
+				{
+					m_SelectedEntity = nullptr;
+				}
+			});
 		}
 	}
 
@@ -240,7 +249,7 @@ namespace Atlas
 			ImGuiUtils::DragFloat3("Rotation", rotation, 0.0f, 0.1f);
 			component.Rotation = glm::radians(rotation);
 			ImGuiUtils::DragFloat3("Scale", component.Scale, 1.0f, 0.1f);
-		});
+		}, m_DeferredOpCallback);
 
 		DrawComponent<CameraComponent>("Camera", entity, [](auto& component)
 		{
@@ -313,7 +322,7 @@ namespace Atlas
 
 				ImGuiUtils::Checkbox("Fixed Aspect Ratio", component.FixedAspectRatio);
 			}
-		});
+		}, m_DeferredOpCallback);
 
 		DrawComponent<SpriteRendererComponent>("Sprite Renderer", entity, [this](auto& component)
 		{
@@ -379,8 +388,13 @@ namespace Atlas
 
 				if (ImGuiUtils::EndTextureViewer(component.Texture))
 				{
-					m_TextureImages.erase(component.Texture->GetRendererID());
-
+					if (m_DeferredOpCallback)
+					{
+						auto texture = component.Texture;
+						m_DeferredOpCallback([this, texture]() {
+							m_TextureImages.erase(texture->GetRendererID());
+						});
+					}
 					component.ResetTextureValues();
 				}
 
@@ -411,11 +425,11 @@ namespace Atlas
 				ImGuiUtils::DragFloat("Thickness", component.Thickness, 1.0f, 0.025f, 0.0f, 1.0f);
 				ImGuiUtils::DragFloat("Fade", component.Fade, 0.005f, 0.00025f, 0.0f, 1.0f);
 			}
-		});
+		}, m_DeferredOpCallback);
 	}
 
 	template<typename T, typename UIFunction>
-	void SceneHierarchyPanel::DrawComponent(const std::string& name, Entity* entity, UIFunction uiFunction)
+	void SceneHierarchyPanel::DrawComponent(const std::string& name, Entity* entity, UIFunction uiFunction, std::function<void(std::function<void()>)> deferredOpCallback)
 	{
 		const ImGuiTreeNodeFlags treeNodeFlags = ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_Framed | ImGuiTreeNodeFlags_SpanAvailWidth | ImGuiTreeNodeFlags_AllowOverlap | ImGuiTreeNodeFlags_FramePadding;
 		if (entity->HasComponent<T>())
@@ -451,9 +465,11 @@ namespace Atlas
 				ImGui::TreePop();
 			}
 
-			if (removeComponent)
+			if (removeComponent && deferredOpCallback)
 			{
-				entity->RemoveComponent<T>();
+				deferredOpCallback([entity]() {
+					entity->RemoveComponent<T>();
+				});
 			}
 		}
 	}

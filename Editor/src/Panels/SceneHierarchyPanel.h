@@ -23,6 +23,8 @@ namespace Atlas
 		void DuplicateSelectedEntity();
 		void DestroySelectedEntity();
 
+		void SetDeferredOperationCallback(std::function<void(std::function<void()>)> callback) { m_DeferredOpCallback = callback; }
+
 		void OnImGuiRender();
 
 	private:
@@ -38,10 +40,12 @@ namespace Atlas
 		void DrawComponents(Entity* entity);
 
 		template<typename T, typename UIFunction>
-		static void DrawComponent(const std::string& name, Entity* entity, UIFunction uiFunction);
+		static void DrawComponent(const std::string& name, Entity* entity, UIFunction uiFunction, std::function<void(std::function<void()>)> deferredOpCallback = nullptr);
 
 		std::shared_ptr<Scene> m_Context;
 		Entity* m_SelectedEntity;
+
+		std::function<void(std::function<void()>)> m_DeferredOpCallback;
 
 		// TODO: This should be in asset manager
 		std::shared_ptr<ImGuiImage> m_WhiteTexture;

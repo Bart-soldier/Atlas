@@ -72,6 +72,9 @@ namespace Atlas
 		Entity*      m_HoveredEntity       = nullptr;
 		int          m_GizmoType           = -1;
 
+		// For synchronisation purposes
+		std::vector<std::function<void()>> m_DeferredOperations;
+
 		enum class SceneState
 		{
 			Edit = 0, Play = 1

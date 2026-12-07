@@ -27,7 +27,7 @@ namespace Atlas
 		auto commandLineArgs = Application::Get().GetSpecification().CommandLineArgs;
 		if (commandLineArgs.Count > 1)
 		{
-			//OpenProject(commandLineArgs[1]);
+			OpenProject(commandLineArgs[1]);
 		}
 		else
 		{
@@ -35,6 +35,12 @@ namespace Atlas
 			New2DStarterScene();
 			m_EditorCamera = EditorCamera(30.0f, 1.778f, 0.1f, 1000.0f);
 		}
+
+		m_DeferredOperations.reserve(10);
+		m_SceneHierarchyPanel.SetDeferredOperationCallback([this](std::function<void()> op)
+		{
+			m_DeferredOperations.push_back(op);
+		});
 	}
 
 	void EditorLayer::OnDetach()
@@ -228,10 +234,13 @@ namespace Atlas
 
 	void EditorLayer::OnDestroyEntity()
 	{
-		if (m_SceneHierarchyPanel.GetSelectedEntity() == m_HoveredEntity)
+		m_DeferredOperations.push_back([this]()
 		{
-			m_HoveredEntity = nullptr;
-		}
+			if (m_SceneHierarchyPanel.GetSelectedEntity() == m_HoveredEntity)
+			{
+				m_HoveredEntity = nullptr;
+			}
+		});
 
 		m_SceneHierarchyPanel.DestroySelectedEntity();
 	}
@@ -540,12 +549,23 @@ namespace Atlas
 
 			ImGui::EndPopup();
 		}
-		
+
 		ImGui::End();
 
 		UI_Toolbar();
 
 		ImGui::End();
+
+		if (!m_DeferredOperations.empty())
+		{
+			Renderer::WaitIdle();
+
+			for (auto& operation : m_DeferredOperations)
+			{
+				operation();
+			}
+			m_DeferredOperations.clear();
+		}
 	}
 
 	std::shared_ptr<Scene> EditorLayer::NewScene()
