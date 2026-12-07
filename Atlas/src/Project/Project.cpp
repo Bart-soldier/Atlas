@@ -2,7 +2,7 @@
 
 #include "Atlas/src/Project/Project.h"
 
-//#include "Atlas/src/Project/ProjectSerializer.h"
+#include "Atlas/src/Project/ProjectSerializer.h"
 
 namespace Atlas
 {
@@ -22,17 +22,17 @@ namespace Atlas
 	{
 		std::shared_ptr<Project> project = std::make_shared<Project>();
 
-		//ProjectSerializer serializer(project);
-		//if (serializer.Deserialize(path))
-		//{
-		//	project->m_ProjectDirectory = path.parent_path();
-		//	project->m_ProjectSolutionPath = path;
-		//	s_ActiveProject = project;
+		ProjectSerializer serializer(project);
+		if (serializer.Deserialize(path))
+		{
+			project->m_ProjectDirectory    = path.parent_path();
+			project->m_ProjectSolutionPath = path;
+			s_ActiveProject = project;
 
-		//	FileHelpers::CreateDirectoryIfNeeded(project->GetAssetDirectory());
+			FileHelpers::CreateDirectoryIfNeeded(project->GetAssetDirectory());
 
-		//	return s_ActiveProject;
-		//}
+			return s_ActiveProject;
+		}
 
 		return nullptr;
 	}
@@ -44,11 +44,11 @@ namespace Atlas
 			return false;
 		}
 
-		//ProjectSerializer serializer(s_ActiveProject);
-		//if (serializer.Serialize(s_ActiveProject->m_ProjectSolutionPath))
-		//{
-		//	return true;
-		//}
+		ProjectSerializer serializer(s_ActiveProject);
+		if (serializer.Serialize(s_ActiveProject->m_ProjectSolutionPath))
+		{
+			return true;
+		}
 
 		return false;
 	}

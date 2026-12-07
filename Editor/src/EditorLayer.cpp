@@ -4,6 +4,7 @@
 #include "Atlas/src/Core/Input.h"
 #include "Atlas/src/Renderer/Renderer.h"
 #include "Atlas/src/Utils/PlatformUtils.h"
+#include "Atlas/src/Scene/SceneSerializer.h"
 #include "Atlas/src/Project/Project.h"
 
 #include "Editor/src/Utils/AssetUtils.h"
@@ -472,7 +473,7 @@ namespace Atlas
 			if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("CONTENT_BROWSER_ITEM"))
 			{
 				const wchar_t* path = (const wchar_t*)payload->Data;
-				//OpenScene(path);
+				OpenScene(path);
 			}
 			ImGui::EndDragDropTarget();
 		}
@@ -612,11 +613,11 @@ namespace Atlas
 		}
 
 		std::shared_ptr<Scene> newScene = std::make_shared<Scene>();
-		//SceneSerializer serializer(newScene);
-		//if (serializer.Deserialize(path))
-		//{
-		//	SetEditorScene(newScene, path);
-		//}
+		SceneSerializer serializer(newScene);
+		if (serializer.Deserialize(path))
+		{
+			SetEditorScene(newScene, path);
+		}
 	}
 
 	void EditorLayer::SetEditorScene(std::shared_ptr<Scene> scene)
@@ -660,8 +661,8 @@ namespace Atlas
 
 	void EditorLayer::SerializeScene(std::shared_ptr<Scene> scene, const std::filesystem::path& path)
 	{
-		//SceneSerializer serializer(scene);
-		//serializer.Serialize(path);
+		SceneSerializer serializer(scene);
+		serializer.Serialize(path);
 	}
 
 	void EditorLayer::OnScenePlay()
