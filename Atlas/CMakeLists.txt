@@ -32,6 +32,7 @@ file(GLOB_RECURSE ATLAS_SOURCES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Platform/Windows/*.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Scene/*.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ImGui/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Project/*.cpp"
 )
 
 file(GLOB_RECURSE ATLAS_HEADERS CONFIGURE_DEPENDS
@@ -43,6 +44,7 @@ file(GLOB_RECURSE ATLAS_HEADERS CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Platform/Windows/*.h"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Scene/*.h"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ImGui/*.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Project/*.h"
 )
 
 add_library(AtlasEngine STATIC ${ATLAS_SOURCES} ${ATLAS_HEADERS})

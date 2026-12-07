@@ -8,6 +8,7 @@
 #include "Atlas/src/Events/KeyEvent.h"
 
 #include "Editor/src/Panels/SceneHierarchyPanel.h"
+#include "Editor/src/Panels/ContentBrowserPanel.h"
 #include "Editor/src/Utils/ImGuiImage.h"
 
 namespace Atlas
@@ -34,12 +35,22 @@ namespace Atlas
 		void OnDuplicateEntity();
 		void OnDestroyEntity();
 
+		void NewProject(bool saveCurrentScene = false);
+		bool OpenProject();
+		void OpenProject(const std::filesystem::path& path);
+		void SaveProject();
+
 		std::shared_ptr<Scene> NewScene();
 		std::shared_ptr<Scene> NewScene(std::string name);
 		std::shared_ptr<Scene> New2DStarterScene();
-
+		void OpenScene();
+		void OpenScene(const std::filesystem::path& path);
 		void SetEditorScene(std::shared_ptr<Scene> scene);
 		void SetEditorScene(std::shared_ptr<Scene> scene, const std::filesystem::path& path);
+
+		void SaveScene();
+		void SaveSceneAs();
+		void SerializeScene(std::shared_ptr<Scene> scene, const std::filesystem::path& path);
 
 		// Events
 		bool OnWindowMoved(WindowMovedEvent& e) { m_ViewportInvalidated = true; return false; }
@@ -73,6 +84,7 @@ namespace Atlas
 
 		// Panels
 		SceneHierarchyPanel m_SceneHierarchyPanel;
+		std::unique_ptr<ContentBrowserPanel> m_ContentBrowserPanel;
 
 		// Editor resources
 		std::shared_ptr<ImGuiImage> m_IconPlay;

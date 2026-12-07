@@ -4,6 +4,7 @@
 #include "Atlas/src/Core/Input.h"
 #include "Atlas/src/Renderer/Renderer.h"
 #include "Atlas/src/Utils/PlatformUtils.h"
+#include "Atlas/src/Project/Project.h"
 
 #include "Editor/src/Utils/AssetUtils.h"
 
@@ -29,7 +30,7 @@ namespace Atlas
 		}
 		else
 		{
-			//m_ContentBrowserPanel = CreateScope<ContentBrowserPanel>();
+			m_ContentBrowserPanel = std::make_unique<ContentBrowserPanel>();
 			New2DStarterScene();
 			m_EditorCamera = EditorCamera(30.0f, 1.778f, 0.1f, 1000.0f);
 		}
@@ -141,11 +142,11 @@ namespace Atlas
 				{
 					if (shift)
 					{
-						//SaveSceneAs();
+						SaveSceneAs();
 					}
 					else
 					{
-						//SaveScene();
+						SaveScene();
 					}
 				}
 				break;
@@ -234,6 +235,72 @@ namespace Atlas
 		m_SceneHierarchyPanel.DestroySelectedEntity();
 	}
 
+	void EditorLayer::NewProject(bool saveCurrentScene)
+	{
+		std::filesystem::path path = FileDialogs::SaveFile("Atlas Project\0");
+		if (!path.empty())
+		{
+			std::filesystem::path projectDirectory = path.replace_extension();
+			FileHelpers::CreateDirectoryIfNeeded(projectDirectory);
+			std::filesystem::path projectSolution  = (path / path.stem()).replace_extension(".atlasproj");
+
+			std::shared_ptr<Project> newProject = Project::New(projectSolution);
+			if (!saveCurrentScene || !m_EditorScene)
+			{
+				New2DStarterScene();
+			}
+
+			std::filesystem::path scenePath = newProject->GetAssetDirectory() / "Scenes";
+			FileHelpers::CreateDirectoryIfNeeded(scenePath);
+			std::string sceneFileName = m_EditorScene->GetName() + ".atlas";
+			m_EditorScenePath = scenePath / sceneFileName;
+			SaveScene();
+
+			newProject->GetConfig().Name       = path.stem().string();
+			newProject->GetConfig().StartScene = m_EditorScenePath;
+			SaveProject();
+
+			Application::Get().GetWindow().SetSecondaryTitle(newProject->GetConfig().Name);
+			m_ContentBrowserPanel = std::make_unique<ContentBrowserPanel>();
+		}
+	}
+
+	bool EditorLayer::OpenProject()
+	{
+		std::string filepath = FileDialogs::OpenFile("Atlas Project (*.atlasproj)\0*.atlasproj\0");
+		if (filepath.empty())
+		{
+			return false;
+		}
+
+		OpenProject(filepath);
+		return true;
+	}
+
+	void EditorLayer::OpenProject(const std::filesystem::path& path)
+	{
+		if (Project::Load(path))
+		{
+			auto startScenePath = Project::GetAssetFileSystemPath(Project::GetActive()->GetConfig().StartScene);
+			OpenScene(startScenePath);
+
+			Application::Get().GetWindow().SetSecondaryTitle(Project::GetActive()->GetConfig().Name);
+			m_ContentBrowserPanel = std::make_unique<ContentBrowserPanel>();
+		}
+	}
+
+	void EditorLayer::SaveProject()
+	{
+		if (!m_EditorScenePath.empty())
+		{
+			Project::SaveActive();
+		}
+		else
+		{
+			NewProject(true);
+		}
+	}
+
 	void EditorLayer::OnImGuiRender()
 	{
 		/*ImGui::ShowDemoWindow();*/
@@ -293,17 +360,17 @@ namespace Atlas
 			{
 				if (ImGui::MenuItem("New Project"))
 				{
-					//NewProject();
+					NewProject();
 				}
 
 				if (ImGui::MenuItem("Open Project...", "Ctrl+O"))
 				{
-					//OpenProject();
+					OpenProject();
 				}
 
 				if (ImGui::MenuItem("Save Project"))
 				{
-					//SaveProject();
+					SaveProject();
 				}
 
 				ImGui::Separator();
@@ -315,17 +382,17 @@ namespace Atlas
 
 				if (ImGui::MenuItem("Open Scene"))
 				{
-					//OpenScene();
+					OpenScene();
 				}
 
 				if (ImGui::MenuItem("Save Scene", "Ctrl+S"))
 				{
-					//SaveScene();
+					SaveScene();
 				}
 
 				if (ImGui::MenuItem("Save Scene As...", "Ctrl+Shift+S"))
 				{
-					//SaveSceneAs();
+					SaveSceneAs();
 				}
 
 				ImGui::Separator();
@@ -353,7 +420,7 @@ namespace Atlas
 
 		m_SceneHierarchyPanel.OnImGuiRender();
 		//m_SceneSettingsPanel.OnImGuiRender();
-		//m_ContentBrowserPanel->OnImGuiRender();
+		m_ContentBrowserPanel->OnImGuiRender();
 
 		ImGui::Begin("Renderer Stats");
 
@@ -522,6 +589,36 @@ namespace Atlas
 		return newScene;
 	}
 
+	void EditorLayer::OpenScene()
+	{
+		std::filesystem::path path = FileDialogs::OpenFile("Atlas Scene (*.atlas)\0*.atlas\0");
+		if (!path.empty())
+		{
+			OpenScene(path);
+		}
+	}
+
+	void EditorLayer::OpenScene(const std::filesystem::path& path)
+	{
+		if (m_SceneState != SceneState::Edit)
+		{
+			OnSceneStop();
+		}
+
+		if (path.extension().string() != ".atlas")
+		{
+			ATLAS_WARN("Could not load {0} - not a scene file", path.filename().string());
+			return;
+		}
+
+		std::shared_ptr<Scene> newScene = std::make_shared<Scene>();
+		//SceneSerializer serializer(newScene);
+		//if (serializer.Deserialize(path))
+		//{
+		//	SetEditorScene(newScene, path);
+		//}
+	}
+
 	void EditorLayer::SetEditorScene(std::shared_ptr<Scene> scene)
 	{
 		SetEditorScene(scene, std::filesystem::path());
@@ -537,6 +634,34 @@ namespace Atlas
 		m_ActiveScene     = m_EditorScene;
 		m_EditorScenePath = path;
 		m_HoveredEntity   = nullptr;
+	}
+
+	void EditorLayer::SaveScene()
+	{
+		if (!m_EditorScenePath.empty())
+		{
+			SerializeScene(m_ActiveScene, m_EditorScenePath);
+		}
+		else
+		{
+			SaveSceneAs();
+		}
+	}
+
+	void EditorLayer::SaveSceneAs()
+	{
+		std::filesystem::path path = FileDialogs::SaveFile("Atlas Scene (*.atlas)\0*.atlas\0");
+		if (!path.empty())
+		{
+			SerializeScene(m_ActiveScene, path);
+			m_EditorScenePath = path;
+		}
+	}
+
+	void EditorLayer::SerializeScene(std::shared_ptr<Scene> scene, const std::filesystem::path& path)
+	{
+		//SceneSerializer serializer(scene);
+		//serializer.Serialize(path);
 	}
 
 	void EditorLayer::OnScenePlay()
