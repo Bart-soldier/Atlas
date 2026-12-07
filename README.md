@@ -39,7 +39,8 @@ This project uses the following external dependencies:
 - **spdlog:** [https://github.com/gabime/spdlog/archive/refs/tags/v1.15.0.zip](https://github.com/gabime/spdlog/archive/refs/tags/v1.15.0.zip),
 - **imgui:** [https://github.com/ocornut/imgui.git](https://github.com/ocornut/imgui.git),
 - **entt:** [https://github.com/skypjack/entt.git](https://github.com/skypjack/entt.git),
-- **stb:** [https://github.com/nothings/stb](https://github.com/nothings/stb)
+- **stb:** [https://github.com/nothings/stb](https://github.com/nothings/stb),
+- **yaml:** [https://github.com/jbeder/yaml-cpp](https://github.com/jbeder/yaml-cpp)
 
 ## Resources used
 This project used the following resources:

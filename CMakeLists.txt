@@ -62,6 +62,14 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(stb)
 
+FetchContent_Declare(
+    yaml-cpp
+    URL https://github.com/jbeder/yaml-cpp/archive/refs/tags/yaml-cpp-0.9.0.zip
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+    GIT_SHALLOW TRUE
+)
+FetchContent_MakeAvailable(yaml-cpp)
+
 add_library(AtlasSTB INTERFACE)
 target_include_directories(AtlasSTB INTERFACE
     ${stb_SOURCE_DIR}
