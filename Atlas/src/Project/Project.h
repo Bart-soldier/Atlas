@@ -17,7 +17,7 @@ namespace Atlas
 	class Project
 	{
 	public:
-		static const std::filesystem::path& GetProjectDirectory()
+		static std::filesystem::path GetProjectDirectory()
 		{
 			if (s_ActiveProject == nullptr)
 			{
