@@ -144,7 +144,7 @@ namespace Atlas
 			case Key::O:
 				if (control)
 				{
-					//OpenProject();
+					OpenProject();
 				}
 				break;
 			case Key::S:

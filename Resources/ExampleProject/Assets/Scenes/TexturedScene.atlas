@@ -1,0 +1,71 @@
+Scene: Starter Scene
+Entities:
+  - Entity: 2203063504532846424
+    TagComponent:
+      Tag: White Square
+    TransformComponent:
+      Translation: [0, 1.1, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    SpriteRendererComponent:
+      Type: 0
+      Color: [1, 1, 1, 1]
+      TexturePath: D:\Atlas\Resources\ExampleProject\Assets\Textures\texture.jpg
+      TilingFactor: 1
+      SpriteSheet: false
+      SubTextureCoords: [0, 0]
+      SubTextureCellSize: [32, 32]
+      SubTextureSpriteSize: [1, 1]
+      Thickness: 1
+      Fade: 0.005
+  - Entity: 16939702078722943561
+    TagComponent:
+      Tag: Red Square
+    TransformComponent:
+      Translation: [0.6, -1.2, 0]
+      Rotation: [0, 0, -0.75398225]
+      Scale: [1, 1, 1]
+    SpriteRendererComponent:
+      Type: 0
+      Color: [1, 0, 0, 1]
+      TilingFactor: 1
+      SpriteSheet: false
+      SubTextureCoords: [0, 0]
+      SubTextureCellSize: [32, 32]
+      SubTextureSpriteSize: [1, 1]
+      Thickness: 1
+      Fade: 0.005
+  - Entity: 13570146554480904703
+    TagComponent:
+      Tag: Textured Square
+    TransformComponent:
+      Translation: [-1, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    SpriteRendererComponent:
+      Type: 0
+      Color: [0, 0, 1, 1]
+      TilingFactor: 1
+      SpriteSheet: false
+      SubTextureCoords: [0, 0]
+      SubTextureCellSize: [32, 32]
+      SubTextureSpriteSize: [1, 1]
+      Thickness: 1
+      Fade: 0.005
+  - Entity: 5015040991242835599
+    TagComponent:
+      Tag: Camera
+    TransformComponent:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    CameraComponent:
+      Camera:
+        ProjectionType: 1
+        PerspectiveFOV: 0.7853982
+        PerspectiveNear: 0.01
+        PerspectiveFar: 1000
+        OrthographicSize: 10
+        OrthographicNear: -1
+        OrthographicFar: 2
+      FixedAspectRatio: false

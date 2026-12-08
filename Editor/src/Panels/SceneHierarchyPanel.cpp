@@ -12,20 +12,12 @@ namespace Atlas
 {
 	SceneHierarchyPanel::SceneHierarchyPanel()
 	{
-		// TODO: Move to asset manager
-		TextureSpecification whiteTextureSpecification = TextureSpecification();
-		whiteTextureSpecification.GenerateMips = false;
-		uint32_t whiteTextureData = 0xffffffff;
-		m_WhiteTexture = ImGuiImage::Create(Texture2D::Create(whiteTextureSpecification, 1, &whiteTextureData));
+		InitializeEmptyTexture();
 	}
 
 	SceneHierarchyPanel::SceneHierarchyPanel(const std::shared_ptr<Scene>& context)
 	{
-		// TODO: Move to asset manager
-		TextureSpecification whiteTextureSpecification = TextureSpecification();
-		whiteTextureSpecification.GenerateMips = false;
-		uint32_t whiteTextureData = 0xffffffff;
-		m_WhiteTexture = ImGuiImage::Create(Texture2D::Create(whiteTextureSpecification, 1, &whiteTextureData));
+		InitializeEmptyTexture();
 
 		SetContext(context);
 	}
@@ -34,6 +26,8 @@ namespace Atlas
 	{
 		m_Context = context;
 		m_SelectedEntity = nullptr;
+
+		InitializeTextureImages();
 	}
 
 	void SceneHierarchyPanel::SelectEntity(Entity* entity)
@@ -502,6 +496,35 @@ namespace Atlas
 		if (!m_SelectedEntity->HasComponent<T2>())
 		{
 			DisplayAddComponentEntry<T>(entryName);
+		}
+	}
+	void SceneHierarchyPanel::InitializeEmptyTexture()
+	{
+		TextureSpecification whiteTextureSpecification = TextureSpecification();
+		whiteTextureSpecification.GenerateMips = false;
+		uint32_t whiteTextureData = 0xffffffff;
+		m_WhiteTexture = ImGuiImage::Create(Texture2D::Create(whiteTextureSpecification, 1, &whiteTextureData));
+	}
+
+	void SceneHierarchyPanel::InitializeTextureImages()
+	{
+		auto view = m_Context->m_Registry.view<SpriteRendererComponent>();
+		for (auto entity : view)
+		{
+			auto& spriteRendererComponent = view.get<SpriteRendererComponent>(entity);
+
+			if (spriteRendererComponent.Texture)
+			{
+				if (auto it = m_TextureImages.find(spriteRendererComponent.Texture->GetRendererID()); it == m_TextureImages.end())
+				{
+
+					std::shared_ptr<ImGuiImage> image = ImGuiImage::Create(spriteRendererComponent.Texture);
+					if (image->IsLoaded())
+					{
+						m_TextureImages[image->GetRendererID()] = image;
+					}
+				}
+			}
 		}
 	}
 }
