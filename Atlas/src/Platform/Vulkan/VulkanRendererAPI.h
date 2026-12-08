@@ -33,9 +33,10 @@ namespace Atlas
 		virtual void BeginImGuiRenderingPass()                                                                          override;
 		virtual void EndImGuiRenderingPass()                                                                            override;
 
-		virtual void Draw(
+		virtual void DrawIndexed(
 			const VertexBuffer& vertexBuffer,
-			const IndexBuffer&  indexBuffer) override;
+			const IndexBuffer&  indexBuffer,
+			uint32_t            indexCount) override;
 
 		const uint32_t                       GetFramesInFlight      () const { return  m_FrameManager->GetFramesInFlight(); }
 		const uint32_t                       GetFrameIndex          () const { return  m_FrameIndex; }

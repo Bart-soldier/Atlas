@@ -63,6 +63,18 @@ namespace Atlas
 
 		static void DrawSprite(const glm::mat4& transform, const SpriteRendererComponent& src, int entityID);
 
+		// Stats
+		struct Statistics
+		{
+			uint32_t DrawCalls        = 0;
+			uint32_t QuadCount        = 0;
+			uint32_t SelectionCount   = 0;
+			uint32_t TotalVertexCount = 0;
+			uint32_t TotalIndexCount  = 0;
+		};
+		static void ResetStats();
+		static Statistics GetStats();
+
 	private:
 		static void Init();
 		static void Shutdown();

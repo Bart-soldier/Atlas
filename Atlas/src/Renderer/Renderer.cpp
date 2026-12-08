@@ -81,6 +81,8 @@ namespace Atlas
 		std::shared_ptr<UniformBuffer> CameraUniformBuffer;
 
 		std::shared_ptr<Descriptor> SpriteRendererDescriptors;
+
+		Renderer::Statistics Stats;
 	};
 
 	static RendererData s_RendererData;
@@ -270,6 +272,16 @@ namespace Atlas
 		s_RendererAPI->SetFramebuffer(texture);
 	}
 
+	void Renderer::ResetStats()
+	{
+		memset(&s_RendererData.Stats, 0, sizeof(Statistics));
+	}
+
+	Renderer::Statistics Renderer::GetStats()
+	{
+		return s_RendererData.Stats;
+	}
+
 	void Renderer::BeginScene(const Camera& camera, const TransformComponent& cameraTransform)
 	{
 		SetUniformBuffers(camera.GetProjection(), glm::inverse(cameraTransform.GetTransform()), cameraTransform.Translation);
@@ -296,7 +308,8 @@ namespace Atlas
 			// VBO
 			s_RendererData.QuadVertexBuffer->SetData(s_RendererData.QuadVertexBufferBase, sizeof(QuadVertex) * s_RendererData.QuadVertexCount);
 
-			s_RendererAPI->Draw(*s_RendererData.QuadVertexBuffer, *s_RendererData.QuadIndexBuffer);
+			s_RendererAPI->DrawIndexed(*s_RendererData.QuadVertexBuffer, *s_RendererData.QuadIndexBuffer, s_RendererData.QuadIndexCount);
+			s_RendererData.Stats.DrawCalls++;
 		}
 	}
 
@@ -415,6 +428,10 @@ namespace Atlas
 		}
 
 		s_RendererData.QuadIndexCount += quadIndexCount;
+
+		s_RendererData.Stats.QuadCount++;
+		s_RendererData.Stats.TotalVertexCount += quadVertexCount;
+		s_RendererData.Stats.TotalIndexCount  += quadIndexCount;
 	}
 
 	/* --------------- TEXTURE VERSION --------------- */
@@ -479,6 +496,10 @@ namespace Atlas
 		}
 
 		s_RendererData.QuadIndexCount += quadIndexCount;
+
+		s_RendererData.Stats.QuadCount++;
+		s_RendererData.Stats.TotalVertexCount += quadVertexCount;
+		s_RendererData.Stats.TotalIndexCount  += quadIndexCount;
 	}
 
 	/* --------------- EDITOR-USE VERSION --------------- */

@@ -403,9 +403,10 @@ namespace Atlas
         m_FrameManager->GetCommandBuffer(m_FrameIndex).pipelineBarrier2(dependency_info);
     }
 
-    void VulkanRendererAPI::Draw(
+    void VulkanRendererAPI::DrawIndexed(
         const VertexBuffer& vertexBuffer,
-        const IndexBuffer&  indexBuffer)
+        const IndexBuffer&  indexBuffer,
+        uint32_t            indexCount)
     {
         auto& commandBuffer = m_FrameManager->GetCommandBuffer(m_FrameIndex);
 
@@ -415,6 +416,6 @@ namespace Atlas
         commandBuffer.bindVertexBuffers(0, { *vkVertexBuffer }, { 0 });
         commandBuffer.bindIndexBuffer(*vkIndexBuffer, 0, vk::IndexType::eUint32);
 
-        commandBuffer.drawIndexed(indexBuffer.GetMaxCount(), 1, 0, 0, 0);
+        commandBuffer.drawIndexed(indexCount ? indexCount : indexBuffer.GetMaxCount(), 1, 0, 0, 0);
     }
 }

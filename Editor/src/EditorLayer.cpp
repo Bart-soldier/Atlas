@@ -68,6 +68,9 @@ namespace Atlas
 		int mouseY = (int)(m_ViewportSize.y - (my - m_ViewportBounds[0].y));
 		m_ViewportHovered = mouseX >= 0 && mouseY >= 0 && mouseX < (int)m_ViewportSize.x && mouseY < (int)m_ViewportSize.y;
 
+		// Render
+		Renderer::ResetStats();
+
 		Renderer::BeginGraphicsRenderingPass();
 
 		switch (m_SceneState)
@@ -441,15 +444,12 @@ namespace Atlas
 		//	name = m_HoveredEntity->GetComponent<TagComponent>().Tag;
 		ImGui::Text("Hovered Entity: %s", name.c_str());
 
-		//auto stats = Renderer::GetStats();
-		//ImGui::Text("\nDraw Calls: %d", stats.DrawCalls);
-		//ImGui::Text("Quad Count: %d", stats.QuadCount);
-		//ImGui::Text("Circle Count: %d", stats.CircleCount);
-		//ImGui::Text("Line Count: %d", stats.LineCount);
-		//ImGui::Text("Mesh Count: %d", stats.MeshCount);
-		//ImGui::Text("Vertices: %d", stats.TotalVertexCount);
-		//ImGui::Text("Indices: %d", stats.TotalIndexCount);
-		//ImGui::Text("Selection Count: %d", stats.SelectionCount);
+		auto stats = Renderer::GetStats();
+		ImGui::Text("\nDraw Calls: %d",    stats.DrawCalls);
+		ImGui::Text("Quad Count: %d",      stats.QuadCount);
+		ImGui::Text("Vertices: %d",        stats.TotalVertexCount);
+		ImGui::Text("Indices: %d",         stats.TotalIndexCount);
+		ImGui::Text("Selection Count: %d", stats.SelectionCount);
 
 		ImGui::End();
 

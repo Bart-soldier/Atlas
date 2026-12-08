@@ -23,8 +23,9 @@ namespace Atlas
 		virtual void BeginImGuiRenderingPass()                                                                          = 0;
 		virtual void EndImGuiRenderingPass()                                                                            = 0;
 
-		virtual void Draw(
+		virtual void DrawIndexed(
 			const VertexBuffer& vertexBuffer,
-			const IndexBuffer&  indexBuffer) = 0;
+			const IndexBuffer&  indexBuffer,
+			uint32_t            indexCount) = 0;
 	};
 }
