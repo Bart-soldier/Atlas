@@ -12,12 +12,12 @@ namespace Atlas
 {
 	SceneHierarchyPanel::SceneHierarchyPanel()
 	{
-		InitializeEmptyTexture();
+		InitializeDummyTexture();
 	}
 
 	SceneHierarchyPanel::SceneHierarchyPanel(const std::shared_ptr<Scene>& context)
 	{
-		InitializeEmptyTexture();
+		InitializeDummyTexture();
 
 		SetContext(context);
 	}
@@ -348,7 +348,7 @@ namespace Atlas
 
 			if (component.Type == SpriteRendererComponent::RenderType::Square)
 			{
-				std::shared_ptr<ImGuiImage> texture = m_WhiteTexture;
+				std::shared_ptr<ImGuiImage> texture = m_DummyTexture;
 
 				if (component.Texture)
 				{
@@ -498,12 +498,12 @@ namespace Atlas
 			DisplayAddComponentEntry<T>(entryName);
 		}
 	}
-	void SceneHierarchyPanel::InitializeEmptyTexture()
+	void SceneHierarchyPanel::InitializeDummyTexture()
 	{
-		TextureSpecification whiteTextureSpecification = TextureSpecification();
-		whiteTextureSpecification.GenerateMips = false;
-		uint32_t whiteTextureData = 0xffffffff;
-		m_WhiteTexture = ImGuiImage::Create(Texture2D::Create(whiteTextureSpecification, 1, &whiteTextureData));
+		TextureSpecification dummyTextureSpecification = TextureSpecification();
+		dummyTextureSpecification.GenerateMips = false;
+		uint32_t whiteTextureData = 0x00000000;
+		m_DummyTexture = ImGuiImage::Create(Texture2D::Create(dummyTextureSpecification, 1, &whiteTextureData));
 	}
 
 	void SceneHierarchyPanel::InitializeTextureImages()

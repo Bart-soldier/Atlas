@@ -1,5 +1,23 @@
 Scene: Starter Scene
 Entities:
+  - Entity: 2203063504532846424
+    TagComponent:
+      Tag: White Square
+    TransformComponent:
+      Translation: [0, 1.1, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    SpriteRendererComponent:
+      Type: 0
+      Color: [1, 1, 1, 1]
+      TexturePath: D:\Atlas\Resources\ExampleProject\Assets\Textures\texture.jpg
+      TilingFactor: 1
+      SpriteSheet: false
+      SubTextureCoords: [0, 0]
+      SubTextureCellSize: [32, 32]
+      SubTextureSpriteSize: [1, 1]
+      Thickness: 1
+      Fade: 0.005
   - Entity: 16939702078722943561
     TagComponent:
       Tag: Red Square

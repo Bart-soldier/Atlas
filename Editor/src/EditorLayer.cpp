@@ -54,6 +54,17 @@ namespace Atlas
 			return;
 		}
 
+		if (!m_DeferredOperations.empty())
+		{
+			Renderer::WaitIdle();
+
+			for (auto& operation : m_DeferredOperations)
+			{
+				operation();
+			}
+			m_DeferredOperations.clear();
+		}
+
 		// Resize
 		if (Renderer::ResizeFramebuffer((uint32_t)m_ViewportSize.x, (uint32_t)m_ViewportSize.y))
 		{
@@ -555,17 +566,6 @@ namespace Atlas
 		UI_Toolbar();
 
 		ImGui::End();
-
-		if (!m_DeferredOperations.empty())
-		{
-			Renderer::WaitIdle();
-
-			for (auto& operation : m_DeferredOperations)
-			{
-				operation();
-			}
-			m_DeferredOperations.clear();
-		}
 	}
 
 	std::shared_ptr<Scene> EditorLayer::NewScene()

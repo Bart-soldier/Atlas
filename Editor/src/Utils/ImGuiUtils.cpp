@@ -444,6 +444,7 @@ namespace Atlas
 			ImGui::Text("\n%dx%d", texture->GetWidth(), texture->GetHeight());
 
 			ImGui::SetCursorPosY(nextY);
+			ImGui::NewLine();
 		}
 
 		ImGui::Columns(1);

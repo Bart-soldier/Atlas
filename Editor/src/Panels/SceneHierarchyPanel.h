@@ -48,10 +48,10 @@ namespace Atlas
 		std::function<void(std::function<void()>)> m_DeferredOpCallback;
 
 		// TODO: This should be in asset manager
-		void InitializeEmptyTexture();
+		void InitializeDummyTexture();
 		void InitializeTextureImages();
 
-		std::shared_ptr<ImGuiImage> m_WhiteTexture;
+		std::shared_ptr<ImGuiImage> m_DummyTexture;
 		std::unordered_map<uint32_t, std::shared_ptr<ImGuiImage>> m_TextureImages;
 	};
 }
