@@ -465,6 +465,7 @@ namespace Atlas
 		ImGui::End();
 
 		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2{ 0, 0 });
+		ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.0f, 0.0f, 0.0f, 1.0f));
 		ImGui::Begin("Viewport");
 
 		if (m_ViewportInvalidated)
@@ -545,6 +546,7 @@ namespace Atlas
 		*/
 
 		ImGui::PopStyleVar();
+		ImGui::PopStyleColor();
 
 		if (IsViewportClickable() && ImGui::BeginPopupContextWindow())
 		{
