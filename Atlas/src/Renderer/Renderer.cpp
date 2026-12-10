@@ -363,9 +363,12 @@ namespace Atlas
 				NextBatch();
 			}
 
+			const auto& vkRendererAPI = static_cast<const VulkanRendererAPI&>(Renderer::GetRendererAPI());
+			const uint32_t frameIndex = vkRendererAPI.GetFrameIndex();
+
 			textureIndex = s_RendererData.TextureSlotIndex;
 			s_RendererData.TextureSlots[s_RendererData.TextureSlotIndex] = texture;
-			s_RendererData.SpriteRendererDescriptors->UpdateTextureSlot(textureIndex, texture);
+			s_RendererData.SpriteRendererDescriptors->UpdateTextureSlot(frameIndex, textureIndex, texture);
 
 			s_RendererData.TextureSlotIndex++;
 		}
@@ -410,8 +413,8 @@ namespace Atlas
 		constexpr glm::vec2 textureCoords[] = { { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 1.0f }, { 0.0f, 1.0f } };
 		const     float     tilingFactor    = 1.0f;
 
-		if (s_RendererData.QuadVertexCount + quadVertexCount >= RendererData::MaxVertices ||
-			s_RendererData.QuadIndexCount  + quadIndexCount  >= RendererData::MaxIndices)
+		if (s_RendererData.QuadVertexCount + quadVertexCount >= RendererData::MaxQuadVertices ||
+			s_RendererData.QuadIndexCount  + quadIndexCount  >= RendererData::MaxQuadIndices)
 		{
 			NextBatch();
 		}
@@ -476,8 +479,8 @@ namespace Atlas
 			{ 0.0f, 1.0f }
 		};
 
-		if (s_RendererData.QuadVertexCount + quadVertexCount >= RendererData::MaxVertices ||
-			s_RendererData.QuadIndexCount  + quadIndexCount  >= RendererData::MaxIndices)
+		if (s_RendererData.QuadVertexCount + quadVertexCount >= RendererData::MaxQuadVertices ||
+			s_RendererData.QuadIndexCount  + quadIndexCount  >= RendererData::MaxQuadIndices)
 		{
 			NextBatch();
 		}
@@ -540,8 +543,8 @@ namespace Atlas
 		const glm::vec2* textureCoords           = subTexture->GetTexCoords();
 		const std::shared_ptr<Texture2D> texture = subTexture->GetTexture();
 
-		if (s_RendererData.QuadVertexCount + quadVertexCount >= RendererData::MaxVertices ||
-			s_RendererData.QuadIndexCount  + quadIndexCount  >= RendererData::MaxIndices)
+		if (s_RendererData.QuadVertexCount + quadVertexCount >= RendererData::MaxQuadVertices ||
+			s_RendererData.QuadIndexCount  + quadIndexCount  >= RendererData::MaxQuadIndices)
 		{
 			NextBatch();
 		}

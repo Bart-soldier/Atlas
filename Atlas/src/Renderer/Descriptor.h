@@ -10,7 +10,7 @@ namespace Atlas
 	public:
 		virtual ~Descriptor() = default;
 
-		virtual void UpdateTextureSlot(uint32_t slot, const std::shared_ptr<Texture2D>& texture) = 0;
+		virtual void UpdateTextureSlot(uint32_t frameIndex, uint32_t slot, const std::shared_ptr<Texture2D>& texture) = 0;
 
 		static std::shared_ptr<Descriptor> Create(
 			const std::vector<std::shared_ptr<UniformBuffer>>& uniformBuffers,

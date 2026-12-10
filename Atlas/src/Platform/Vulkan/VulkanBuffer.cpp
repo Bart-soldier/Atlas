@@ -54,7 +54,45 @@ namespace Atlas
 		m_StagingBufferMemory.unmapMemory();
 
 		vk::raii::CommandBuffer commandBuffer = VulkanUtils::BeginSingleTimeCommands(device, transferCommandPool);
+
+		vk::BufferMemoryBarrier2 preCopyBarrier{
+			.srcStageMask        = vk::PipelineStageFlagBits2::eVertexInput,
+			.srcAccessMask       = vk::AccessFlagBits2::eVertexAttributeRead,
+			.dstStageMask        = vk::PipelineStageFlagBits2::eTransfer,
+			.dstAccessMask       = vk::AccessFlagBits2::eTransferWrite,
+			.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+			.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+			.buffer              = *m_VertexBuffer,
+			.offset              = 0,
+			.size                = size
+		};
+
+		vk::DependencyInfo preDepInfo{
+			.bufferMemoryBarrierCount = 1,
+			.pBufferMemoryBarriers    = &preCopyBarrier
+		};
+		commandBuffer.pipelineBarrier2(preDepInfo);
+
 		commandBuffer.copyBuffer(m_StagingBuffer, m_VertexBuffer, vk::BufferCopy(0, 0, size));
+
+		vk::BufferMemoryBarrier2 postCopyBarrier{
+			.srcStageMask        = vk::PipelineStageFlagBits2::eTransfer,
+			.srcAccessMask       = vk::AccessFlagBits2::eTransferWrite,
+			.dstStageMask        = vk::PipelineStageFlagBits2::eVertexInput,
+			.dstAccessMask       = vk::AccessFlagBits2::eVertexAttributeRead,
+			.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+			.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+			.buffer              = *m_VertexBuffer,
+			.offset              = 0,
+			.size                = size
+		};
+
+		vk::DependencyInfo postDepInfo{
+			.bufferMemoryBarrierCount = 1,
+			.pBufferMemoryBarriers    = &postCopyBarrier
+		};
+		commandBuffer.pipelineBarrier2(postDepInfo);
+
 		VulkanUtils::EndSingleTimeCommands(device, queue, commandBuffer);
 	}
 
@@ -117,5 +155,4 @@ namespace Atlas
 		commandBuffer.copyBuffer(m_StagingBuffer, m_IndexBuffer, vk::BufferCopy(0, 0, size));
 		VulkanUtils::EndSingleTimeCommands(device, queue, commandBuffer);
 	}
-
 }

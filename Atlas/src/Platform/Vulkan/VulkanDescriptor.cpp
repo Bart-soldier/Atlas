@@ -15,7 +15,7 @@ namespace Atlas
 {
 	VulkanDescriptor::VulkanDescriptor(
 		const std::vector<std::shared_ptr<UniformBuffer>>& uniformBuffers,
-		const std::vector<std::shared_ptr<Texture2D>>& textures)
+		const std::vector<std::shared_ptr<Texture2D>>&     textures)
 	{
 		const VulkanContext& context = static_cast<const VulkanContext&>(Renderer::GetGraphicsContext());
 		const vk::raii::Device& device = context.GetDevice();
@@ -69,6 +69,11 @@ namespace Atlas
 		std::vector<vk::DescriptorSetLayout> layouts(framesInFlight, *m_Layout);
 		m_Sets = allocator.Allocate(layouts);
 
+		m_BoundTextures.assign(
+			framesInFlight,
+			std::vector<std::shared_ptr<Texture2D>>(textures.size(), nullptr)
+		);
+
 		for (uint32_t i = 0; i < framesInFlight; ++i)
 		{
 			std::vector<vk::WriteDescriptorSet> descriptorWrite;
@@ -112,6 +117,8 @@ namespace Atlas
 						.imageView   = vkTexture.GetImageView(),
 						.imageLayout = vk::ImageLayout::eShaderReadOnlyOptimal
 					});
+
+					m_BoundTextures[i][slot] = textures[slot];
 				}
 
 				descriptorWrite.push_back({
@@ -128,34 +135,37 @@ namespace Atlas
 		}
 	}
 
-	void VulkanDescriptor::UpdateTextureSlot(uint32_t slot, const std::shared_ptr<Texture2D>& texture)
+	void VulkanDescriptor::UpdateTextureSlot(uint32_t frameIndex, uint32_t slot, const std::shared_ptr<Texture2D>& texture)
 	{
+		if (m_BoundTextures[frameIndex][slot] == texture)
+		{
+			return;
+		}
+		else
+		{
+			m_BoundTextures[frameIndex][slot] = texture;
+		}
+
 		const VulkanContext& context = static_cast<const VulkanContext&>(Renderer::GetGraphicsContext());
 		const vk::raii::Device& device = context.GetDevice();
 
 		const auto& vkTexture = static_cast<const VulkanTexture2D&>(*texture);
 
-		vk::DescriptorImageInfo imageInfo {
+		vk::DescriptorImageInfo imageInfo{
 			.sampler     = vkTexture.GetSampler(),
 			.imageView   = vkTexture.GetImageView(),
 			.imageLayout = vk::ImageLayout::eShaderReadOnlyOptimal
 		};
 
-		std::vector<vk::WriteDescriptorSet> writes;
-		writes.reserve(m_Sets.size());
+		vk::WriteDescriptorSet write{
+			.dstSet          = m_Sets[frameIndex],
+			.dstBinding      = vkTexture.GetBinding(),
+			.dstArrayElement = slot,
+			.descriptorCount = 1,
+			.descriptorType  = vk::DescriptorType::eCombinedImageSampler,
+			.pImageInfo      = &imageInfo
+		};
 
-		for (const auto& set : m_Sets)
-		{
-			writes.push_back({
-				.dstSet          = set,
-				.dstBinding      = vkTexture.GetBinding(),
-				.dstArrayElement = slot,
-				.descriptorCount = 1,
-				.descriptorType  = vk::DescriptorType::eCombinedImageSampler,
-				.pImageInfo      = &imageInfo
-			});
-		}
-
-		device.updateDescriptorSets(writes, {});
+		device.updateDescriptorSets(write, {});
 	}
 }
