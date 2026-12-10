@@ -2,6 +2,7 @@
 
 #include "Atlas/src/Scene/Components.h"
 #include "Atlas/src/Utils/PlatformUtils.h"
+#include "Atlas/src/Renderer/SubTexture2D.h"
 
 #include "Editor/src/Utils/ImGuiUtils.h"
 
@@ -374,7 +375,7 @@ namespace Atlas
 
 							component.Texture     = image->GetTexture();
 							component.SpriteSheet = false;
-							//component.SubTexture = nullptr;
+							component.SubTexture  = nullptr;
 						}
 					}
 					ImGui::EndDragDropTarget();
@@ -395,22 +396,23 @@ namespace Atlas
 				if (component.Texture)
 				{
 					ImGuiUtils::DragFloat("Tiling Factor", component.TilingFactor, 1.0f, 0.1f, 0.0f, 100.0f);
-					//if (ImGuiUtils::Checkbox("Sprite Sheet", component.SpriteSheet))
-					//{
-					//	component.SubTexture = component.SpriteSheet ? SubTexture2D::CreateFromCoords(component.Texture, component.SubTextureCoords, component.SubTextureCellSize, component.SubTextureSpriteSize)
-					//											     : nullptr;
-					//}
+					if (ImGuiUtils::Checkbox("Sprite Sheet", component.SpriteSheet))
+					{
+						component.SubTexture = component.SpriteSheet ?
+							SubTexture2D::CreateFromCoords(component.Texture, component.SubTextureCoords, component.SubTextureCellSize, component.SubTextureSpriteSize)
+							: nullptr;
+					}
 
-					//if (component.SpriteSheet)
-					//{
-					//	if (ImGuiUtils::DragFloat2("Sprite Coords", component.SubTextureCoords, 0.0f) ||
-					//		ImGuiUtils::DragFloat2("Sprite Cell Size", component.SubTextureCellSize, 32.0f, 16.0f) ||
-					//		ImGuiUtils::DragFloat2("Sprite Size", component.SubTextureSpriteSize, 1.0f))
-					//	{
-					//		std::shared_ptr<SubTexture2D> subTexture = SubTexture2D::CreateFromCoords(component.Texture, component.SubTextureCoords, component.SubTextureCellSize, component.SubTextureSpriteSize);
-					//		component.SubTexture = subTexture;
-					//	}
-					//}
+					if (component.SpriteSheet)
+					{
+						if (ImGuiUtils::DragFloat2("Sprite Coords",    component.SubTextureCoords,     0.0f)         ||
+							ImGuiUtils::DragFloat2("Sprite Cell Size", component.SubTextureCellSize,   32.0f, 16.0f) ||
+							ImGuiUtils::DragFloat2("Sprite Size",      component.SubTextureSpriteSize, 1.0f))
+						{
+							std::shared_ptr<SubTexture2D> subTexture = SubTexture2D::CreateFromCoords(component.Texture, component.SubTextureCoords, component.SubTextureCellSize, component.SubTextureSpriteSize);
+							component.SubTexture = subTexture;
+						}
+					}
 				}
 			}
 

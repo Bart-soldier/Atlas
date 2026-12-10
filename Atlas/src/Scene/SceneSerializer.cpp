@@ -4,6 +4,7 @@
 
 #include "Atlas/src/Scene/Entity.h"
 #include "Atlas/src/Scene/Components.h"
+#include "Atlas/src/Renderer/SubTexture2D.h"
 
 #include "Atlas/src/Project/Project.h"
 
@@ -383,10 +384,10 @@ namespace Atlas
 						src.Fade = spriteRendererComponent["Fade"].as<float>();
 					}
 
-					//if (src.SpriteSheet)
-					//{
-					//	src.SubTexture = SubTexture2D::CreateFromCoords(src.Texture, src.SubTextureCoords, src.SubTextureCellSize, src.SubTextureSpriteSize);
-					//}
+					if (src.SpriteSheet)
+					{
+						src.SubTexture = SubTexture2D::CreateFromCoords(src.Texture, src.SubTextureCoords, src.SubTextureCellSize, src.SubTextureSpriteSize);
+					}
 				}
 			}
 		}

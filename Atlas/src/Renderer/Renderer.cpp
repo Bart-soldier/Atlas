@@ -502,6 +502,70 @@ namespace Atlas
 		s_RendererData.Stats.TotalIndexCount  += quadIndexCount;
 	}
 
+	/* --------------- SUBTEXTURE VERSION --------------- */
+
+	void Renderer::DrawQuad(const glm::vec2& position, const glm::vec2& size, const std::shared_ptr<SubTexture2D>& subTexture, float tilingFactor, const glm::vec4& tintColor)
+	{
+		DrawQuad({ position.x, position.y, 0.0f }, size, subTexture, tilingFactor, tintColor);
+	}
+
+	void Renderer::DrawQuad(const glm::vec3& position, const glm::vec2& size, const std::shared_ptr<SubTexture2D>& subTexture, float tilingFactor, const glm::vec4& tintColor)
+	{
+		glm::mat4 transform =
+			  glm::translate(glm::mat4(1.0f), position)
+			* glm::scale(glm::mat4(1.0f), { size.x, size.y, 1.0f });
+
+		DrawQuad(transform, subTexture, tilingFactor, tintColor);
+	}
+
+	void Renderer::DrawRotatedQuad(const glm::vec2& position, const glm::vec2& size, const std::shared_ptr<SubTexture2D>& subTexture, float rotation, float tilingFactor, const glm::vec4& tintColor)
+	{
+		DrawRotatedQuad({ position.x, position.y, 0.0f }, size, subTexture, rotation, tilingFactor, tintColor);
+	}
+
+	void Renderer::DrawRotatedQuad(const glm::vec3& position, const glm::vec2& size, const std::shared_ptr<SubTexture2D>& subTexture, float rotation, float tilingFactor, const glm::vec4& tintColor)
+	{
+		glm::mat4 transform =
+			  glm::translate(glm::mat4(1.0f), position)
+			* glm::rotate(glm::mat4(1.0f), rotation, { 0.0f, 0.0f, 1.0f })
+			* glm::scale(glm::mat4(1.0f), { size.x, size.y, 1.0f });
+
+		DrawQuad(transform, subTexture, tilingFactor, tintColor);
+	}
+
+	void Renderer::DrawQuad(const glm::mat4& transform, const std::shared_ptr<SubTexture2D>& subTexture, float tilingFactor, const glm::vec4& tintColor, int entityID)
+	{
+		constexpr size_t quadVertexCount = 4;
+		constexpr size_t quadIndexCount  = 6;
+		const glm::vec2* textureCoords           = subTexture->GetTexCoords();
+		const std::shared_ptr<Texture2D> texture = subTexture->GetTexture();
+
+		if (s_RendererData.QuadVertexCount + quadVertexCount >= RendererData::MaxVertices ||
+			s_RendererData.QuadIndexCount  + quadIndexCount  >= RendererData::MaxIndices)
+		{
+			NextBatch();
+		}
+
+		uint32_t textureIndex = EnsureTextureSlot(texture);
+
+		for (size_t i = 0; i < quadVertexCount; i++)
+		{
+			s_RendererData.QuadVertexBufferBase[s_RendererData.QuadVertexCount].Position     = transform * s_RendererData.QuadVertexPositions[i];
+			s_RendererData.QuadVertexBufferBase[s_RendererData.QuadVertexCount].Color        = tintColor;
+			s_RendererData.QuadVertexBufferBase[s_RendererData.QuadVertexCount].TexCoord     = textureCoords[i];
+			s_RendererData.QuadVertexBufferBase[s_RendererData.QuadVertexCount].TexIndex     = textureIndex;
+			s_RendererData.QuadVertexBufferBase[s_RendererData.QuadVertexCount].TilingFactor = tilingFactor;
+			s_RendererData.QuadVertexBufferBase[s_RendererData.QuadVertexCount].EntityID     = entityID;
+			s_RendererData.QuadVertexCount++;
+		}
+
+		s_RendererData.QuadIndexCount += quadIndexCount;
+
+		s_RendererData.Stats.QuadCount++;
+		s_RendererData.Stats.TotalVertexCount += quadVertexCount;
+		s_RendererData.Stats.TotalIndexCount  += quadIndexCount;
+	}
+
 	/* --------------- EDITOR-USE VERSION --------------- */
 
 	void Renderer::DrawSprite(const glm::mat4& transform, const SpriteRendererComponent& src, int entityID)
@@ -513,10 +577,10 @@ namespace Atlas
 				{
 					DrawQuad(transform, src.Color, entityID);
 				}
-				//else if (src.SubTexture)
-				//{
-				//	DrawQuad(transform, src.SubTexture, src.TilingFactor, src.Color, entityID);
-				//}
+				else if (src.SubTexture)
+				{
+					DrawQuad(transform, src.SubTexture, src.TilingFactor, src.Color, entityID);
+				}
 				else
 				{
 					DrawQuad(transform, src.Texture, src.TilingFactor, src.Color, entityID);

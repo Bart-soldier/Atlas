@@ -2,6 +2,7 @@
 
 #include "Atlas/src/Core/UUID.h"
 
+#include "Atlas/src/Renderer/SubTexture2D.h"
 #include "Atlas/src/Scene/SceneCamera.h"
 
 #include <glm/glm.hpp>
@@ -82,7 +83,7 @@ namespace Atlas
 		std::shared_ptr<Texture2D> Texture;
 		float TilingFactor = 1.0f;
 		bool  SpriteSheet  = false;
-		//Ref<SubTexture2D> SubTexture;
+		std::shared_ptr<SubTexture2D> SubTexture;
 		glm::vec2 SubTextureCoords     = {  0,  0 };
 		glm::vec2 SubTextureCellSize   = { 32, 32 };
 		glm::vec2 SubTextureSpriteSize = {  1,  1 };
@@ -96,7 +97,7 @@ namespace Atlas
 			Texture              = nullptr;
 			TilingFactor         = 1.0f;
 			SpriteSheet          = false;
-			//SubTexture           = nullptr;
+			SubTexture           = nullptr;
 			SubTextureCoords     = {  0,  0 };
 			SubTextureCellSize   = { 32, 32 };
 			SubTextureSpriteSize = {  1,  1 };
