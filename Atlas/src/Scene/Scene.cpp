@@ -345,7 +345,7 @@ namespace Atlas
 		// Transparent Sprites
 		if (transparentEntities.size())
 		{
-			Renderer::NextBatch();
+			//Renderer::NextBatch();
 
 			for (std::map<float, entt::entity>::reverse_iterator it = transparentEntities.rbegin(); it != transparentEntities.rend(); ++it)
 			{
