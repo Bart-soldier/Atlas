@@ -21,7 +21,13 @@ namespace Atlas
 
 	void VulkanVertexBuffer::Initialize(uint32_t size)
 	{
+		const VulkanContext& context = static_cast<const VulkanContext&>(Renderer::GetGraphicsContext());
+		const vk::raii::Device&         device         = context.GetDevice();
+		const vk::raii::PhysicalDevice& physicalDevice = context.GetPhysicalDevice();
+
 		auto [stagingBuffer, stagingBufferMemory] = VulkanUtils::CreateBuffer(
+			device,
+			physicalDevice,
 			size,
 			vk::BufferUsageFlagBits::eTransferSrc,
 			vk::MemoryPropertyFlagBits::eHostVisible | vk::MemoryPropertyFlagBits::eHostCoherent
@@ -30,6 +36,8 @@ namespace Atlas
 		m_StagingBufferMemory = std::move(stagingBufferMemory);
 
 		auto [vertexBuffer, vertexBufferMemory] = VulkanUtils::CreateBuffer(
+			device,
+			physicalDevice,
 			size,
 			vk::BufferUsageFlagBits::eVertexBuffer | vk::BufferUsageFlagBits::eTransferDst,
 			vk::MemoryPropertyFlagBits::eDeviceLocal
@@ -115,7 +123,13 @@ namespace Atlas
 
 	void VulkanIndexBuffer::Initialize(uint32_t size)
 	{
+		const VulkanContext& context = static_cast<const VulkanContext&>(Renderer::GetGraphicsContext());
+		const vk::raii::Device&         device         = context.GetDevice();
+		const vk::raii::PhysicalDevice& physicalDevice = context.GetPhysicalDevice();
+
 		auto [stagingBuffer, stagingBufferMemory] = VulkanUtils::CreateBuffer(
+			device,
+			physicalDevice,
 			size,
 			vk::BufferUsageFlagBits::eTransferSrc,
 			vk::MemoryPropertyFlagBits::eHostVisible | vk::MemoryPropertyFlagBits::eHostCoherent
@@ -124,6 +138,8 @@ namespace Atlas
 		m_StagingBufferMemory = std::move(stagingBufferMemory);
 
 		auto [indexBuffer, indexBufferMemory] = VulkanUtils::CreateBuffer(
+			device,
+			physicalDevice,
 			size,
 			vk::BufferUsageFlagBits::eIndexBuffer | vk::BufferUsageFlagBits::eTransferDst,
 			vk::MemoryPropertyFlagBits::eDeviceLocal

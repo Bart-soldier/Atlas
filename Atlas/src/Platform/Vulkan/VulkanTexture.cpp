@@ -170,13 +170,16 @@ namespace Atlas
 	void VulkanTexture2D::CreateStorage(void* data)
 	{
 		const VulkanContext& context = static_cast<const VulkanContext&>(Renderer::GetGraphicsContext());
-		const vk::raii::Device&      device              = context.GetDevice();
-		const vk::raii::CommandPool& transferCommandPool = context.GetTransferCommandPool();
-		const vk::raii::Queue&       queue               = context.GetQueue();
+		const vk::raii::Device&         device              = context.GetDevice();
+		const vk::raii::PhysicalDevice& physicalDevice      = context.GetPhysicalDevice();
+		const vk::raii::CommandPool&    transferCommandPool = context.GetTransferCommandPool();
+		const vk::raii::Queue&          queue               = context.GetQueue();
 
 		vk::DeviceSize imageSize = m_Specification.Width * m_Specification.Height * Utils::AtlasImageFormatToBytes(m_Specification.Format);
 
 		auto [stagingBuffer, stagingBufferMemory] = VulkanUtils::CreateBuffer(
+			device,
+			physicalDevice,
 			imageSize,
 			vk::BufferUsageFlagBits::eTransferSrc,
 			vk::MemoryPropertyFlagBits::eHostVisible | vk::MemoryPropertyFlagBits::eHostCoherent
@@ -203,7 +206,7 @@ namespace Atlas
 		vk::MemoryRequirements memRequirements = m_Image.getMemoryRequirements();
 		vk::MemoryAllocateInfo allocInfo{
 			.allocationSize = memRequirements.size,
-			.memoryTypeIndex = VulkanUtils::FindMemoryType(memRequirements.memoryTypeBits, vk::MemoryPropertyFlagBits::eDeviceLocal)
+			.memoryTypeIndex = VulkanUtils::FindMemoryType(physicalDevice, memRequirements.memoryTypeBits, vk::MemoryPropertyFlagBits::eDeviceLocal)
 		};
 		m_ImageMemory = vk::raii::DeviceMemory(device, allocInfo);
 		m_Image.bindMemory(m_ImageMemory, 0);

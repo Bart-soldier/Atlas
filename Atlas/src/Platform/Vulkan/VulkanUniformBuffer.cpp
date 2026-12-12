@@ -11,10 +11,15 @@ namespace Atlas
 		: m_Size(size)
 	{
 		const VulkanRendererAPI& rendererAPI = static_cast<const VulkanRendererAPI&>(Renderer::GetRendererAPI());
+		const VulkanContext&     context     = static_cast<const VulkanContext&>    (Renderer::GetGraphicsContext());
+		const vk::raii::Device&         device         = context.GetDevice();
+		const vk::raii::PhysicalDevice& physicalDevice = context.GetPhysicalDevice();
 
 		for (size_t i = 0; i < rendererAPI.GetFramesInFlight(); ++i)
 		{
 			auto [buffer, bufferMemory] = VulkanUtils::CreateBuffer(
+				device,
+				physicalDevice,
 				size,
 				vk::BufferUsageFlagBits::eUniformBuffer,
 				vk::MemoryPropertyFlagBits::eHostVisible | vk::MemoryPropertyFlagBits::eHostCoherent
