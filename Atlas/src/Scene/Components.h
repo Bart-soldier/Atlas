@@ -5,6 +5,7 @@
 #include "Atlas/src/Renderer/SubTexture2D.h"
 #include "Atlas/src/Scene/SceneCamera.h"
 
+#define GLM_FORCE_DEPTH_ZERO_TO_ONE
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 

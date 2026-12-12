@@ -27,6 +27,7 @@ namespace Atlas
 		const vk::Extent2D&                     GetSwapChainExtent()        const { return m_SwapChainExtent;        }
 		const std::vector<vk::raii::ImageView>& GetSwapChainImageViews()    const { return m_SwapChainImageViews;    }
 		const vk::raii::CommandPool&            GetTransferCommandPool()    const { return m_TransferCommandPool;    }
+		const vk::Format&                       GetDepthFormat()            const { return m_DepthFormat;            }
 
 		void RecreateSwapChain();
 
@@ -38,6 +39,8 @@ namespace Atlas
 		void CreateSwapChain();
 		void CreateImageViews();
 		void CreateTransferCommandPool();
+
+		void SelectDepthFormat();
 
 		void CleanupSwapChain();
 
@@ -65,6 +68,8 @@ namespace Atlas
 		vk::SurfaceFormatKHR             m_SwapChainSurfaceFormat;
 		vk::Extent2D                     m_SwapChainExtent;
 		std::vector<vk::raii::ImageView> m_SwapChainImageViews;
+
+		vk::Format m_DepthFormat;
 
 		vk::raii::CommandPool m_TransferCommandPool = nullptr;
 

@@ -21,6 +21,7 @@ namespace Atlas
         const uint32_t&               queueIndex             = context.GetQueueIndex();
         const vk::SurfaceFormatKHR&   swapChainSurfaceFormat = context.GetSwapChainSurfaceFormat();
         const std::vector<vk::Image>& swapChainImages        = context.GetSwapChainImages();
+		const vk::Format              depthFormat            = context.GetDepthFormat();
 
 		auto bindingDescriptions   = vkShader.GetBindingDescriptions();
 		auto attributeDescriptions = vkShader.GetAttributeDescriptions();
@@ -53,6 +54,14 @@ namespace Atlas
 		vk::PipelineMultisampleStateCreateInfo multisampling {
 			.rasterizationSamples = vk::SampleCountFlagBits::e1,
 			.sampleShadingEnable  = vk::False
+		};
+
+		vk::PipelineDepthStencilStateCreateInfo depthStencil {
+		    .depthTestEnable       = vk::True,
+		    .depthWriteEnable      = vk::True,
+		    .depthCompareOp        = vk::CompareOp::eLess,
+		    .depthBoundsTestEnable = vk::False,
+		    .stencilTestEnable     = vk::False
 		};
 
 		vk::PipelineColorBlendAttachmentState colorBlendAttachment {
@@ -102,6 +111,7 @@ namespace Atlas
 				.pViewportState          = &viewportState,
 				.pRasterizationState     = &rasterizer,
 				.pMultisampleState       = &multisampling,
+				.pDepthStencilState      = &depthStencil,
 				.pColorBlendState        = &colorBlending,
 				.pDynamicState           = &dynamicState,
 				.layout                  = m_Layout,
@@ -109,7 +119,8 @@ namespace Atlas
 			},
 			{
 				.colorAttachmentCount    = 1,
-				.pColorAttachmentFormats = &swapChainSurfaceFormat.format
+				.pColorAttachmentFormats = &swapChainSurfaceFormat.format,
+				.depthAttachmentFormat   = depthFormat
 			}
 		};
 

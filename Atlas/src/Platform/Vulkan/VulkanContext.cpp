@@ -1,6 +1,7 @@
 #include "Atlas/src/atlaspch.h"
 
 #include "Atlas/src/Platform/Vulkan/VulkanContext.h"
+#include "Atlas/src/Platform/Vulkan/VulkanUtils.h"
 
 #include "Atlas/src/Core/Application.h"
 
@@ -23,6 +24,8 @@ namespace Atlas
         CreateImageViews();
 
         CreateTransferCommandPool();
+
+        SelectDepthFormat();
 
         Reflect();
     }
@@ -253,6 +256,15 @@ namespace Atlas
             .queueFamilyIndex = m_QueueIndex
         };
         m_TransferCommandPool = vk::raii::CommandPool(m_Device, transferPoolInfo);
+    }
+
+    void VulkanContext::SelectDepthFormat()
+    {
+        m_DepthFormat = VulkanUtils::FindSupportedFormat(
+            m_PhysicalDevice,
+            { vk::Format::eD32Sfloat, vk::Format::eD32SfloatS8Uint, vk::Format::eD24UnormS8Uint },
+            vk::ImageTiling::eOptimal,
+            vk::FormatFeatureFlagBits::eDepthStencilAttachment);
     }
 
     void VulkanContext::CleanupSwapChain()

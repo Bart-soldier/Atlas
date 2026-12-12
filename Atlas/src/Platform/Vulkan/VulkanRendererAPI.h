@@ -54,13 +54,14 @@ namespace Atlas
 		void EndFrame();
 
 		void TransitionImageLayout(
-			const vk::Image&              image,
-			vk::ImageLayout               old_layout,
-			vk::ImageLayout               new_layout,
-			vk::AccessFlags2              src_access_mask,
-			vk::AccessFlags2              dst_access_mask,
-			vk::PipelineStageFlags2       src_stage_mask,
-			vk::PipelineStageFlags2       dst_stage_mask);
+			const vk::Image&        image,
+			vk::ImageLayout         oldLayout,
+			vk::ImageLayout         newLayout,
+			vk::AccessFlags2        srcAccessMask,
+			vk::AccessFlags2        dstAccessMask,
+			vk::PipelineStageFlags2 srcStageMask,
+			vk::PipelineStageFlags2 dstStageMask,
+			vk::ImageAspectFlags    imageAspectFlags);
 
 		std::unique_ptr<VulkanFrameManager>        m_FrameManager;
 		std::unique_ptr<VulkanDescriptorAllocator> m_DescriptorAllocator;
@@ -77,5 +78,9 @@ namespace Atlas
 		std::vector<vk::raii::Image>        m_FramebufferColorImages;
 		std::vector<vk::raii::DeviceMemory> m_FramebufferColorMemories;
 		std::vector<vk::raii::ImageView>    m_FramebufferColorImageViews;
+
+		std::vector<vk::raii::Image>        m_FramebufferDepthImages;
+		std::vector<vk::raii::DeviceMemory> m_FramebufferDepthMemories;
+		std::vector<vk::raii::ImageView>    m_FramebufferDepthImageViews;
 	};
 }

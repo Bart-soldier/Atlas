@@ -16,10 +16,11 @@ namespace Atlas::VulkanUtils
 		return s_NextID.fetch_add(1, std::memory_order_relaxed);
 	}
 
-	inline uint32_t FindMemoryType(uint32_t typeFilter, vk::MemoryPropertyFlags properties)
+	inline uint32_t FindMemoryType(
+		const vk::raii::PhysicalDevice& physicalDevice,
+		      uint32_t                  typeFilter,
+		      vk::MemoryPropertyFlags   properties)
 	{
-		const auto& physicalDevice = (static_cast<const VulkanContext&>(Renderer::GetGraphicsContext())).GetPhysicalDevice();
-
 		vk::PhysicalDeviceMemoryProperties memProperties = physicalDevice.getMemoryProperties();
 
 		for (uint32_t i = 0; i < memProperties.memoryTypeCount; ++i)
@@ -32,26 +33,49 @@ namespace Atlas::VulkanUtils
 
 		ATLAS_CORE_CRITICAL("Failed to find suitable memory type! typeFilter={:#x}, properties={}",
 			typeFilter, vk::to_string(properties));
-		throw std::runtime_error("Failed to find suitable Vulkan memory type");
+		throw std::runtime_error("Failed to find suitable Vulkan memory type!");
 	}
 
-	inline std::pair<vk::raii::Buffer, vk::raii::DeviceMemory> CreateBuffer(vk::DeviceSize size, vk::BufferUsageFlags usage, vk::MemoryPropertyFlags properties)
+	inline vk::Format FindSupportedFormat(
+		const vk::raii::PhysicalDevice& physicalDevice,
+		const std::vector<vk::Format>&  candidates,
+		      vk::ImageTiling           tiling,
+		      vk::FormatFeatureFlags    features)
+	{
+		for (const auto format : candidates)
+		{
+			vk::FormatProperties props = physicalDevice.getFormatProperties(format);
+
+			if (((tiling == vk::ImageTiling::eLinear)  && ((props.linearTilingFeatures  & features) == features)) ||
+				((tiling == vk::ImageTiling::eOptimal) && ((props.optimalTilingFeatures & features) == features)))
+			{
+				return format;
+			}
+		}
+
+		ATLAS_CORE_CRITICAL("Failed to find supported format!");
+		throw std::runtime_error("Failed to find supported format!");
+	}
+
+	inline std::pair<vk::raii::Buffer, vk::raii::DeviceMemory> CreateBuffer(
+		const vk::raii::Device&        device,
+		const vk::raii::PhysicalDevice physicalDevice,
+		      vk::DeviceSize           size,
+		      vk::BufferUsageFlags     usage,
+		      vk::MemoryPropertyFlags  properties)
 	{
 		vk::BufferCreateInfo bufferInfo{
 			.size        = size,
 			.usage       = usage,
 			.sharingMode = vk::SharingMode::eExclusive
 		};
-
-		const auto& device = (static_cast<const VulkanContext&>(Renderer::GetGraphicsContext())).GetDevice();
-
 		vk::raii::Buffer buffer = vk::raii::Buffer(device, bufferInfo);
 
 		vk::MemoryRequirements memRequirements = buffer.getMemoryRequirements();
 
 		vk::MemoryAllocateInfo memoryAllocateInfo{
 			.allocationSize  = memRequirements.size,
-			.memoryTypeIndex = FindMemoryType(memRequirements.memoryTypeBits, properties)
+			.memoryTypeIndex = FindMemoryType(physicalDevice, memRequirements.memoryTypeBits, properties)
 		};
 
 		vk::raii::DeviceMemory bufferMemory = vk::raii::DeviceMemory(device, memoryAllocateInfo);

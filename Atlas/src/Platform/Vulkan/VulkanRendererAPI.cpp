@@ -40,11 +40,14 @@ namespace Atlas
     void VulkanRendererAPI::CreateFramebuffers()
     {
         const VulkanContext& context = static_cast<const VulkanContext&>(Renderer::GetGraphicsContext());
-        const vk::raii::Device&     device                 = context.GetDevice();
-        const vk::SurfaceFormatKHR& swapChainSurfaceFormat = context.GetSwapChainSurfaceFormat();
+        const vk::raii::Device&         device                 = context.GetDevice();
+        const vk::raii::PhysicalDevice& physicalDevice         = context.GetPhysicalDevice();
+        const vk::SurfaceFormatKHR&     swapChainSurfaceFormat = context.GetSwapChainSurfaceFormat();
+        const vk::Format&               depthFormat            = context.GetDepthFormat();
 
         uint32_t framesInFlight = m_FrameManager->GetFramesInFlight();
 
+        // Color
         m_FramebufferColorImages    .clear();
         m_FramebufferColorMemories  .clear();
         m_FramebufferColorImageViews.clear();
@@ -53,9 +56,20 @@ namespace Atlas
         m_FramebufferColorMemories  .reserve(framesInFlight);
         m_FramebufferColorImageViews.reserve(framesInFlight);
 
+        // Depth
+
+        m_FramebufferDepthImages    .clear();
+        m_FramebufferDepthMemories  .clear();
+        m_FramebufferDepthImageViews.clear();
+
+        m_FramebufferDepthImages    .reserve(framesInFlight);
+        m_FramebufferDepthMemories  .reserve(framesInFlight);
+        m_FramebufferDepthImageViews.reserve(framesInFlight);
+
         for (uint32_t i = 0; i < framesInFlight; ++i)
         {
-            vk::ImageCreateInfo imageInfo{
+            // Color
+            vk::ImageCreateInfo colorImageInfo{
                 .imageType     = vk::ImageType::e2D,
                 .format        = swapChainSurfaceFormat.format,
                 .extent        = { m_FramebufferExtent.width, m_FramebufferExtent.height, 1 },
@@ -68,18 +82,18 @@ namespace Atlas
                 .initialLayout = vk::ImageLayout::eUndefined
             };
 
-            m_FramebufferColorImages.emplace_back(device, imageInfo);
+            m_FramebufferColorImages.emplace_back(device, colorImageInfo);
 
-            vk::MemoryRequirements memReqs = m_FramebufferColorImages[i].getMemoryRequirements();
-            vk::MemoryAllocateInfo allocInfo{
-                .allocationSize  = memReqs.size,
-                .memoryTypeIndex = VulkanUtils::FindMemoryType(memReqs.memoryTypeBits, vk::MemoryPropertyFlagBits::eDeviceLocal)
+            vk::MemoryRequirements colorMemReqs = m_FramebufferColorImages[i].getMemoryRequirements();
+            vk::MemoryAllocateInfo colorAllocInfo{
+                .allocationSize  = colorMemReqs.size,
+                .memoryTypeIndex = VulkanUtils::FindMemoryType(physicalDevice, colorMemReqs.memoryTypeBits, vk::MemoryPropertyFlagBits::eDeviceLocal)
             };
 
-            m_FramebufferColorMemories.emplace_back(device, allocInfo);
+            m_FramebufferColorMemories.emplace_back(device, colorAllocInfo);
             m_FramebufferColorImages[i].bindMemory(*m_FramebufferColorMemories[i], 0);
 
-            vk::ImageViewCreateInfo viewInfo{
+            vk::ImageViewCreateInfo colorViewInfo{
                 .image            = *m_FramebufferColorImages[i],
                 .viewType         = vk::ImageViewType::e2D,
                 .format           = swapChainSurfaceFormat.format,
@@ -92,7 +106,47 @@ namespace Atlas
                 }
             };
 
-            m_FramebufferColorImageViews.emplace_back(device, viewInfo);
+            m_FramebufferColorImageViews.emplace_back(device, colorViewInfo);
+
+            // Depth
+            vk::ImageCreateInfo depthImageInfo{
+                .imageType     = vk::ImageType::e2D,
+                .format        = depthFormat,
+                .extent        = { m_FramebufferExtent.width, m_FramebufferExtent.height, 1 },
+                .mipLevels     = 1,
+                .arrayLayers   = 1,
+                .samples       = vk::SampleCountFlagBits::e1,
+                .tiling        = vk::ImageTiling::eOptimal,
+                .usage         = vk::ImageUsageFlagBits::eDepthStencilAttachment,
+                .sharingMode   = vk::SharingMode::eExclusive,
+                .initialLayout = vk::ImageLayout::eUndefined
+            };
+
+            m_FramebufferDepthImages.emplace_back(device, depthImageInfo);
+
+            vk::MemoryRequirements depthMemReqs = m_FramebufferDepthImages[i].getMemoryRequirements();
+            vk::MemoryAllocateInfo depthAllocInfo{
+                .allocationSize  = depthMemReqs.size,
+                .memoryTypeIndex = VulkanUtils::FindMemoryType(physicalDevice, depthMemReqs.memoryTypeBits, vk::MemoryPropertyFlagBits::eDeviceLocal)
+            };
+
+            m_FramebufferDepthMemories.emplace_back(device, depthAllocInfo);
+            m_FramebufferDepthImages[i].bindMemory(*m_FramebufferDepthMemories[i], 0);
+
+            vk::ImageViewCreateInfo depthViewInfo{
+                .image            = *m_FramebufferDepthImages[i],
+                .viewType         = vk::ImageViewType::e2D,
+                .format           = depthFormat,
+                .subresourceRange = {
+                    .aspectMask     = vk::ImageAspectFlagBits::eDepth,
+                    .baseMipLevel   = 0,
+                    .levelCount     = 1,
+                    .baseArrayLayer = 0,
+                    .layerCount     = 1
+                }
+            };
+
+            m_FramebufferDepthImageViews.emplace_back(device, depthViewInfo);
         }
     }
 
@@ -139,19 +193,21 @@ namespace Atlas
         auto& commandBuffer = m_FrameManager->GetCommandBuffer(m_FrameIndex);
         commandBuffer.begin({});
 
+        // Color
         TransitionImageLayout(
             *m_FramebufferColorImages[m_FrameIndex],
             vk::ImageLayout::eUndefined,
             vk::ImageLayout::eColorAttachmentOptimal,
-            {},                                                  // srcAccessMask (no need to wait for previous operations)
-            vk::AccessFlagBits2::eColorAttachmentWrite,          // dstAccessMask
-            vk::PipelineStageFlagBits2::eColorAttachmentOutput,  // srcStage
-            vk::PipelineStageFlagBits2::eColorAttachmentOutput   // dstStage
+            {},
+            vk::AccessFlagBits2::eColorAttachmentWrite,
+            vk::PipelineStageFlagBits2::eColorAttachmentOutput,
+            vk::PipelineStageFlagBits2::eColorAttachmentOutput,
+            vk::ImageAspectFlagBits::eColor
         );
 
         vk::ClearValue clearColor = vk::ClearColorValue(0.0f, 0.0f, 0.0f, 1.0f);
 
-        vk::RenderingAttachmentInfo attachmentInfo = {
+        vk::RenderingAttachmentInfo colorAttachmentInfo = {
             .imageView   = *m_FramebufferColorImageViews[m_FrameIndex],
             .imageLayout = vk::ImageLayout::eColorAttachmentOptimal,
             .loadOp      = vk::AttachmentLoadOp::eClear,
@@ -159,6 +215,29 @@ namespace Atlas
             .clearValue  = clearColor
         };
 
+        // Depth
+        TransitionImageLayout(
+            *m_FramebufferDepthImages[m_FrameIndex],
+            vk::ImageLayout::eUndefined,
+            vk::ImageLayout::eDepthAttachmentOptimal,
+            vk::AccessFlagBits2::eDepthStencilAttachmentWrite,
+            vk::AccessFlagBits2::eDepthStencilAttachmentWrite,
+            vk::PipelineStageFlagBits2::eEarlyFragmentTests | vk::PipelineStageFlagBits2::eLateFragmentTests,
+            vk::PipelineStageFlagBits2::eEarlyFragmentTests | vk::PipelineStageFlagBits2::eLateFragmentTests,
+            vk::ImageAspectFlagBits::eDepth
+        );
+
+        vk::ClearValue clearDepth = vk::ClearDepthStencilValue(1.0f, 0);
+
+        vk::RenderingAttachmentInfo depthAttachmentInfo = {
+            .imageView   = *m_FramebufferDepthImageViews[m_FrameIndex],
+            .imageLayout = vk::ImageLayout::eDepthAttachmentOptimal,
+            .loadOp      = vk::AttachmentLoadOp::eClear,
+            .storeOp     = vk::AttachmentStoreOp::eDontCare,
+            .clearValue  = clearDepth
+        };
+
+        // Rendering info
         vk::RenderingInfo renderingInfo = {
             .renderArea = {
                 .offset = { 0, 0 },
@@ -166,7 +245,8 @@ namespace Atlas
         },
             .layerCount           = 1,
             .colorAttachmentCount = 1,
-            .pColorAttachments    = &attachmentInfo
+            .pColorAttachments    = &colorAttachmentInfo,
+            .pDepthAttachment     = &depthAttachmentInfo
         };
 
         commandBuffer.beginRendering(renderingInfo);
@@ -187,10 +267,11 @@ namespace Atlas
             *m_FramebufferColorImages[m_FrameIndex],
             vk::ImageLayout::eColorAttachmentOptimal,
             vk::ImageLayout::eShaderReadOnlyOptimal,
-            vk::AccessFlagBits2::eColorAttachmentWrite,                // srcAccessMask
-            vk::AccessFlagBits2::eShaderRead,                          // dstAccessMask
-            vk::PipelineStageFlagBits2::eColorAttachmentOutput,        // srcStage
-            vk::PipelineStageFlagBits2::eFragmentShader                // dstStage
+            vk::AccessFlagBits2::eColorAttachmentWrite,
+            vk::AccessFlagBits2::eShaderRead,
+            vk::PipelineStageFlagBits2::eColorAttachmentOutput,
+            vk::PipelineStageFlagBits2::eFragmentShader,
+            vk::ImageAspectFlagBits::eColor
         );
     }
 
@@ -206,10 +287,11 @@ namespace Atlas
             swapChainImages[m_ImageIndex],
             vk::ImageLayout::eUndefined,
             vk::ImageLayout::eColorAttachmentOptimal,
-            {},                                                  // srcAccessMask (no need to wait for previous operations)
-            vk::AccessFlagBits2::eColorAttachmentWrite,          // dstAccessMask
-            vk::PipelineStageFlagBits2::eColorAttachmentOutput,  // srcStage
-            vk::PipelineStageFlagBits2::eColorAttachmentOutput   // dstStage
+            {},
+            vk::AccessFlagBits2::eColorAttachmentWrite,
+            vk::PipelineStageFlagBits2::eColorAttachmentOutput,
+            vk::PipelineStageFlagBits2::eColorAttachmentOutput,
+            vk::ImageAspectFlagBits::eColor
         );
 
         vk::ClearValue clearColor = vk::ClearColorValue(0.0f, 0.0f, 0.0f, 1.0f);
@@ -249,10 +331,11 @@ namespace Atlas
             swapChainImages[m_ImageIndex],
             vk::ImageLayout::eColorAttachmentOptimal,
             vk::ImageLayout::ePresentSrcKHR,
-            vk::AccessFlagBits2::eColorAttachmentWrite,                // srcAccessMask
-            {},                                                        // dstAccessMask
-            vk::PipelineStageFlagBits2::eColorAttachmentOutput,        // srcStage
-            vk::PipelineStageFlagBits2::eBottomOfPipe                  // dstStage
+            vk::AccessFlagBits2::eColorAttachmentWrite,
+            {},
+            vk::PipelineStageFlagBits2::eColorAttachmentOutput,
+            vk::PipelineStageFlagBits2::eBottomOfPipe,
+            vk::ImageAspectFlagBits::eColor
         );
 
         EndFrame();
@@ -368,26 +451,27 @@ namespace Atlas
     }
 
     void VulkanRendererAPI::TransitionImageLayout(
-        const vk::Image&              image,
-        vk::ImageLayout               old_layout,
-        vk::ImageLayout               new_layout,
-        vk::AccessFlags2              src_access_mask,
-        vk::AccessFlags2              dst_access_mask,
-        vk::PipelineStageFlags2       src_stage_mask,
-        vk::PipelineStageFlags2       dst_stage_mask)
+        const vk::Image&        image,
+        vk::ImageLayout         oldLayout,
+        vk::ImageLayout         newLayout,
+        vk::AccessFlags2        srcAccessMask,
+        vk::AccessFlags2        dstAccessMask,
+        vk::PipelineStageFlags2 srcStageMask,
+        vk::PipelineStageFlags2 dstStageMask,
+        vk::ImageAspectFlags    imageAspectFlags)
     {
         vk::ImageMemoryBarrier2 barrier = {
-            .srcStageMask        = src_stage_mask,
-            .srcAccessMask       = src_access_mask,
-            .dstStageMask        = dst_stage_mask,
-            .dstAccessMask       = dst_access_mask,
-            .oldLayout           = old_layout,
-            .newLayout           = new_layout,
+            .srcStageMask        = srcStageMask,
+            .srcAccessMask       = srcAccessMask,
+            .dstStageMask        = dstStageMask,
+            .dstAccessMask       = dstAccessMask,
+            .oldLayout           = oldLayout,
+            .newLayout           = newLayout,
             .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
             .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
             .image               = image,
             .subresourceRange    = {
-                   .aspectMask     = vk::ImageAspectFlagBits::eColor,
+                   .aspectMask     = imageAspectFlags,
                    .baseMipLevel   = 0,
                    .levelCount     = 1,
                    .baseArrayLayer = 0,
