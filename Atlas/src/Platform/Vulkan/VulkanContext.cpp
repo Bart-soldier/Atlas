@@ -164,21 +164,22 @@ namespace Atlas
         vk::StructureChain<vk::PhysicalDeviceFeatures2, vk::PhysicalDeviceVulkan12Features, vk::PhysicalDeviceVulkan13Features, vk::PhysicalDeviceExtendedDynamicStateFeaturesEXT> featureChain = {
             { // vk::PhysicalDeviceFeatures2
                 .features = {
-                    .samplerAnisotropy = true,
-                    .shaderSampledImageArrayDynamicIndexing = true
+                    .independentBlend                       = vk::True,
+                    .samplerAnisotropy                      = vk::True,
+                    .shaderSampledImageArrayDynamicIndexing = vk::True
                 }
             },
             { // vk::PhysicalDeviceVulkan12Features
-                .descriptorBindingSampledImageUpdateAfterBind = true,
-                .descriptorBindingPartiallyBound              = true,
-                .runtimeDescriptorArray                       = true
+                .descriptorBindingSampledImageUpdateAfterBind = vk::True,
+                .descriptorBindingPartiallyBound              = vk::True,
+                .runtimeDescriptorArray                       = vk::True
             },
             { // vk::PhysicalDeviceVulkan13Features
-                .synchronization2 = true,
-                .dynamicRendering = true
+                .synchronization2 = vk::True,
+                .dynamicRendering = vk::True
             },
             { // vk::PhysicalDeviceExtendedDynamicStateFeaturesEXT
-                .extendedDynamicState = true
+                .extendedDynamicState = vk::True
             }
         };
 

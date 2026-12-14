@@ -64,13 +64,13 @@ namespace Atlas
 
 		// Viewport related
 		EditorCamera m_EditorCamera;
-		glm::vec2    m_ViewportSize        = { 0.0f, 0.0f };
-		glm::vec2    m_ViewportBounds[2]   = { { 0.0f, 0.0f }, { 0.0f, 0.0f } };
-		bool         m_ViewportFocused     = false;
-		bool         m_ViewportHovered     = false;
-		bool         m_ViewportInvalidated = false;
-		Entity*      m_HoveredEntity       = nullptr;
-		int          m_GizmoType           = -1;
+		glm::vec2    m_ViewportMousePosition = { 0.0f, 0.0f };
+		glm::vec2    m_ViewportSize          = { 0.0f, 0.0f };
+		glm::vec2    m_ViewportBounds[2]     = { { 0.0f, 0.0f }, { 0.0f, 0.0f } };
+		bool         m_ViewportFocused       = false;
+		bool         m_ViewportHovered       = false;
+		bool         m_ViewportInvalidated   = false;
+		int          m_GizmoType             = -1;
 
 		// For synchronisation purposes
 		std::vector<std::function<void()>> m_DeferredOperations;

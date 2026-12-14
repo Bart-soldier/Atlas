@@ -272,6 +272,11 @@ namespace Atlas
 		s_RendererAPI->SetFramebuffer(texture);
 	}
 
+	void Renderer::RequestEntityReadback(int32_t x, int32_t y, std::function<void(int32_t)> onComplete)
+	{
+		s_RendererAPI->RequestEntityReadback(x, y, onComplete);
+	}
+
 	void Renderer::ResetStats()
 	{
 		memset(&s_RendererData.Stats, 0, sizeof(Statistics));

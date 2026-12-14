@@ -43,10 +43,16 @@ VSOutput vertMain(VSInput input) {
     return output;
 }
 
+struct PSOutput
+{
+    float4 Color    : SV_Target0;
+    int    EntityID : SV_Target1;
+};
+
 Sampler2D u_Textures[32];
 
 [shader("fragment")]
-float4 fragMain(VSOutput vertexInput) : SV_Target
+PSOutput fragMain(VSOutput vertexInput)
 {
     float4 texColor = vertexInput.v_Color * u_Textures[vertexInput.v_TexIndex].Sample(vertexInput.v_TexCoord * vertexInput.v_TilingFactor);
 
@@ -55,5 +61,8 @@ float4 fragMain(VSOutput vertexInput) : SV_Target
         discard;
     }
 
-    return texColor;
+    PSOutput output;
+    output.Color    = texColor;
+    output.EntityID = vertexInput.v_EntityID;
+    return output;
 }

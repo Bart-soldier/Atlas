@@ -24,8 +24,10 @@ namespace Atlas
 		virtual bool  ResizeFramebuffer(uint32_t width, uint32_t height)       override;
 		virtual void* GetFramebuffer()                                   const override;
 		virtual void  SetFramebuffer(void* framebuffer)                        override;
+
+		virtual void RequestEntityReadback(int32_t x, int32_t y, std::function<void(int32_t)> onComplete = nullptr) override;
 		
-		virtual void WaitIdle          () override;
+		virtual void WaitIdle()      override;
 		virtual void WindowResized() override;
 
 		virtual void BeginGraphicsRenderingPass(const GraphicsPipeline& graphicsPipeline, const Descriptor& descriptor) override;
@@ -79,8 +81,28 @@ namespace Atlas
 		std::vector<vk::raii::DeviceMemory> m_FramebufferColorMemories;
 		std::vector<vk::raii::ImageView>    m_FramebufferColorImageViews;
 
+		std::vector<vk::raii::Image>        m_FramebufferEntityImages;
+		std::vector<vk::raii::DeviceMemory> m_FramebufferEntityMemories;
+		std::vector<vk::raii::ImageView>    m_FramebufferEntityImageViews;
+
 		std::vector<vk::raii::Image>        m_FramebufferDepthImages;
 		std::vector<vk::raii::DeviceMemory> m_FramebufferDepthMemories;
 		std::vector<vk::raii::ImageView>    m_FramebufferDepthImageViews;
+
+		void CreateEntityStagingBuffers();
+
+		std::vector<vk::raii::Buffer>       m_EntityStagingBuffers;
+		std::vector<vk::raii::DeviceMemory> m_EntityStagingMemories;
+
+		struct EntityReadbackRequest
+		{
+			int32_t                      x = 0;
+			int32_t                      y = 0;
+			std::function<void(int32_t)> onComplete = nullptr;
+			bool                         requested  = false;
+			bool                         completed  = false;
+		};
+
+		std::vector<EntityReadbackRequest> m_EntityReadbacks;
 	};
 }

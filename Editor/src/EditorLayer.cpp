@@ -75,9 +75,9 @@ namespace Atlas
 
 		// Get mouse position
 		auto [mx, my] = ImGui::GetMousePos();
-		int mouseX = (int)(mx - m_ViewportBounds[0].x);
-		int mouseY = (int)(m_ViewportSize.y - (my - m_ViewportBounds[0].y));
-		m_ViewportHovered = mouseX >= 0 && mouseY >= 0 && mouseX < (int)m_ViewportSize.x && mouseY < (int)m_ViewportSize.y;
+		m_ViewportMousePosition.x = (int)(mx - m_ViewportBounds[0].x);
+		m_ViewportMousePosition.y = (int)(m_ViewportSize.y - (my - m_ViewportBounds[0].y));
+		m_ViewportHovered = m_ViewportMousePosition.x >= 0 && m_ViewportMousePosition.y >= 0 && m_ViewportMousePosition.x < (int)m_ViewportSize.x && m_ViewportMousePosition.y < (int)m_ViewportSize.y;
 
 		// Render
 		Renderer::ResetStats();
@@ -108,13 +108,6 @@ namespace Atlas
 				break;
 			}
 		}
-
-		//// Check viewport boundaries
-		//if (m_ViewportHovered)
-		//{
-		//	int pixelData = Renderer::GetEntityIDFromPixel(mouseX, mouseY);
-		//	m_HoveredEntity = pixelData == -1 ? nullptr : m_ActiveScene->GetEntity((entt::entity)pixelData);
-		//}
 
 		Renderer::EndGraphicsRenderingPass();
 	}
@@ -222,14 +215,39 @@ namespace Atlas
 			case Mouse::ButtonLeft:
 				if (IsViewportClickable())
 				{
-					m_SceneHierarchyPanel.SelectEntity(m_HoveredEntity);
+					Renderer::RequestEntityReadback(
+						m_ViewportMousePosition.x,
+						m_ViewportMousePosition.y,
+						[this](int32_t entityID)
+						{
+							Entity* selectedEntity = nullptr;
+
+							if (entityID != -1)
+							{
+								selectedEntity = m_ActiveScene->GetEntity(static_cast<entt::entity>(entityID));
+							}
+
+							m_SceneHierarchyPanel.SelectEntity(selectedEntity);
+						}
+					);
 				}
 				break;
 			case Mouse::ButtonRight:
-				if (IsViewportClickable())
-				{
-					m_SceneHierarchyPanel.SelectEntity(m_HoveredEntity);
-				}
+				Renderer::RequestEntityReadback(
+					m_ViewportMousePosition.x,
+					m_ViewportMousePosition.y,
+					[this](int32_t entityID)
+					{
+						Entity* selectedEntity = nullptr;
+
+						if (entityID != -1)
+						{
+							selectedEntity = m_ActiveScene->GetEntity(static_cast<entt::entity>(entityID));
+						}
+
+						m_SceneHierarchyPanel.SelectEntity(selectedEntity);
+					}
+				);
 				break;
 		}
 
@@ -248,14 +266,6 @@ namespace Atlas
 
 	void EditorLayer::OnDestroyEntity()
 	{
-		m_DeferredOperations.push_back([this]()
-		{
-			if (m_SceneHierarchyPanel.GetSelectedEntity() == m_HoveredEntity)
-			{
-				m_HoveredEntity = nullptr;
-			}
-		});
-
 		m_SceneHierarchyPanel.DestroySelectedEntity();
 	}
 
@@ -449,11 +459,6 @@ namespace Atlas
 		ImGui::Begin("Renderer Stats");
 
 		ImGui::Text("API: %s", Renderer::GetAPI() == Renderer::API::Vulkan ? "Vulkan" : "None");
-
-		std::string name = "None";
-		//if (m_HoveredEntity && m_HoveredEntity->HasComponent<TagComponent>())
-		//	name = m_HoveredEntity->GetComponent<TagComponent>().Tag;
-		ImGui::Text("Hovered Entity: %s", name.c_str());
 
 		auto stats = Renderer::GetStats();
 		ImGui::Text("\nDraw Calls: %d",    stats.DrawCalls);
@@ -656,7 +661,6 @@ namespace Atlas
 
 		m_ActiveScene     = m_EditorScene;
 		m_EditorScenePath = path;
-		m_HoveredEntity   = nullptr;
 	}
 
 	void EditorLayer::SaveScene()

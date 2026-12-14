@@ -56,8 +56,16 @@ namespace Atlas
         m_FramebufferColorMemories  .reserve(framesInFlight);
         m_FramebufferColorImageViews.reserve(framesInFlight);
 
-        // Depth
+        // Entity
+        m_FramebufferEntityImages    .clear();
+        m_FramebufferEntityMemories  .clear();
+        m_FramebufferEntityImageViews.clear();
 
+        m_FramebufferEntityImages    .reserve(framesInFlight);
+        m_FramebufferEntityMemories  .reserve(framesInFlight);
+        m_FramebufferEntityImageViews.reserve(framesInFlight);
+
+        // Depth
         m_FramebufferDepthImages    .clear();
         m_FramebufferDepthMemories  .clear();
         m_FramebufferDepthImageViews.clear();
@@ -108,6 +116,46 @@ namespace Atlas
 
             m_FramebufferColorImageViews.emplace_back(device, colorViewInfo);
 
+            // Entity
+            vk::ImageCreateInfo entityImageInfo{
+                .imageType     = vk::ImageType::e2D,
+                .format        = vk::Format::eR32Sint,
+                .extent        = { m_FramebufferExtent.width, m_FramebufferExtent.height, 1 },
+                .mipLevels     = 1,
+                .arrayLayers   = 1,
+                .samples       = vk::SampleCountFlagBits::e1,
+                .tiling        = vk::ImageTiling::eOptimal,
+                .usage         = vk::ImageUsageFlagBits::eColorAttachment | vk::ImageUsageFlagBits::eTransferSrc,
+                .sharingMode   = vk::SharingMode::eExclusive,
+                .initialLayout = vk::ImageLayout::eUndefined
+            };
+
+            m_FramebufferEntityImages.emplace_back(device, entityImageInfo);
+
+            vk::MemoryRequirements entityMemReqs = m_FramebufferEntityImages[i].getMemoryRequirements();
+            vk::MemoryAllocateInfo entityAllocInfo{
+                .allocationSize  = entityMemReqs.size,
+                .memoryTypeIndex = VulkanUtils::FindMemoryType(physicalDevice, entityMemReqs.memoryTypeBits, vk::MemoryPropertyFlagBits::eDeviceLocal)
+            };
+
+            m_FramebufferEntityMemories.emplace_back(device, entityAllocInfo);
+            m_FramebufferEntityImages[i].bindMemory(*m_FramebufferEntityMemories[i], 0);
+
+            vk::ImageViewCreateInfo entityViewInfo{
+                .image            = *m_FramebufferEntityImages[i],
+                .viewType         = vk::ImageViewType::e2D,
+                .format           = vk::Format::eR32Sint,
+                .subresourceRange = {
+                    .aspectMask     = vk::ImageAspectFlagBits::eColor,
+                    .baseMipLevel   = 0,
+                    .levelCount     = 1,
+                    .baseArrayLayer = 0,
+                    .layerCount     = 1
+                }
+            };
+
+            m_FramebufferEntityImageViews.emplace_back(device, entityViewInfo);
+
             // Depth
             vk::ImageCreateInfo depthImageInfo{
                 .imageType     = vk::ImageType::e2D,
@@ -148,6 +196,45 @@ namespace Atlas
 
             m_FramebufferDepthImageViews.emplace_back(device, depthViewInfo);
         }
+
+        m_EntityReadbacks.resize(framesInFlight);
+        CreateEntityStagingBuffers();
+    }
+
+    void VulkanRendererAPI::CreateEntityStagingBuffers()
+    {
+        const VulkanContext& context = static_cast<const VulkanContext&>(Renderer::GetGraphicsContext());
+	    const vk::raii::Device&         device         = context.GetDevice();
+	    const vk::raii::PhysicalDevice& physicalDevice = context.GetPhysicalDevice();
+
+	    uint32_t framesInFlight = m_FrameManager->GetFramesInFlight();
+
+	    m_EntityStagingBuffers .clear();
+	    m_EntityStagingMemories.clear();
+	    m_EntityStagingBuffers .reserve(framesInFlight);
+	    m_EntityStagingMemories.reserve(framesInFlight);
+
+	    for (uint32_t i = 0; i < framesInFlight; ++i)
+	    {
+		    vk::BufferCreateInfo bufferInfo{
+			    .size        = sizeof(int32_t),
+			    .usage       = vk::BufferUsageFlagBits::eTransferDst,
+			    .sharingMode = vk::SharingMode::eExclusive
+		    };
+		    m_EntityStagingBuffers.emplace_back(device, bufferInfo);
+
+		    vk::MemoryRequirements memReqs = m_EntityStagingBuffers[i].getMemoryRequirements();
+		    vk::MemoryAllocateInfo allocInfo{
+			    .allocationSize  = memReqs.size,
+			    .memoryTypeIndex = VulkanUtils::FindMemoryType(
+				    physicalDevice,
+				    memReqs.memoryTypeBits,
+				    vk::MemoryPropertyFlagBits::eHostVisible | vk::MemoryPropertyFlagBits::eHostCoherent
+			    )
+		    };
+		    m_EntityStagingMemories.emplace_back(device, allocInfo);
+		    m_EntityStagingBuffers[i].bindMemory(*m_EntityStagingMemories[i], 0);
+	    }
     }
 
     void VulkanRendererAPI::RecreateFramebuffers()
@@ -164,6 +251,15 @@ namespace Atlas
     void VulkanRendererAPI::SetFramebuffer(void* framebuffer)
     {
         m_Framebuffer = framebuffer;
+    }
+
+    void VulkanRendererAPI::RequestEntityReadback(int32_t x, int32_t y, std::function<void(int32_t)> onComplete)
+    {
+        auto& readback = m_EntityReadbacks[m_FrameIndex];
+        readback.x          = x;
+        readback.y          = y;
+        readback.onComplete = std::move(onComplete);
+        readback.requested  = true;
     }
 
     bool VulkanRendererAPI::ResizeFramebuffer(uint32_t width, uint32_t height)
@@ -215,6 +311,28 @@ namespace Atlas
             .clearValue  = clearColor
         };
 
+        // Entity
+        TransitionImageLayout(
+            *m_FramebufferEntityImages[m_FrameIndex],
+            vk::ImageLayout::eUndefined,
+            vk::ImageLayout::eColorAttachmentOptimal,
+            {},
+            vk::AccessFlagBits2::eColorAttachmentWrite,
+            vk::PipelineStageFlagBits2::eTopOfPipe,
+            vk::PipelineStageFlagBits2::eColorAttachmentOutput,
+            vk::ImageAspectFlagBits::eColor
+        );
+
+        vk::ClearValue clearEntity = vk::ClearColorValue(-1.0f, 0.0f, 0.0f, 0.0f);
+
+        vk::RenderingAttachmentInfo entityAttachmentInfo = {
+            .imageView   = *m_FramebufferEntityImageViews[m_FrameIndex],
+            .imageLayout = vk::ImageLayout::eColorAttachmentOptimal,
+            .loadOp      = vk::AttachmentLoadOp::eClear,
+            .storeOp     = vk::AttachmentStoreOp::eStore,
+            .clearValue  = clearEntity
+        };
+
         // Depth
         TransitionImageLayout(
             *m_FramebufferDepthImages[m_FrameIndex],
@@ -238,14 +356,19 @@ namespace Atlas
         };
 
         // Rendering info
+        const std::array<vk::RenderingAttachmentInfo, 2> colorAttachments = {
+            colorAttachmentInfo,
+            entityAttachmentInfo
+        };
+
         vk::RenderingInfo renderingInfo = {
             .renderArea = {
                 .offset = { 0, 0 },
                 .extent = m_FramebufferExtent
         },
             .layerCount           = 1,
-            .colorAttachmentCount = 1,
-            .pColorAttachments    = &colorAttachmentInfo,
+            .colorAttachmentCount = static_cast<uint32_t>(colorAttachments.size()),
+            .pColorAttachments    = colorAttachments.data(),
             .pDepthAttachment     = &depthAttachmentInfo
         };
 
@@ -273,6 +396,45 @@ namespace Atlas
             vk::PipelineStageFlagBits2::eFragmentShader,
             vk::ImageAspectFlagBits::eColor
         );
+
+        TransitionImageLayout(
+            *m_FramebufferEntityImages[m_FrameIndex],
+            vk::ImageLayout::eColorAttachmentOptimal,
+            vk::ImageLayout::eTransferSrcOptimal,
+            vk::AccessFlagBits2::eColorAttachmentWrite,
+            vk::AccessFlagBits2::eTransferRead,
+            vk::PipelineStageFlagBits2::eColorAttachmentOutput,
+            vk::PipelineStageFlagBits2::eTransfer,
+            vk::ImageAspectFlagBits::eColor
+        );
+
+        auto& readback = m_EntityReadbacks[m_FrameIndex];
+        if (readback.requested && m_FramebufferExtent.width > 0 && m_FramebufferExtent.height > 0)
+        {
+            vk::BufferImageCopy copyRegion{
+                .bufferOffset      = 0,
+                .bufferRowLength   = 0,
+                .bufferImageHeight = 0,
+                .imageSubresource  = {
+                    .aspectMask     = vk::ImageAspectFlagBits::eColor,
+                    .mipLevel       = 0,
+                    .baseArrayLayer = 0,
+                    .layerCount     = 1
+                },
+                .imageOffset = { readback.x, static_cast<int32_t>(m_FramebufferExtent.height - readback.y - 1), 0 },
+                .imageExtent = { 1, 1, 1 }
+            };
+
+            commandBuffer.copyImageToBuffer(
+                *m_FramebufferEntityImages[m_FrameIndex],
+                vk::ImageLayout::eTransferSrcOptimal,
+                *m_EntityStagingBuffers[m_FrameIndex],
+                copyRegion
+            );
+
+            readback.requested = false;
+            readback.completed = true;
+        }
     }
 
     void VulkanRendererAPI::BeginImGuiRenderingPass()
@@ -358,6 +520,25 @@ namespace Atlas
         if (fenceResult != vk::Result::eSuccess)
         {
             ATLAS_CORE_CRITICAL("Failed to wait for fence!");
+        }
+
+        auto& readback = m_EntityReadbacks[m_FrameIndex];
+        if (readback.completed)
+        {
+            int32_t entityID;
+
+            void* mapped = m_EntityStagingMemories[m_FrameIndex].mapMemory(0, sizeof(int32_t));
+            std::memcpy(&entityID, mapped, sizeof(int32_t));
+            m_EntityStagingMemories[m_FrameIndex].unmapMemory();
+
+            readback.completed = false;
+
+            if (readback.onComplete)
+            {
+                auto callback = std::move(readback.onComplete);
+                readback.onComplete = nullptr;
+                callback(entityID);
+            }
         }
 
         auto [result, imageIndex] = swapChain.acquireNextImage(UINT64_MAX, *m_FrameManager->GetPresentCompleteSemaphore(m_FrameIndex), nullptr);

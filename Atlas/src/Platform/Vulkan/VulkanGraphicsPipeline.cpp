@@ -64,25 +64,31 @@ namespace Atlas
 		    .stencilTestEnable     = vk::False
 		};
 
-		vk::PipelineColorBlendAttachmentState colorBlendAttachment {
-			.blendEnable         = vk::True,
-			.srcColorBlendFactor = vk::BlendFactor::eSrcAlpha,
-			.dstColorBlendFactor = vk::BlendFactor::eOneMinusSrcAlpha,
-			.colorBlendOp        = vk::BlendOp::eAdd,
-			.srcAlphaBlendFactor = vk::BlendFactor::eOne,
-			.dstAlphaBlendFactor = vk::BlendFactor::eZero,
-			.alphaBlendOp        = vk::BlendOp::eAdd,
-			.colorWriteMask      = vk::ColorComponentFlagBits::eR |
-							       vk::ColorComponentFlagBits::eG |
-							       vk::ColorComponentFlagBits::eB |
-							       vk::ColorComponentFlagBits::eA
-		};
+		const std::array<vk::PipelineColorBlendAttachmentState, 2> colorBlendAttachments{ {
+			{
+				.blendEnable         = vk::True,
+				.srcColorBlendFactor = vk::BlendFactor::eSrcAlpha,
+				.dstColorBlendFactor = vk::BlendFactor::eOneMinusSrcAlpha,
+				.colorBlendOp        = vk::BlendOp::eAdd,
+				.srcAlphaBlendFactor = vk::BlendFactor::eOne,
+				.dstAlphaBlendFactor = vk::BlendFactor::eZero,
+				.alphaBlendOp        = vk::BlendOp::eAdd,
+				.colorWriteMask      = vk::ColorComponentFlagBits::eR |
+									   vk::ColorComponentFlagBits::eG |
+									   vk::ColorComponentFlagBits::eB |
+									   vk::ColorComponentFlagBits::eA
+			},
+			{
+				.blendEnable         = vk::False,
+				.colorWriteMask      = vk::ColorComponentFlagBits::eR
+			}
+		} };
 
 		vk::PipelineColorBlendStateCreateInfo colorBlending {
 			.logicOpEnable   = vk::False,
 			.logicOp         = vk::LogicOp::eCopy,
-			.attachmentCount = 1,
-			.pAttachments    = &colorBlendAttachment
+			.attachmentCount = static_cast<uint32_t>(colorBlendAttachments.size()),
+			.pAttachments    = colorBlendAttachments.data()
 		};
 
 		const std::array<vk::DynamicState, 2> dynamicStates = {
@@ -102,6 +108,11 @@ namespace Atlas
 		};
 		m_Layout = vk::raii::PipelineLayout(device, pipelineLayoutInfo);
 
+		const std::array<vk::Format, 2> colorAttachmentFormats = {
+			swapChainSurfaceFormat.format,
+			vk::Format::eR32Sint
+		};
+
 		vk::StructureChain<vk::GraphicsPipelineCreateInfo, vk::PipelineRenderingCreateInfo> pipelineCreateInfoChain = {
 			{
 				.stageCount              = 2,
@@ -118,8 +129,8 @@ namespace Atlas
 				.renderPass              = nullptr
 			},
 			{
-				.colorAttachmentCount    = 1,
-				.pColorAttachmentFormats = &swapChainSurfaceFormat.format,
+				.colorAttachmentCount    = static_cast<uint32_t>(colorAttachmentFormats.size()),
+				.pColorAttachmentFormats = colorAttachmentFormats.data(),
 				.depthAttachmentFormat   = depthFormat
 			}
 		};

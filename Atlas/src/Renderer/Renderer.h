@@ -36,6 +36,8 @@ namespace Atlas
 		static void* GetFramebuffer();
 		static void  SetFramebuffer(void* framebuffer);
 
+		static void RequestEntityReadback(int32_t x, int32_t y, std::function<void(int32_t)> onComplete = nullptr);
+
 		static void WaitIdle();
 		static void WindowResized();
 
