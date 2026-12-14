@@ -4,6 +4,7 @@
 #include "Atlas/src/Renderer/EditorCamera.h"
 #include "Atlas/src/Renderer/Texture.h"
 #include "Atlas/src/Renderer/SubTexture2D.h"
+#include "Atlas/src/Renderer/Framebuffer.h"
 
 #include "Atlas/src/Scene/Components.h"
 
@@ -33,10 +34,13 @@ namespace Atlas
 		static void SetAPI(const API& api);
 
 		static bool  ResizeFramebuffer(uint32_t width, uint32_t height);
+		// TODO: REMOVE
+		static std::shared_ptr<Framebuffer> GetCurrentFramebuffer();
 		static void* GetFramebuffer();
 		static void  SetFramebuffer(void* framebuffer);
+		// END TODO
 
-		static void RequestEntityReadback(int32_t x, int32_t y, std::function<void(int32_t)> onComplete = nullptr);
+		static void RequestEntityIDFromPixel(int x, int y, std::function<void(const int32_t&)> callback = nullptr);
 
 		static void WaitIdle();
 		static void WindowResized();
@@ -92,6 +96,7 @@ namespace Atlas
 		static void InitQuadData();
 		static void InitUniforms();
 		static void InitTextures();
+		static void InitFramebuffers();
 		static void InitGraphicsPipelines();
 
 		static void SetUniformBuffers(const glm::mat4& cameraProjection, const glm::mat4& cameraView, const glm::vec3& cameraPosition);

@@ -13,6 +13,7 @@
 #include "Atlas/src/Renderer/Shader.h"
 #include "Atlas/src/Renderer/GraphicsPipeline.h"
 #include "Atlas/src/Renderer/Descriptor.h"
+#include "Atlas/src/Renderer/Framebuffer.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
@@ -52,6 +53,10 @@ namespace Atlas
 		static constexpr uint32_t MaxQuadVertices = MaxQuads * 4;
 		static constexpr uint32_t MaxQuadIndices  = MaxQuads * 6;
 		static constexpr uint32_t MaxTextureSlots = 32;
+
+		std::shared_ptr<Framebuffer> Framebuffer;
+		uint32_t ColorAttachmentIndex;
+		uint32_t EntityIDAttachmentIndex;
 
 		std::shared_ptr<GraphicsPipeline> SpriteRenderer;
 
@@ -108,6 +113,7 @@ namespace Atlas
 		InitQuadData();
 		InitUniforms();
 		InitTextures();
+		InitFramebuffers();
 		InitGraphicsPipelines();
 	}
 
@@ -171,6 +177,41 @@ namespace Atlas
 		s_RendererData.TextureSlots[0] = s_RendererData.WhiteTexture;
 	}
 
+	void Renderer::InitFramebuffers()
+	{
+		FramebufferSpecification fbSpec;
+		Application& app = Application::Get();
+		// TODO: Tie to swap chain?
+		// m_FramebufferExtent = vk::Extent2D{ swapChainExtent.width, swapChainExtent.height };
+		fbSpec.Width  = app.GetWindow().GetWidth();
+		fbSpec.Height = app.GetWindow().GetHeight();
+
+		// Render buffer: Color, EntityID, Depth
+		// TODO: Tie to swap chain?
+		fbSpec.Attachments = {
+			{
+				FramebufferTextureFormat::RGBA8,
+				{ 0.0f, 0.0f, 0.0f, 1.0f },
+				FramebufferUsageBits::SAMPLED,
+				false
+			},
+			{ 
+				FramebufferTextureFormat::RED32I,
+				{ -1.0f, 0.0f, 0.0f, 0.0f },
+				FramebufferUsageBits::TRANSFER_SRC,
+				true
+			},
+			{ 
+				FramebufferTextureFormat::DEPTH32F,
+				{1.0f, 0.0f, 0.0f, 0.0f}
+			}
+		};
+
+		s_RendererData.Framebuffer = Framebuffer::Create(fbSpec);
+		s_RendererData.ColorAttachmentIndex    = 0;
+		s_RendererData.EntityIDAttachmentIndex = 1;
+	}
+
 	void Renderer::InitGraphicsPipelines()
 	{
 		std::vector<std::shared_ptr<Texture2D>> textures(s_RendererData.TextureSlots.size(), s_RendererData.WhiteTexture);
@@ -193,6 +234,7 @@ namespace Atlas
 		s_RendererData.CameraUniformBuffer       = nullptr;
 		s_RendererData.SpriteRendererDescriptors = nullptr;
 
+		s_RendererData.Framebuffer    = nullptr;
 		s_RendererData.SpriteRenderer = nullptr;
 
 		s_RendererData.QuadIndexBuffer  = nullptr;
@@ -229,7 +271,17 @@ namespace Atlas
 
 	bool Renderer::ResizeFramebuffer(uint32_t width, uint32_t height)
 	{
-		return s_RendererAPI->ResizeFramebuffer(width, height);
+		bool resized = false;
+		FramebufferSpecification spec = s_RendererData.Framebuffer->GetSpecification();
+
+		// Zero sized framebuffer is invalid
+		if (width > 0.0f && height > 0.0f && (spec.Width != width || spec.Height != height))
+		{
+			s_RendererData.Framebuffer->Resize(width, height);
+			resized = true;
+		}
+
+		return resized;
 	}
 
 	void Renderer::WaitIdle()
@@ -244,12 +296,20 @@ namespace Atlas
 
 	void Renderer::BeginGraphicsRenderingPass()
 	{
-		s_RendererAPI->BeginGraphicsRenderingPass(*s_RendererData.SpriteRenderer, *s_RendererData.SpriteRendererDescriptors);
+		s_RendererAPI->BeginGraphicsRenderingPass();
+		s_RendererData.Framebuffer->EnableAllAttachments();
+		s_RendererAPI->BindGraphicsPipeline(
+			*s_RendererData.SpriteRenderer,
+			*s_RendererData.SpriteRendererDescriptors,
+			 s_RendererData.Framebuffer->GetSpecification().Width,
+			 s_RendererData.Framebuffer->GetSpecification().Height
+		);
 	}
 
 	void Renderer::EndGraphicsRenderingPass()
 	{
 		s_RendererAPI->EndGraphicsRenderingPass();
+		s_RendererData.Framebuffer->DisableAllAttachments();
 	}
 
 	void Renderer::BeginImGuiRenderingPass()
@@ -262,6 +322,11 @@ namespace Atlas
 		s_RendererAPI->EndImGuiRenderingPass();
 	}
 
+	std::shared_ptr<Framebuffer> Renderer::GetCurrentFramebuffer()
+	{
+		return s_RendererData.Framebuffer;
+	}
+
 	void* Renderer::GetFramebuffer()
 	{
 		return s_RendererAPI->GetFramebuffer();
@@ -272,9 +337,26 @@ namespace Atlas
 		s_RendererAPI->SetFramebuffer(texture);
 	}
 
-	void Renderer::RequestEntityReadback(int32_t x, int32_t y, std::function<void(int32_t)> onComplete)
+	void Renderer::RequestEntityIDFromPixel(int x, int y, std::function<void(const int32_t&)> callback)
 	{
-		s_RendererAPI->RequestEntityReadback(x, y, onComplete);
+		// Translate callback
+		s_RendererData.Framebuffer->RequestPixelRead(
+			s_RendererData.EntityIDAttachmentIndex,
+			x,
+			y,
+			[redirectedCallback = std::move(callback)](const Framebuffer::PixelValue& pixel)
+			{
+				if (!redirectedCallback)
+				{
+					return;
+				}
+
+				if (const int32_t* entityID = std::get_if<int32_t>(&pixel))
+				{
+					redirectedCallback(*entityID);
+				}
+			}
+		);
 	}
 
 	void Renderer::ResetStats()

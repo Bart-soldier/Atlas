@@ -30,6 +30,7 @@
 #include <stdexcept>
 #include <random>
 #include <initializer_list>
+#include <variant>
 
 #include "Atlas/src/Core/Base.h"
 

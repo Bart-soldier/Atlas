@@ -7,6 +7,10 @@
 #include "Atlas/src/Platform/Vulkan/VulkanRendererAPI.h"
 #include "Atlas/src/Platform/Vulkan/VulkanContext.h"
 
+// TODO: REMOVE
+#include "Atlas/src/Platform/Vulkan/VulkanFramebuffer.h"
+
+
 #include <imgui.h>
 #include <backends/imgui_impl_glfw.h>
 #include <backends/imgui_impl_vulkan.h>
@@ -89,7 +93,10 @@ namespace Atlas
 	void VulkanImGuiLayer::SyncViewportTextures(uint32_t framesInFlight)
 	{
 		const auto& rendererAPI = static_cast<const VulkanRendererAPI&>(Renderer::GetRendererAPI());
-		const auto& views = rendererAPI.GetFramebufferColorImageViews(); // Or expose a getter on VulkanRendererAPI
+
+		auto framebuffer = static_cast<VulkanFramebuffer*>(Renderer::GetCurrentFramebuffer().get());
+
+		const auto& views = framebuffer->GetFramebufferColorImageViews(); // Or expose a getter on VulkanRendererAPI
 
 		if (views.size() != framesInFlight)
 			return;

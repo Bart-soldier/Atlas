@@ -215,7 +215,7 @@ namespace Atlas
 			case Mouse::ButtonLeft:
 				if (IsViewportClickable())
 				{
-					Renderer::RequestEntityReadback(
+					Renderer::RequestEntityIDFromPixel(
 						m_ViewportMousePosition.x,
 						m_ViewportMousePosition.y,
 						[this](int32_t entityID)
@@ -233,7 +233,7 @@ namespace Atlas
 				}
 				break;
 			case Mouse::ButtonRight:
-				Renderer::RequestEntityReadback(
+				Renderer::RequestEntityIDFromPixel(
 					m_ViewportMousePosition.x,
 					m_ViewportMousePosition.y,
 					[this](int32_t entityID)

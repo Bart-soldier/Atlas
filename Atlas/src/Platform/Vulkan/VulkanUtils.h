@@ -57,6 +57,56 @@ namespace Atlas::VulkanUtils
 		throw std::runtime_error("Failed to find supported format!");
 	}
 
+	inline void TransitionImageLayout(
+		const vk::CommandBuffer&      commandBuffer,
+		const vk::Image&              image,
+			  vk::ImageLayout         oldLayout,
+			  vk::ImageLayout         newLayout,
+			  vk::AccessFlags2        srcAccessMask,
+			  vk::AccessFlags2        dstAccessMask,
+			  vk::PipelineStageFlags2 srcStageMask,
+			  vk::PipelineStageFlags2 dstStageMask,
+			  vk::ImageAspectFlags    imageAspectFlags,
+			  uint32_t                mipLevels  = 1,
+			  uint32_t                layerCount = 1)
+	{
+		vk::ImageMemoryBarrier2 barrier{
+			.srcStageMask        = srcStageMask,
+			.srcAccessMask       = srcAccessMask,
+			.dstStageMask        = dstStageMask,
+			.dstAccessMask       = dstAccessMask,
+			.oldLayout           = oldLayout,
+			.newLayout           = newLayout,
+			.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+			.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+			.image               = image,
+			.subresourceRange    = {
+				.aspectMask     = imageAspectFlags,
+				.baseMipLevel   = 0,
+				.levelCount     = mipLevels,
+				.baseArrayLayer = 0,
+				.layerCount     = layerCount
+			}
+		};
+
+		vk::DependencyInfo depInfo{
+			.dependencyFlags         = {},
+			.imageMemoryBarrierCount = 1,
+			.pImageMemoryBarriers    = &barrier
+		};
+
+		commandBuffer.pipelineBarrier2(depInfo);
+	}
+
+	inline vk::DependencyInfo MakeImageDependencyInfo(const vk::ImageMemoryBarrier2& barrier)
+	{
+		return {
+			.dependencyFlags         = {},
+			.imageMemoryBarrierCount = 1,
+			.pImageMemoryBarriers    = &barrier
+		};
+	}
+
 	inline std::pair<vk::raii::Buffer, vk::raii::DeviceMemory> CreateBuffer(
 		const vk::raii::Device&        device,
 		const vk::raii::PhysicalDevice physicalDevice,
