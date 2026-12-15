@@ -19,13 +19,7 @@ namespace Atlas
 		void Begin() override;
 		void End()   override;
 
-		void SyncViewportTextures(uint32_t framesInFlight);
-		void ClearViewportTextures();
-
 	private:
 		vk::raii::DescriptorPool m_DescriptorPool = nullptr;
-
-		std::vector<VkDescriptorSet> m_ViewportTextures;
-		std::vector<void*>           m_RegisteredImageViews;
 	};
 }

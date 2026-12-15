@@ -87,6 +87,8 @@ namespace Atlas
 
 		std::shared_ptr<Descriptor> SpriteRendererDescriptors;
 
+		Renderer::RenderBuffers DisplayedRenderBuffer = Renderer::RenderBuffers::Final;
+
 		Renderer::Statistics Stats;
 	};
 
@@ -193,7 +195,8 @@ namespace Atlas
 				FramebufferTextureFormat::RGBA8,
 				{ 0.0f, 0.0f, 0.0f, 1.0f },
 				FramebufferUsageBits::SAMPLED,
-				false
+				false,
+				true
 			},
 			{ 
 				FramebufferTextureFormat::RED32I,
@@ -322,19 +325,25 @@ namespace Atlas
 		s_RendererAPI->EndImGuiRenderingPass();
 	}
 
-	std::shared_ptr<Framebuffer> Renderer::GetCurrentFramebuffer()
+	void Renderer::SetDisplayedBuffer(RenderBuffers bufferType)
 	{
-		return s_RendererData.Framebuffer;
+		s_RendererData.DisplayedRenderBuffer = bufferType;
 	}
 
-	void* Renderer::GetFramebuffer()
+	const Renderer::RenderBuffers& Renderer::GetDisplayedBuffer()
 	{
-		return s_RendererAPI->GetFramebuffer();
+		return s_RendererData.DisplayedRenderBuffer;
 	}
 
-	void Renderer::SetFramebuffer(void* texture)
+	void* Renderer::GetDisplayedRenderBufferID()
 	{
-		s_RendererAPI->SetFramebuffer(texture);
+		if (s_RendererData.DisplayedRenderBuffer == RenderBuffers::Final)
+		{
+			return s_RendererData.Framebuffer->GetColorAttachmentRendererID(s_RendererData.ColorAttachmentIndex);
+		}
+
+		ATLAS_CORE_ERROR("Render buffer not available!");
+		return nullptr;
 	}
 
 	void Renderer::RequestEntityIDFromPixel(int x, int y, std::function<void(const int32_t&)> callback)

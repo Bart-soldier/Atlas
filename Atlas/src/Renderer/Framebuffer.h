@@ -44,20 +44,23 @@ namespace Atlas
 	struct FramebufferTextureSpecification
 	{
 		FramebufferTextureSpecification(
-			FramebufferTextureFormat format      = FramebufferTextureFormat::None,
-			glm::vec4                clear       = glm::vec4(0.0f),
-			FramebufferUsageBits     usage       = FramebufferUsageBits::None,
-			bool                     CPUReadable = false)
+			FramebufferTextureFormat format           = FramebufferTextureFormat::None,
+			glm::vec4                clear            = glm::vec4(0.0f),
+			FramebufferUsageBits     usage            = FramebufferUsageBits::None,
+			bool                     CPUReadable      = false,
+			bool                     ImGuiPresentable = false)
 			: TextureFormat(format),
 			  TextureClear(clear),
 			  TextureUsage(usage),
-			  CPUReadable(CPUReadable)
+			  CPUReadable(CPUReadable),
+			  ImGuiPresentable(ImGuiPresentable)
 		{}
 
-		FramebufferTextureFormat TextureFormat = FramebufferTextureFormat::None;
-		glm::vec4                TextureClear  = glm::vec4(0.0f);
-		FramebufferUsageBits     TextureUsage  = FramebufferUsageBits::None;
-		bool                     CPUReadable   = false;
+		FramebufferTextureFormat TextureFormat    = FramebufferTextureFormat::None;
+		glm::vec4                TextureClear     = glm::vec4(0.0f);
+		FramebufferUsageBits     TextureUsage     = FramebufferUsageBits::None;
+		bool                     CPUReadable      = false;
+		bool                     ImGuiPresentable = false;
 	};
 
 	struct FramebufferAttachmentSpecification
@@ -108,7 +111,7 @@ namespace Atlas
 		virtual void DisableAllAttachments() = 0;
 
 		//virtual uint32_t GetRendererID() const = 0;
-		//virtual uint32_t GetColorAttachmentRendererID(uint32_t index = 0) const = 0;
+		virtual void* GetColorAttachmentRendererID(uint32_t index = 0) = 0;
 		//virtual uint32_t GetDepthAttachmentRendererID() const = 0;
 
 		virtual const FramebufferSpecification& GetSpecification() const = 0;

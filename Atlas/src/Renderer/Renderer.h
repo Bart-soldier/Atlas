@@ -24,6 +24,11 @@ namespace Atlas
 			Vulkan = 1
 		};
 
+		enum class RenderBuffers
+		{
+			Final = 0,
+		};
+
 		Renderer(const API& api);
 		~Renderer();
 
@@ -33,12 +38,11 @@ namespace Atlas
 
 		static void SetAPI(const API& api);
 
-		static bool  ResizeFramebuffer(uint32_t width, uint32_t height);
-		// TODO: REMOVE
-		static std::shared_ptr<Framebuffer> GetCurrentFramebuffer();
-		static void* GetFramebuffer();
-		static void  SetFramebuffer(void* framebuffer);
-		// END TODO
+		static bool ResizeFramebuffer(uint32_t width, uint32_t height);
+
+		static       void           SetDisplayedBuffer(RenderBuffers bufferType);
+		static const RenderBuffers& GetDisplayedBuffer();
+		static       void*          GetDisplayedRenderBufferID();
 
 		static void RequestEntityIDFromPixel(int x, int y, std::function<void(const int32_t&)> callback = nullptr);
 

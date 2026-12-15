@@ -8,6 +8,8 @@
 #include "Atlas/src/Platform/Vulkan/VulkanRendererAPI.h"
 #include "Atlas/src/Platform/Vulkan/VulkanUtils.h"
 
+#include <backends/imgui_impl_vulkan.h>
+
 namespace Atlas
 {
 	static const uint32_t s_MaxFrameBufferSize = 8192;
@@ -165,7 +167,56 @@ namespace Atlas
         m_FramebufferStagingMemories.clear();
 
         m_PixelReadRequests.clear();
+
+        RemoveImGuiTextures();
 	}
+
+    void VulkanFramebuffer::CreateImGuiTextures()
+    {
+        const VulkanRendererAPI& rendererAPI = static_cast<const VulkanRendererAPI&>(Renderer::GetRendererAPI());
+        uint32_t framesInFlight = rendererAPI.GetFramesInFlight();
+
+        for (uint32_t attachmentIndex = 0; attachmentIndex < m_ColorAttachmentSpecifications.size(); ++attachmentIndex)
+        {
+            if (m_ColorAttachmentSpecifications[attachmentIndex].ImGuiPresentable)
+            {
+                m_ImGuiTextures[attachmentIndex].reserve(framesInFlight);
+
+                for (uint32_t frameIndex = 0; frameIndex < framesInFlight; ++frameIndex)
+                {
+                    m_ImGuiTextures[attachmentIndex].emplace_back(ImGui_ImplVulkan_AddTexture(
+                        *m_FramebufferColorImageViews[attachmentIndex][frameIndex],
+                        VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
+                    ));
+                }
+            }
+        }
+    }
+
+    void VulkanFramebuffer::RemoveImGuiTextures()
+    {
+        if (m_ImGuiTextures.empty())
+        {
+            return;
+        }
+
+        const VulkanRendererAPI& rendererAPI = static_cast<const VulkanRendererAPI&>(Renderer::GetRendererAPI());
+        uint32_t framesInFlight = rendererAPI.GetFramesInFlight();
+
+        for (auto& [attachmentIndex, imGuiTextures] : m_ImGuiTextures)
+        {
+            for (uint32_t frameIndex = 0; frameIndex < framesInFlight; ++frameIndex)
+            {
+                if (imGuiTextures[frameIndex] != VK_NULL_HANDLE)
+                {
+                    ImGui_ImplVulkan_RemoveTexture(imGuiTextures[frameIndex]);
+                    imGuiTextures[frameIndex] = VK_NULL_HANDLE;
+                }
+            }
+        }
+
+        m_ImGuiTextures.clear();
+    }
 
 	void VulkanFramebuffer::Invalidate()
 	{
@@ -190,8 +241,15 @@ namespace Atlas
 
             if (m_ColorAttachmentSpecifications[attachmentIndex].CPUReadable)
             {
+                m_PixelReadRequests         [attachmentIndex].resize(framesInFlight);
+
                 m_FramebufferStagingBuffers [attachmentIndex].reserve(framesInFlight);
                 m_FramebufferStagingMemories[attachmentIndex].reserve(framesInFlight);
+            }
+
+            if (m_ColorAttachmentSpecifications[attachmentIndex].ImGuiPresentable && m_ImGuiTexturesInitialized)
+            {
+                m_ImGuiTextures[attachmentIndex].reserve(framesInFlight);
             }
 
 			for (uint32_t frameIndex = 0; frameIndex < framesInFlight; ++frameIndex)
@@ -257,7 +315,14 @@ namespace Atlas
                     m_FramebufferStagingMemories[attachmentIndex].emplace_back(device, allocInfo);
                     m_FramebufferStagingBuffers[attachmentIndex][frameIndex].bindMemory(*m_FramebufferStagingMemories[attachmentIndex][frameIndex], 0);
 
-                    m_PixelReadRequests[attachmentIndex].resize(framesInFlight);
+                }
+
+                if (m_ColorAttachmentSpecifications[attachmentIndex].ImGuiPresentable && m_ImGuiTexturesInitialized)
+                {
+                    m_ImGuiTextures[attachmentIndex].emplace_back(ImGui_ImplVulkan_AddTexture(
+                        *m_FramebufferColorImageViews[attachmentIndex][frameIndex],
+                        VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
+                    ));
                 }
             }
 		}
@@ -572,5 +637,21 @@ namespace Atlas
 
             HandlePixelReadRequested(commandBuffer, attachmentIndex, frameIndex);
         }
+    }
+
+    void* VulkanFramebuffer::GetColorAttachmentRendererID(uint32_t index)
+    {
+        ATLAS_CORE_ASSERT(m_ColorAttachmentSpecifications[index].ImGuiPresentable && ImGuiLayer::s_Initialized);
+
+        const VulkanRendererAPI& rendererAPI = static_cast<const VulkanRendererAPI&>(Renderer::GetRendererAPI());
+        uint32_t frameIndex = rendererAPI.GetFrameIndex();
+
+        if (!m_ImGuiTexturesInitialized)
+        {
+            CreateImGuiTextures();
+            m_ImGuiTexturesInitialized = true;
+        }
+
+        return reinterpret_cast<void*>(m_ImGuiTextures[index][frameIndex]);
     }
 }

@@ -490,7 +490,7 @@ namespace Atlas
 		ImVec2 viewportPanelSize = ImGui::GetContentRegionAvail();
 		m_ViewportSize = { viewportPanelSize.x, viewportPanelSize.y };
 
-		void* viewportTexture = Renderer::GetFramebuffer();
+		void* viewportTexture = Renderer::GetDisplayedRenderBufferID();
 
 		ImGui::Image(reinterpret_cast<ImTextureID>(viewportTexture), ImVec2{ m_ViewportSize.x, m_ViewportSize.y });
 

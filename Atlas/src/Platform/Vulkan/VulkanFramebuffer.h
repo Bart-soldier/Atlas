@@ -31,13 +31,10 @@ namespace Atlas
 		virtual void DisableAllAttachments() override;
 
 		//virtual uint32_t GetRendererID() const override { ATLAS_CORE_ASSERT(m_RendererID != 0); return m_RendererID; };
-		//virtual uint32_t GetColorAttachmentRendererID(uint32_t index = 0) const override { ATLAS_CORE_ASSERT(index < m_ColorAttachments.size()); return m_ColorAttachments[index]; }
+		virtual void* GetColorAttachmentRendererID(uint32_t index = 0) override;
 		//virtual uint32_t GetDepthAttachmentRendererID() const override { ATLAS_CORE_ASSERT(m_DepthAttachment != 0); return m_DepthAttachment; }
 
 		virtual const FramebufferSpecification& GetSpecification() const override { return m_Specification; }
-
-		// TODO: Find a way to remove this
-		const std::vector<vk::raii::ImageView>& GetFramebufferColorImageViews() const { return m_FramebufferColorImageViews[0]; }
 	
 	private:
 		void Init(uint32_t width, uint32_t height);
@@ -47,6 +44,9 @@ namespace Atlas
 		void HandlePixelReadCompleted(                                        uint32_t attachmentIndex, uint32_t frameIndex);
 
 		static PixelValue UnpackToPixelValue(FramebufferTextureFormat format, const void* data);
+
+		void CreateImGuiTextures();
+		void RemoveImGuiTextures();
 
 		FramebufferSpecification m_Specification;
 		std::vector<FramebufferTextureSpecification> m_ColorAttachmentSpecifications;
@@ -62,7 +62,7 @@ namespace Atlas
 		std::vector<vk::raii::DeviceMemory> m_FramebufferDepthMemory;
 		std::vector<vk::raii::ImageView>    m_FramebufferDepthImageView;
 
-		// [AttachmentIndex]
+		// [AttachmentIndex][FrameIndex]
 		std::unordered_map<uint32_t, std::vector<vk::raii::Buffer>>       m_FramebufferStagingBuffers;
 		std::unordered_map<uint32_t, std::vector<vk::raii::DeviceMemory>> m_FramebufferStagingMemories;
 
@@ -74,8 +74,12 @@ namespace Atlas
 			bool                                   requested = false;
 			bool                                   completed = false;
 		};
-		// [AttachmentIndex]
+		// [AttachmentIndex][FrameIndex] ; tied to FramebufferTextureSpecification::CPUReadable
 		std::unordered_map<uint32_t, std::vector<PixelReadRequest>> m_PixelReadRequests;
+
+		// [AttachmentIndex][FrameIndex] ; tied to FramebufferTextureSpecification::ImGuiPresentable
+		std::unordered_map<uint32_t, std::vector<VkDescriptorSet>> m_ImGuiTextures;
+		bool m_ImGuiTexturesInitialized = false;
 
 		bool m_FramebufferResized = false;
 		std::pair<uint32_t, uint32_t> m_FramebufferNewSize = { 0, 0 };

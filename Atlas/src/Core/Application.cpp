@@ -29,6 +29,8 @@ namespace Atlas
 
 	Application::~Application()
 	{
+		m_Renderer   = nullptr;
+		m_ImGuiLayer = nullptr;
 	}
 
 	void Application::PushLayer(Layer* layer)
