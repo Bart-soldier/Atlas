@@ -597,22 +597,13 @@ namespace Atlas
 		Entity* squareEntity = newScene->CreateEntity("White Square");
 		squareEntity->AddComponent<SpriteRendererComponent>();
 
-		Entity* secondSquareEntity = newScene->CreateEntity("Red Square");
-		secondSquareEntity->GetComponent<TransformComponent>().Translation = glm::vec3(1.0f, 0.0f, 0.0f);
-		secondSquareEntity->AddComponent<SpriteRendererComponent>();
-		secondSquareEntity->GetComponent<SpriteRendererComponent>().Color  = glm::vec4(1.0f, 0.0f, 0.0f, 1.0f);
-
-		Entity* thirdSquareEntity = newScene->CreateEntity("Textured Square");
-		thirdSquareEntity->GetComponent<TransformComponent>().Translation = glm::vec3(-1.0f, 0.0f, 0.0f);
-		thirdSquareEntity->AddComponent<SpriteRendererComponent>();
-		thirdSquareEntity->GetComponent<SpriteRendererComponent>().Color = glm::vec4(0.0f, 0.0f, 1.0f, 1.0f);
-		//thirdSquareEntity->GetComponent<SpriteRendererComponent>().Texture = Texture2D::Create("D:/Atlas/Resources/ExampleProject/Textures/texture.jpg", 1, false);
-
 		Entity* cameraEntity = newScene->CreateEntity("Camera");
+		cameraEntity->GetComponent<TransformComponent>().Translation = glm::vec3(0.0f, 0.0f, 10.0f);
 		cameraEntity->AddComponent<CameraComponent>();
 		CameraComponent* cameraComponent = &cameraEntity->GetComponent<CameraComponent>();
-		cameraComponent->Camera.SetProjectionType(Camera::ProjectionType::Orthographic);
-		cameraComponent->Camera.SetOrthographicFarClip(2.0f);
+		cameraComponent->Camera.SetProjectionType(Camera::ProjectionType::Perspective);
+		
+		newScene->SetPrimaryCamera(cameraEntity);
 
 		return newScene;
 	}
