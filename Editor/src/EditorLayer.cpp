@@ -689,8 +689,11 @@ namespace Atlas
 		m_ActiveScene = Scene::Copy(m_EditorScene);
 		m_ActiveScene->OnRuntimeStart();
 
+		UUID selectedEntityUUID = m_SceneHierarchyPanel.GetSelectedEntity()->GetUUID();
 		m_SceneHierarchyPanel.SetContext(m_ActiveScene);
-		m_SceneSettingsPanel .SetContext(m_ActiveScene);
+		m_SceneHierarchyPanel.SelectEntity(m_ActiveScene->GetEntity(selectedEntityUUID));
+
+		m_SceneSettingsPanel.SetContext(m_ActiveScene);
 	}
 
 	void EditorLayer::OnSceneStop()
@@ -700,8 +703,11 @@ namespace Atlas
 		m_ActiveScene->OnRuntimeStop();
 		m_ActiveScene = m_EditorScene;
 
+		UUID selectedEntityUUID = m_SceneHierarchyPanel.GetSelectedEntity()->GetUUID();
 		m_SceneHierarchyPanel.SetContext(m_ActiveScene);
-		m_SceneSettingsPanel .SetContext(m_ActiveScene);
+		m_SceneHierarchyPanel.SelectEntity(m_ActiveScene->GetEntity(selectedEntityUUID));
+
+		m_SceneSettingsPanel.SetContext(m_ActiveScene);
 	}
 
 	void EditorLayer::UI_Toolbar()
