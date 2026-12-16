@@ -3,6 +3,7 @@
 
 #include "Atlas/src/Renderer/Renderer.h"
 #include "Atlas/src/Platform/Vulkan/VulkanImGuiLayer.h"
+#include "Atlas/src/Utils/AssetUtils.h"
 
 #include <imgui_internal.h>
 
@@ -29,8 +30,8 @@ namespace Atlas
 		//io.ConfigFlags |= ImGuiConfigFlags_ViewportsNoTaskBarIcons;
 		//io.ConfigFlags |= ImGuiConfigFlags_ViewportsNoMerge;
 
-		//io.Fonts->AddFontFromFileTTF("assets/fonts/opensans/OpenSans-Bold.ttf", 18.0f);
-		//io.FontDefault = io.Fonts->AddFontFromFileTTF("assets/fonts/opensans/OpenSans-Regular.ttf", 18.0f);
+		                 io.Fonts->AddFontFromFileTTF(AssetUtils::ResolveEngineAssetPath("fonts/opensans/OpenSans-Bold.ttf")   .string().c_str(), 18.0f);
+		io.FontDefault = io.Fonts->AddFontFromFileTTF(AssetUtils::ResolveEngineAssetPath("fonts/opensans/OpenSans-Regular.ttf").string().c_str(), 18.0f);
 
 		// When viewports are enabled we tweak WindowRounding/WindowBg so platform windows can look identical to regular ones.
 		ImGuiStyle& style = ImGui::GetStyle();

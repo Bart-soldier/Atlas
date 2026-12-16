@@ -21,8 +21,8 @@ namespace Atlas
 	void EditorLayer::OnAttach()
 	{
 		// Editor resources
-		m_IconPlay = ImGuiImage::Create(AssetUtils::ResolveAssetPath("Icons/PlayButton.png"));
-		m_IconStop = ImGuiImage::Create(AssetUtils::ResolveAssetPath("Icons/StopButton.png"));
+		m_IconPlay = ImGuiImage::Create(AssetUtils::ResolveEditorAssetPath("Icons/PlayButton.png"));
+		m_IconStop = ImGuiImage::Create(AssetUtils::ResolveEditorAssetPath("Icons/StopButton.png"));
 
 		auto commandLineArgs = Application::Get().GetSpecification().CommandLineArgs;
 		if (commandLineArgs.Count > 1)

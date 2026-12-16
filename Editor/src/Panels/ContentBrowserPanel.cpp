@@ -11,10 +11,10 @@ namespace Atlas
 	ContentBrowserPanel::ContentBrowserPanel()
 		: m_BaseDirectory(Project::GetAssetDirectory()), m_CurrentDirectory(m_BaseDirectory)
 	{
-		m_AtlasIcon     = ImGuiImage::Create(AssetUtils::ResolveAssetPath("Icons/ContentBrowser/AtlasIcon.png"));
-		m_DirectoryIcon = ImGuiImage::Create(AssetUtils::ResolveAssetPath("Icons/ContentBrowser/DirectoryIcon.png"));
-		m_FileIcon      = ImGuiImage::Create(AssetUtils::ResolveAssetPath("Icons/ContentBrowser/FileIcon.png"));
-		m_ImageIcon     = ImGuiImage::Create(AssetUtils::ResolveAssetPath("Icons/ContentBrowser/ImageIcon.png"));
+		m_AtlasIcon     = ImGuiImage::Create(AssetUtils::ResolveEditorAssetPath("Icons/ContentBrowser/AtlasIcon.png"));
+		m_DirectoryIcon = ImGuiImage::Create(AssetUtils::ResolveEditorAssetPath("Icons/ContentBrowser/DirectoryIcon.png"));
+		m_FileIcon      = ImGuiImage::Create(AssetUtils::ResolveEditorAssetPath("Icons/ContentBrowser/FileIcon.png"));
+		m_ImageIcon     = ImGuiImage::Create(AssetUtils::ResolveEditorAssetPath("Icons/ContentBrowser/ImageIcon.png"));
 	}
 
 	void ContentBrowserPanel::OnImGuiRender()

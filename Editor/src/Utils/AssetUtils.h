@@ -4,7 +4,7 @@
 
 namespace Atlas::AssetUtils
 {
-	inline std::filesystem::path ResolveAssetPath(const std::filesystem::path& path)
+	inline std::filesystem::path ResolveEditorAssetPath(const std::filesystem::path& path)
 	{
 		std::filesystem::path assetDir;
 

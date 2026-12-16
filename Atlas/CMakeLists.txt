@@ -75,3 +75,8 @@ target_link_libraries(AtlasEngine
 target_precompile_headers(AtlasEngine PUBLIC 
     "${CMAKE_CURRENT_SOURCE_DIR}/src/atlaspch.h"
 )
+
+set(ENGINE_ASSET_DIR_RESOLVED "${CMAKE_CURRENT_SOURCE_DIR}/assets")
+target_compile_definitions(AtlasEngine PRIVATE
+    ENGINE_ASSET_DIR="${ENGINE_ASSET_DIR_RESOLVED}"
+)
