@@ -10,28 +10,7 @@
 
 namespace Atlas
 {
-	namespace Utils
-	{
-		inline float SrgbToLinearChannel(float value)
-		{
-			// IEC 61966-2-1 values
-			if (value <= 0.04045f)
-			{
-				return value / 12.92f;
-			}
-			return std::pow((value + 0.055f) / 1.055f, 2.4f);
-		}
-
-		inline ImVec4 SrgbToLinear(const ImVec4& color)
-		{
-			return ImVec4{
-				SrgbToLinearChannel(color.x),
-				SrgbToLinearChannel(color.y),
-				SrgbToLinearChannel(color.z),
-				color.w
-			};
-		}
-	}
+	ImGuiLayer::ColorPalette ImGuiLayer::s_ColorPalette{};
 
 	ImGuiLayer::ImGuiLayer()
 		: Layer("ImGuiLayer")
@@ -90,55 +69,56 @@ namespace Atlas
 		m_DarkStyle = ImGui::GetStyle();
 
 		// Background
-		m_DarkStyle.Colors[ImGuiCol_WindowBg]     = Utils::SrgbToLinear(ImVec4 { 0.165f, 0.188f, 0.208f, 1.0f }); // BG60
-		m_DarkStyle.Colors[ImGuiCol_PopupBg]      = Utils::SrgbToLinear(ImVec4 { 0.130f, 0.153f, 0.173f, 1.0f }); // BG70
-		m_DarkStyle.Colors[ImGuiCol_Text]         = Utils::SrgbToLinear(ImVec4 { 1.0f  , 1.0f  , 1.0f  , 1.0f }); // White
-		m_DarkStyle.Colors[ImGuiCol_TextDisabled] = Utils::SrgbToLinear(ImVec4 { 0.522f, 0.600f, 0.679f, 1.0f }); // White
-		m_DarkStyle.Colors[ImGuiCol_Border]       = Utils::SrgbToLinear(ImVec4 { 0.416f, 0.440f, 0.459f, 1.0f }); // BG30
+		m_DarkStyle.Colors[ImGuiCol_WindowBg]     = s_ColorPalette.Background60;
+		m_DarkStyle.Colors[ImGuiCol_PopupBg]      = s_ColorPalette.Background70;
+		m_DarkStyle.Colors[ImGuiCol_Text]         = s_ColorPalette.White;
+		m_DarkStyle.Colors[ImGuiCol_TextDisabled] = s_ColorPalette.White;
+		m_DarkStyle.Colors[ImGuiCol_Border]       = s_ColorPalette.Background30;
 
 		// Scrollbar
-		m_DarkStyle.Colors[ImGuiCol_ScrollbarBg]          = Utils::SrgbToLinear(ImVec4 { 0.165f, 0.188f, 0.208f, 1.0f }); // BG60
-		m_DarkStyle.Colors[ImGuiCol_ScrollbarGrab]        = Utils::SrgbToLinear(ImVec4 { 0.416f, 0.440f, 0.459f, 1.0f }); // BG30
-		m_DarkStyle.Colors[ImGuiCol_ScrollbarGrabHovered] = Utils::SrgbToLinear(ImVec4 { 0.682f, 0.706f, 0.725f, 1.0f }); // BG20
-		m_DarkStyle.Colors[ImGuiCol_ScrollbarGrabActive]  = Utils::SrgbToLinear(ImVec4 { 0.416f, 0.440f, 0.459f, 1.0f }); // BG30
+		m_DarkStyle.Colors[ImGuiCol_ScrollbarBg]          = s_ColorPalette.Background60;
+		m_DarkStyle.Colors[ImGuiCol_ScrollbarGrab]        = s_ColorPalette.Background30;
+		m_DarkStyle.Colors[ImGuiCol_ScrollbarGrabHovered] = s_ColorPalette.Background20;
+		m_DarkStyle.Colors[ImGuiCol_ScrollbarGrabActive]  = s_ColorPalette.Background30;
 
 		// Menu Bar
-		m_DarkStyle.Colors[ImGuiCol_MenuBarBg] = Utils::SrgbToLinear(ImVec4 { 0.130f, 0.153f, 0.173f, 1.0f }); // BG70
+		m_DarkStyle.Colors[ImGuiCol_MenuBarBg] = s_ColorPalette.Background70;
 
 		// Checkmark
-		m_DarkStyle.Colors[ImGuiCol_CheckMark] = Utils::SrgbToLinear(ImVec4 { 0.271f, 0.590f, 0.900f, 1.0f }); // Helper Blue
+		m_DarkStyle.Colors[ImGuiCol_CheckboxSelectedBg] = s_ColorPalette.Background70;
+		m_DarkStyle.Colors[ImGuiCol_CheckMark]          = s_ColorPalette.HelperBlue;
 
 		// Window Headers Background
-		m_DarkStyle.Colors[ImGuiCol_TitleBg]          = Utils::SrgbToLinear(ImVec4 { 0.274f, 0.298f, 0.318f, 1.0f }); // BG40
-		m_DarkStyle.Colors[ImGuiCol_TitleBgActive]    = Utils::SrgbToLinear(ImVec4 { 0.274f, 0.298f, 0.318f, 1.0f }); // BG40
-		m_DarkStyle.Colors[ImGuiCol_TitleBgCollapsed] = Utils::SrgbToLinear(ImVec4 { 0.274f, 0.298f, 0.318f, 1.0f }); // BG40
+		m_DarkStyle.Colors[ImGuiCol_TitleBg]          = s_ColorPalette.Background40;
+		m_DarkStyle.Colors[ImGuiCol_TitleBgActive]    = s_ColorPalette.Background40;
+		m_DarkStyle.Colors[ImGuiCol_TitleBgCollapsed] = s_ColorPalette.Background40;
 
 		// Window Headers Tab
-		m_DarkStyle.Colors[ImGuiCol_Tab]                = Utils::SrgbToLinear(ImVec4 { 0.274f, 0.298f, 0.318f, 1.0f }); // BG40
-		m_DarkStyle.Colors[ImGuiCol_TabHovered]         = Utils::SrgbToLinear(ImVec4 { 0.165f, 0.188f, 0.208f, 1.0f }); // BG60
-		m_DarkStyle.Colors[ImGuiCol_TabSelected]        = Utils::SrgbToLinear(ImVec4 { 0.204f, 0.227f, 0.247f, 1.0f }); // BG50
-		m_DarkStyle.Colors[ImGuiCol_TabDimmed]          = Utils::SrgbToLinear(ImVec4 { 0.274f, 0.298f, 0.318f, 1.0f }); // BG40
-		m_DarkStyle.Colors[ImGuiCol_TabDimmedSelected]  = Utils::SrgbToLinear(ImVec4 { 0.274f, 0.298f, 0.318f, 1.0f }); // BG40
+		m_DarkStyle.Colors[ImGuiCol_Tab]                = s_ColorPalette.Background40;
+		m_DarkStyle.Colors[ImGuiCol_TabHovered]         = s_ColorPalette.Background60;
+		m_DarkStyle.Colors[ImGuiCol_TabSelected]        = s_ColorPalette.Background50;
+		m_DarkStyle.Colors[ImGuiCol_TabDimmed]          = s_ColorPalette.Background40;
+		m_DarkStyle.Colors[ImGuiCol_TabDimmedSelected]  = s_ColorPalette.Background40;
 
 		// Primary Buttons
-		m_DarkStyle.Colors[ImGuiCol_Button]        = Utils::SrgbToLinear(ImVec4 { 0.130f, 0.153f, 0.173f, 1.0f }); // BG70
-		m_DarkStyle.Colors[ImGuiCol_ButtonHovered] = Utils::SrgbToLinear(ImVec4 { 0.090f, 0.114f, 0.133f, 1.0f }); // BG80
-		m_DarkStyle.Colors[ImGuiCol_ButtonActive]  = Utils::SrgbToLinear(ImVec4 { 0.130f, 0.153f, 0.173f, 1.0f }); // BG70
+		m_DarkStyle.Colors[ImGuiCol_Button]        = s_ColorPalette.Background70;
+		m_DarkStyle.Colors[ImGuiCol_ButtonHovered] = s_ColorPalette.Background80;
+		m_DarkStyle.Colors[ImGuiCol_ButtonActive]  = s_ColorPalette.Background70;
 
 		// Component Headers
-		m_DarkStyle.Colors[ImGuiCol_Header]        = Utils::SrgbToLinear(ImVec4 { 0.130f, 0.153f, 0.173f, 1.0f }); // BG70
-		m_DarkStyle.Colors[ImGuiCol_HeaderHovered] = Utils::SrgbToLinear(ImVec4 { 0.090f, 0.114f, 0.133f, 1.0f }); // BG80
-		m_DarkStyle.Colors[ImGuiCol_HeaderActive]  = Utils::SrgbToLinear(ImVec4 { 0.130f, 0.153f, 0.173f, 1.0f }); // BG70
+		m_DarkStyle.Colors[ImGuiCol_Header]        = s_ColorPalette.Background70;
+		m_DarkStyle.Colors[ImGuiCol_HeaderHovered] = s_ColorPalette.Background80;
+		m_DarkStyle.Colors[ImGuiCol_HeaderActive]  = s_ColorPalette.Background70;
 
 		// Separators
-		m_DarkStyle.Colors[ImGuiCol_Separator]        = Utils::SrgbToLinear(ImVec4 { 0.274f, 0.298f, 0.318f, 1.0f }); // BG40
-		m_DarkStyle.Colors[ImGuiCol_SeparatorActive]  = Utils::SrgbToLinear(ImVec4 { 0.165f, 0.188f, 0.208f, 1.0f }); // BG60
-		m_DarkStyle.Colors[ImGuiCol_SeparatorHovered] = Utils::SrgbToLinear(ImVec4 { 0.204f, 0.227f, 0.247f, 1.0f }); // BG50
+		m_DarkStyle.Colors[ImGuiCol_Separator]        = s_ColorPalette.Background40;
+		m_DarkStyle.Colors[ImGuiCol_SeparatorActive]  = s_ColorPalette.Background60;
+		m_DarkStyle.Colors[ImGuiCol_SeparatorHovered] = s_ColorPalette.Background50;
 
 		// Component Content
-		m_DarkStyle.Colors[ImGuiCol_FrameBg]        = Utils::SrgbToLinear(ImVec4 { 0.204f, 0.227f, 0.247f, 1.0f }); // BG50
-		m_DarkStyle.Colors[ImGuiCol_FrameBgHovered] = Utils::SrgbToLinear(ImVec4 { 0.130f, 0.153f, 0.173f, 1.0f }); // BG70
-		m_DarkStyle.Colors[ImGuiCol_FrameBgActive]  = Utils::SrgbToLinear(ImVec4 { 0.204f, 0.227f, 0.247f, 1.0f }); // BG50
+		m_DarkStyle.Colors[ImGuiCol_FrameBg]        = s_ColorPalette.Background50;
+		m_DarkStyle.Colors[ImGuiCol_FrameBgHovered] = s_ColorPalette.Background70;
+		m_DarkStyle.Colors[ImGuiCol_FrameBgActive]  = s_ColorPalette.Background50;
 
 		//auto& gizmom_Style.Colors = ImGuizmo::GetStyle().m_Style.Colors;
 
@@ -155,8 +135,6 @@ namespace Atlas
 		//gizmom_Style.Colors[ImGuizmo::SELECTION] = ImVec4{ 0.698f, 0.122f, 0.848f, 1.0f }; // Purple
 
 		//ImGuizmo::GetStyle().HatchedAxisLineThickness = 0.0f;
-
-		// TODO : Add Color Palette and link RGB In Panel and Viewport Background color
 	}
 
 	void ImGuiLayer::SetStyle(Style style)

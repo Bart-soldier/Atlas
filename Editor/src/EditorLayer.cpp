@@ -689,7 +689,13 @@ namespace Atlas
 		m_ActiveScene = Scene::Copy(m_EditorScene);
 		m_ActiveScene->OnRuntimeStart();
 
-		UUID selectedEntityUUID = m_SceneHierarchyPanel.GetSelectedEntity()->GetUUID();
+		Entity* selectedEntity  = m_SceneHierarchyPanel.GetSelectedEntity();
+		UUID selectedEntityUUID = 0;
+		if (selectedEntity != nullptr)
+		{
+			selectedEntityUUID = m_SceneHierarchyPanel.GetSelectedEntity()->GetUUID();
+		}
+
 		m_SceneHierarchyPanel.SetContext(m_ActiveScene);
 		m_SceneHierarchyPanel.SelectEntity(m_ActiveScene->GetEntity(selectedEntityUUID));
 
@@ -703,7 +709,13 @@ namespace Atlas
 		m_ActiveScene->OnRuntimeStop();
 		m_ActiveScene = m_EditorScene;
 
-		UUID selectedEntityUUID = m_SceneHierarchyPanel.GetSelectedEntity()->GetUUID();
+		Entity* selectedEntity = m_SceneHierarchyPanel.GetSelectedEntity();
+		UUID selectedEntityUUID = 0;
+		if (selectedEntity != nullptr)
+		{
+			selectedEntityUUID = m_SceneHierarchyPanel.GetSelectedEntity()->GetUUID();
+		}
+
 		m_SceneHierarchyPanel.SetContext(m_ActiveScene);
 		m_SceneHierarchyPanel.SelectEntity(m_ActiveScene->GetEntity(selectedEntityUUID));
 

@@ -1,5 +1,7 @@
 #include "Editor/src/Utils/ImGuiUtils.h"
 
+#include "Atlas/src/ImGui/ImGuiLayer.h"
+
 #include <imgui.h>
 #include <imgui_internal.h>
 
@@ -128,9 +130,9 @@ namespace Atlas
 		ImGui::PushMultiItemsWidths(2, ImGui::GetContentRegionAvail().x - 2 * buttonSize.x + 2 * ImGui::GetStyle().FramePadding.x);
 		ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2{ 0, 0 });
 
-		ImGui::PushStyleColor(ImGuiCol_Button,        ImVec4{ 0.933f, 0.357f, 0.416f, 1.0f });
-		ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4{ 0.569f, 0.220f, 0.231f, 1.0f });
-		ImGui::PushStyleColor(ImGuiCol_ButtonActive,  ImVec4{ 0.933f, 0.357f, 0.416f, 1.0f });
+		ImGui::PushStyleColor(ImGuiCol_Button,        ImGuiLayer::GetColorPalette().Red);
+		ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImGuiLayer::GetColorPalette().RedDark);
+		ImGui::PushStyleColor(ImGuiCol_ButtonActive,  ImGuiLayer::GetColorPalette().Red);
 		ImGui::PushFont(boldFont);
 		if (ImGui::Button("X", buttonSize))
 		{
@@ -148,9 +150,9 @@ namespace Atlas
 		ImGui::PopItemWidth();
 		ImGui::SameLine();
 
-		ImGui::PushStyleColor(ImGuiCol_Button,        ImVec4{ 0.212f, 0.655f, 0.330f, 1.0f });
-		ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4{ 0.137f, 0.431f, 0.220f, 1.0f });
-		ImGui::PushStyleColor(ImGuiCol_ButtonActive,  ImVec4{ 0.212f, 0.655f, 0.330f, 1.0f });
+		ImGui::PushStyleColor(ImGuiCol_Button,        ImGuiLayer::GetColorPalette().Green);
+		ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImGuiLayer::GetColorPalette().GreenDark);
+		ImGui::PushStyleColor(ImGuiCol_ButtonActive,  ImGuiLayer::GetColorPalette().Green);
 		ImGui::PushFont(boldFont);
 		if (ImGui::Button("Y", buttonSize))
 		{
@@ -197,9 +199,9 @@ namespace Atlas
 		ImGui::PushMultiItemsWidths(3, ImGui::GetContentRegionAvail().x - 3 * buttonSize.x + 3 * ImGui::GetStyle().FramePadding.x);
 		ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2{ 0, 0 });
 
-		ImGui::PushStyleColor(ImGuiCol_Button,        ImVec4{ 0.933f, 0.357f, 0.416f, 1.0f });
-		ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4{ 0.569f, 0.220f, 0.231f, 1.0f });
-		ImGui::PushStyleColor(ImGuiCol_ButtonActive,  ImVec4{ 0.933f, 0.357f, 0.416f, 1.0f });
+		ImGui::PushStyleColor(ImGuiCol_Button,        ImGuiLayer::GetColorPalette().Red);
+		ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImGuiLayer::GetColorPalette().RedDark);
+		ImGui::PushStyleColor(ImGuiCol_ButtonActive,  ImGuiLayer::GetColorPalette().Red);
 		ImGui::PushFont(boldFont);
 		if (ImGui::Button("X", buttonSize))
 		{
@@ -217,9 +219,9 @@ namespace Atlas
 		ImGui::PopItemWidth();
 		ImGui::SameLine();
 
-		ImGui::PushStyleColor(ImGuiCol_Button,        ImVec4{ 0.212f, 0.655f, 0.330f, 1.0f });
-		ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4{ 0.137f, 0.431f, 0.220f, 1.0f });
-		ImGui::PushStyleColor(ImGuiCol_ButtonActive,  ImVec4{ 0.212f, 0.655f, 0.330f, 1.0f });
+		ImGui::PushStyleColor(ImGuiCol_Button,        ImGuiLayer::GetColorPalette().Green);
+		ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImGuiLayer::GetColorPalette().GreenDark);
+		ImGui::PushStyleColor(ImGuiCol_ButtonActive,  ImGuiLayer::GetColorPalette().Green);
 		ImGui::PushFont(boldFont);
 		if (ImGui::Button("Y", buttonSize))
 		{
@@ -237,9 +239,9 @@ namespace Atlas
 		ImGui::PopItemWidth();
 		ImGui::SameLine();
 
-		ImGui::PushStyleColor(ImGuiCol_Button,        ImVec4{ 0.271f, 0.590f, 0.900f, 1.0f });
-		ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4{ 0.180f, 0.384f, 0.588f, 1.0f });
-		ImGui::PushStyleColor(ImGuiCol_ButtonActive,  ImVec4{ 0.271f, 0.590f, 0.900f, 1.0f });
+		ImGui::PushStyleColor(ImGuiCol_Button,        ImGuiLayer::GetColorPalette().Blue);
+		ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImGuiLayer::GetColorPalette().BlueDark);
+		ImGui::PushStyleColor(ImGuiCol_ButtonActive,  ImGuiLayer::GetColorPalette().Blue);
 		ImGui::PushFont(boldFont);
 		if (ImGui::Button("Z", buttonSize))
 		{
