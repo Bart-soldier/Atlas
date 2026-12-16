@@ -3,6 +3,8 @@ add_executable(AtlasEditor
 	"src/EditorLayer.cpp"
 	"src/Panels/SceneHierarchyPanel.h"
 	"src/Panels/SceneHierarchyPanel.cpp"
+	"src/Panels/SceneSettingsPanel.h"
+	"src/Panels/SceneSettingsPanel.cpp"
 	"src/Panels/ContentBrowserPanel.h"
 	"src/Panels/ContentBrowserPanel.cpp"
 	"src/Utils/AssetUtils.h"

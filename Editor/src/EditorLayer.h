@@ -8,6 +8,7 @@
 #include "Atlas/src/Events/KeyEvent.h"
 
 #include "Editor/src/Panels/SceneHierarchyPanel.h"
+#include "Editor/src/Panels/SceneSettingsPanel.h"
 #include "Editor/src/Panels/ContentBrowserPanel.h"
 #include "Editor/src/Utils/ImGuiImage.h"
 
@@ -87,6 +88,7 @@ namespace Atlas
 
 		// Panels
 		SceneHierarchyPanel m_SceneHierarchyPanel;
+		SceneSettingsPanel  m_SceneSettingsPanel;
 		std::unique_ptr<ContentBrowserPanel> m_ContentBrowserPanel;
 
 		// Editor resources

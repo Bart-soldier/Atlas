@@ -452,8 +452,8 @@ namespace Atlas
 			ImGui::EndMenuBar();
 		}
 
-		m_SceneHierarchyPanel.OnImGuiRender();
-		//m_SceneSettingsPanel.OnImGuiRender();
+		m_SceneHierarchyPanel .OnImGuiRender();
+		m_SceneSettingsPanel  .OnImGuiRender();
 		m_ContentBrowserPanel->OnImGuiRender();
 
 		ImGui::Begin("Renderer Stats");
@@ -657,7 +657,7 @@ namespace Atlas
 		m_EditorScene = scene;
 		m_EditorScene->OnViewportResize((uint32_t)m_ViewportSize.x, (uint32_t)m_ViewportSize.y);
 		m_SceneHierarchyPanel.SetContext(m_EditorScene);
-		//m_SceneSettingsPanel.SetContext(m_EditorScene);
+		m_SceneSettingsPanel .SetContext(m_EditorScene);
 
 		m_ActiveScene     = m_EditorScene;
 		m_EditorScenePath = path;
@@ -699,6 +699,7 @@ namespace Atlas
 		m_ActiveScene->OnRuntimeStart();
 
 		m_SceneHierarchyPanel.SetContext(m_ActiveScene);
+		m_SceneSettingsPanel .SetContext(m_ActiveScene);
 	}
 
 	void EditorLayer::OnSceneStop()
@@ -709,6 +710,7 @@ namespace Atlas
 		m_ActiveScene = m_EditorScene;
 
 		m_SceneHierarchyPanel.SetContext(m_ActiveScene);
+		m_SceneSettingsPanel .SetContext(m_ActiveScene);
 	}
 
 	void EditorLayer::UI_Toolbar()

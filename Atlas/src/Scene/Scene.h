@@ -79,6 +79,6 @@ namespace Atlas
 		friend class Entity;
 		friend class SceneSerializer;
 		friend class SceneHierarchyPanel;
-		//friend class SceneSettingsPanel;
+		friend class SceneSettingsPanel;
 	};
 }
