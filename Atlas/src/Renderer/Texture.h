@@ -42,6 +42,7 @@ namespace Atlas
 		uint32_t Height = 1;
 		ImageFormat Format = ImageFormat::RGBA8;
 		bool GenerateMips = true;
+		bool FlipOnLoad   = true;
 
 		ResizeFilter MagFilter = ResizeFilter::Linear;
 		ResizeFilter MinFilter = ResizeFilter::Linear;
@@ -71,6 +72,6 @@ namespace Atlas
 	{
 	public:
 		static std::shared_ptr<Texture2D> Create(const TextureSpecification& specification, uint32_t binding, void* data);
-		static std::shared_ptr<Texture2D> Create(const std::filesystem::path& path, uint32_t binding, const bool generateMips = true, const bool flipOnLoad = true);
+		static std::shared_ptr<Texture2D> Create(const TextureSpecification& specification, uint32_t binding, const std::filesystem::path& path);
 	};
 }

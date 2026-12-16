@@ -4,9 +4,17 @@
 
 namespace Atlas
 {
-	VulkanImGuiImage::VulkanImGuiImage(const std::filesystem::path& path)
+	VulkanImGuiImage::VulkanImGuiImage(const std::filesystem::path& path, bool sprite)
 	{
-		m_Texture = Texture2D::Create(path, 1, false);
+		TextureSpecification specification{};
+		specification.GenerateMips = false;
+		if (sprite)
+		{
+			specification.MinFilter    = ResizeFilter::Nearest;
+			specification.MagFilter    = ResizeFilter::Nearest;
+		}
+
+		m_Texture = Texture2D::Create(specification, 1, path);
 
 		Initialize();
 	}

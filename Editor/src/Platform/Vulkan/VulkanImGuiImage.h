@@ -9,7 +9,7 @@ namespace Atlas
 	class VulkanImGuiImage : public ImGuiImage
 	{
 	public:
-		VulkanImGuiImage(const std::filesystem::path& path);
+		VulkanImGuiImage(const std::filesystem::path& path, bool sprite = false);
 		VulkanImGuiImage(const std::shared_ptr<Texture2D>& texture);
 		virtual ~VulkanImGuiImage();
 

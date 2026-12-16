@@ -6,7 +6,7 @@
 
 namespace Atlas
 {
-	std::shared_ptr<ImGuiImage> ImGuiImage::Create(const std::filesystem::path& path)
+	std::shared_ptr<ImGuiImage> ImGuiImage::Create(const std::filesystem::path& path, bool sprite)
 	{
 		switch (Renderer::GetAPI())
 		{
@@ -14,7 +14,7 @@ namespace Atlas
 			ATLAS_CORE_ASSERT(false, "RendererAPI::None is currently not supported!");
 			return nullptr;
 		case Renderer::API::Vulkan:
-			return std::make_shared<VulkanImGuiImage>(path);
+			return std::make_shared<VulkanImGuiImage>(path, sprite);
 		}
 
 		ATLAS_CORE_ASSERT(false, "Unknown RendererAPI!");

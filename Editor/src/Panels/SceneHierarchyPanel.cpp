@@ -368,7 +368,7 @@ namespace Atlas
 						const wchar_t* path = (const wchar_t*)payload->Data;
 						std::filesystem::path payloadPath(path);
 
-						std::shared_ptr<ImGuiImage> image = ImGuiImage::Create(payloadPath.string());
+						std::shared_ptr<ImGuiImage> image = ImGuiImage::Create(payloadPath.string(), true);
 						if (image->IsLoaded())
 						{
 							m_TextureImages[image->GetRendererID()] = image;

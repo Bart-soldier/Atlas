@@ -18,7 +18,7 @@ namespace Atlas
 		virtual uint32_t GetWidth()      const = 0;
 		virtual uint32_t GetHeight()     const = 0;
 
-		static std::shared_ptr<ImGuiImage> Create(const std::filesystem::path& path);
+		static std::shared_ptr<ImGuiImage> Create(const std::filesystem::path& path, bool sprite = false);
 		static std::shared_ptr<ImGuiImage> Create(const std::shared_ptr<Texture2D>& texture);
 	};
 }

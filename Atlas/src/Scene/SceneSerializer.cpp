@@ -346,7 +346,13 @@ namespace Atlas
 					{
 						std::string texturePath = spriteRendererComponent["TexturePath"].as<std::string>();
 						auto path = Project::GetAssetFileSystemPath(texturePath);
-						src.Texture = Texture2D::Create(path.string(), 1, false);
+
+						TextureSpecification specification{};
+						specification.GenerateMips = false;
+						specification.MinFilter    = ResizeFilter::Nearest;
+						specification.MagFilter    = ResizeFilter::Nearest;
+
+						src.Texture = Texture2D::Create(specification, 1, path.string());
 					}
 
 					if (spriteRendererComponent["TilingFactor"])

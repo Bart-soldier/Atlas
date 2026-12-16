@@ -97,11 +97,11 @@ namespace Atlas
 		m_RendererID = VulkanUtils::GenerateRendererID();
 	}
 
-	VulkanTexture2D::VulkanTexture2D(const std::filesystem::path& path, uint32_t binding, const bool generateMips, const bool flipOnLoad)
-		: m_Path(path)
+	VulkanTexture2D::VulkanTexture2D(const TextureSpecification& specification, uint32_t binding, const std::filesystem::path& path)
+		: m_Specification(specification), m_Path(path)
 	{
 		int width, height, channels;
-		stbi_set_flip_vertically_on_load(flipOnLoad);
+		stbi_set_flip_vertically_on_load(m_Specification.FlipOnLoad);
 		stbi_uc* data = nullptr;
 
 		data = stbi_load(path.string().c_str(), &width, &height, &channels, STBI_rgb_alpha);
@@ -116,10 +116,8 @@ namespace Atlas
 
 		m_IsLoaded = true;
 
-		m_Specification = TextureSpecification();
-		m_Specification.Width        = width;
-		m_Specification.Height       = height;
-		m_Specification.GenerateMips = generateMips;
+		m_Specification.Width  = width;
+		m_Specification.Height = height;
 
 		if (channels == 4)
 		{

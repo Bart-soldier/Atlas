@@ -13,7 +13,7 @@ namespace Atlas
 	{
 	public:
 		VulkanTexture2D(const TextureSpecification& specification, uint32_t binding, void* data);
-		VulkanTexture2D(const std::filesystem::path& path, uint32_t binding, const bool generateMips = true, const bool flipOnLoad = true);
+		VulkanTexture2D(const TextureSpecification& specification, uint32_t binding, const std::filesystem::path& path);
 		virtual ~VulkanTexture2D();
 
 		virtual const TextureSpecification&  GetSpecification() const override { return m_Specification; }
