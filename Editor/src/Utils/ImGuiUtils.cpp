@@ -27,6 +27,45 @@ namespace Atlas
 		return valueChanged;
 	}
 
+	bool ImGuiUtils::DragInt(const std::string& label, int& value, int resetValue, float speed, int min, int max, int uniqueID)
+	{
+		bool valueChanged = false;
+
+		ImGuiIO& io = ImGui::GetIO();
+		auto boldFont = io.Fonts->Fonts[0];
+		float lineHeight = GImGui->Font->LegacySize + GImGui->Style.FramePadding.y * 2.0f;
+		ImVec2 buttonSize = { lineHeight + 3.0f, lineHeight };
+
+		float labelSize = ImGui::GetContentRegionAvail().x / 3;
+
+		ImGui::PushID(label.c_str());
+
+		ImGui::Columns(2, 0, false);
+		ImGui::SetColumnWidth(0, labelSize);
+
+		ImGui::Text(label.c_str());
+		ImGui::NextColumn();
+
+		ImGui::PushItemWidth(ImGui::GetContentRegionAvail().x - buttonSize.x + ImGui::GetStyle().FramePadding.x);
+		valueChanged = ImGui::DragInt(uniqueID == -1 ? "##X" : ("##" + std::to_string(uniqueID)).c_str(), &value, speed, min, max, "%d", ImGuiSliderFlags_AlwaysClamp);
+		ImGui::PopItemWidth();
+		ImGui::Columns(1);
+
+		ImGui::SameLine(ImGui::GetWindowContentRegionMax().x - buttonSize.x);
+
+		ImGui::PushFont(boldFont);
+		if (ImGui::Button("R", buttonSize))
+		{
+			value = resetValue;
+			valueChanged = true;
+		}
+		ImGui::PopFont();
+
+		ImGui::PopID();
+
+		return valueChanged;
+	}
+
 	bool ImGuiUtils::DragFloat(const std::string& label, float& value, float resetValue, float speed, float min, float max, int uniqueID)
 	{
 		bool valueChanged = false;
@@ -47,7 +86,7 @@ namespace Atlas
 		ImGui::NextColumn();
 
 		ImGui::PushItemWidth(ImGui::GetContentRegionAvail().x - buttonSize.x + ImGui::GetStyle().FramePadding.x);
-		valueChanged = ImGui::DragFloat(uniqueID == -1 ? "##X" : ("##" + std::to_string(uniqueID)).c_str(), &value, speed, min, max, "%.2f");
+		valueChanged = ImGui::DragFloat(uniqueID == -1 ? "##X" : ("##" + std::to_string(uniqueID)).c_str(), &value, speed, min, max, "%.2f", ImGuiSliderFlags_AlwaysClamp);
 		ImGui::PopItemWidth();
 		ImGui::Columns(1);
 
@@ -102,7 +141,7 @@ namespace Atlas
 		ImGui::PopStyleColor(3);
 
 		ImGui::SameLine();
-		if (ImGui::DragFloat("##X", &values.x, speed, min, max, "%.2f"))
+		if (ImGui::DragFloat("##X", &values.x, speed, min, max, "%.2f", ImGuiSliderFlags_AlwaysClamp))
 		{
 			valueChanged = true;
 		}
@@ -122,7 +161,7 @@ namespace Atlas
 		ImGui::PopStyleColor(3);
 
 		ImGui::SameLine();
-		if (ImGui::DragFloat("##Y", &values.y, speed, min, max, "%.2f"))
+		if (ImGui::DragFloat("##Y", &values.y, speed, min, max, "%.2f", ImGuiSliderFlags_AlwaysClamp))
 		{
 			valueChanged = true;
 		}
@@ -171,7 +210,7 @@ namespace Atlas
 		ImGui::PopStyleColor(3);
 
 		ImGui::SameLine();
-		if (ImGui::DragFloat("##X", &values.x, speed, min, max, "%.2f"))
+		if (ImGui::DragFloat("##X", &values.x, speed, min, max, "%.2f", ImGuiSliderFlags_AlwaysClamp))
 		{
 			valueChanged = true;
 		}
@@ -191,7 +230,7 @@ namespace Atlas
 		ImGui::PopStyleColor(3);
 
 		ImGui::SameLine();
-		if (ImGui::DragFloat("##Y", &values.y, speed, min, max, "%.2f"))
+		if (ImGui::DragFloat("##Y", &values.y, speed, min, max, "%.2f", ImGuiSliderFlags_AlwaysClamp))
 		{
 			valueChanged = true;
 		}
@@ -211,7 +250,7 @@ namespace Atlas
 		ImGui::PopStyleColor(3);
 
 		ImGui::SameLine();
-		if (ImGui::DragFloat("##Z", &values.z, speed, min, max, "%.2f"))
+		if (ImGui::DragFloat("##Z", &values.z, speed, min, max, "%.2f", ImGuiSliderFlags_AlwaysClamp))
 		{
 			valueChanged = true;
 		}

@@ -193,6 +193,11 @@ namespace Atlas
 			out << YAML::Key << "Thickness" << YAML::Value << spriteRendererComponent.Thickness;
 			out << YAML::Key << "Fade"      << YAML::Value << spriteRendererComponent.Fade;
 
+			out << YAML::Key << "Animated"            << YAML::Value << spriteRendererComponent.Animated;
+			out << YAML::Key << "AnimationHorizontal" << YAML::Value << spriteRendererComponent.AnimationHorizontal;
+			out << YAML::Key << "AnimationSpeedMs"    << YAML::Value << spriteRendererComponent.AnimationSpeedMs;
+			out << YAML::Key << "AnimationFrames"     << YAML::Value << spriteRendererComponent.AnimationFrames;
+
 			out << YAML::EndMap; // SpriteRendererComponent
 		}
 
@@ -394,6 +399,26 @@ namespace Atlas
 					if (spriteRendererComponent["Fade"])
 					{
 						src.Fade = spriteRendererComponent["Fade"].as<float>();
+					}
+
+					if (spriteRendererComponent["Animated"])
+					{
+						src.Animated = spriteRendererComponent["Animated"].as<bool>();
+					}
+
+					if (spriteRendererComponent["AnimationHorizontal"])
+					{
+						src.AnimationHorizontal = spriteRendererComponent["AnimationHorizontal"].as<bool>();
+					}
+
+					if (spriteRendererComponent["AnimationSpeedMs"])
+					{
+						src.AnimationSpeedMs = spriteRendererComponent["AnimationSpeedMs"].as<float>();
+					}
+
+					if (spriteRendererComponent["AnimationFrames"])
+					{
+						src.AnimationFrames = spriteRendererComponent["AnimationFrames"].as<int>();
 					}
 
 					if (src.SpriteSheet)

@@ -89,9 +89,16 @@ namespace Atlas
 		glm::vec2 SubTextureCellSize   = { 32, 32 };
 		glm::vec2 SubTextureSpriteSize = {  1,  1 };
 
-		// Circle specific
+		// Circle-specific
 		float Thickness = 1.0f;
 		float Fade      = 0.005f;
+
+		// Animation
+		bool     Animated            = false;
+		bool     AnimationHorizontal = true;
+		float    AnimationSpeedMs    = 30.0f;
+		float    AnimationDeltaMs    = 0.0f;
+		int      AnimationFrames     = 1;
 
 		void ResetTextureValues()
 		{
@@ -102,6 +109,28 @@ namespace Atlas
 			SubTextureCoords     = {  0,  0 };
 			SubTextureCellSize   = { 32, 32 };
 			SubTextureSpriteSize = {  1,  1 };
+		}
+
+		void Animate(Timestep ts)
+		{
+			if (!Animated || SubTexture == nullptr)
+			{
+				return;
+			}
+
+			//ATLAS_CORE_WARN("Timestep {0}, Animation Delta {1}", ts.GetMilliseconds(), AnimationDeltaMs);
+
+			AnimationDeltaMs += ts.GetMilliseconds();
+
+			if (AnimationDeltaMs >= AnimationSpeedMs)
+			{
+				AnimationDeltaMs -= AnimationSpeedMs;
+
+				float& newCoordinate = AnimationHorizontal ? SubTextureCoords.x : SubTextureCoords.y;
+				newCoordinate = static_cast<uint32_t>(newCoordinate + 1) % AnimationFrames;
+
+				SubTexture = SubTexture2D::CreateFromCoords(Texture, SubTextureCoords, SubTextureCellSize, SubTextureSpriteSize);
+			}
 		}
 
 		SpriteRendererComponent() = default;

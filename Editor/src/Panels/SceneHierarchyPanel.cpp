@@ -405,12 +405,20 @@ namespace Atlas
 
 					if (component.SpriteSheet)
 					{
-						if (ImGuiUtils::DragFloat2("Sprite Coords",    component.SubTextureCoords,     0.0f)         ||
-							ImGuiUtils::DragFloat2("Sprite Cell Size", component.SubTextureCellSize,   32.0f, 16.0f) ||
-							ImGuiUtils::DragFloat2("Sprite Size",      component.SubTextureSpriteSize, 1.0f))
+						if (ImGuiUtils::DragFloat2("Sprite Coords",    component.SubTextureCoords,     0.0f , 1.0f, 0.0f) ||
+							ImGuiUtils::DragFloat2("Sprite Cell Size", component.SubTextureCellSize,   32.0f, 1.0f, 0.0f) ||
+							ImGuiUtils::DragFloat2("Sprite Size",      component.SubTextureSpriteSize, 1.0f , 1.0f, 0.0f))
 						{
-							std::shared_ptr<SubTexture2D> subTexture = SubTexture2D::CreateFromCoords(component.Texture, component.SubTextureCoords, component.SubTextureCellSize, component.SubTextureSpriteSize);
-							component.SubTexture = subTexture;
+							component.SubTexture = SubTexture2D::CreateFromCoords(component.Texture, component.SubTextureCoords, component.SubTextureCellSize, component.SubTextureSpriteSize);
+						}
+
+						ImGuiUtils::Checkbox("Animated", component.Animated);
+
+						if (component.Animated)
+						{
+							ImGuiUtils::Checkbox ("Animate Horizontally", component.AnimationHorizontal);
+							ImGuiUtils::DragFloat("Animation Speed (ms)", component.AnimationSpeedMs, 30.0f, 1.0f, 1.0f);
+							ImGuiUtils::DragInt  ("Number of Frames",     component.AnimationFrames , 1    , 1.0f, 1   );
 						}
 					}
 				}

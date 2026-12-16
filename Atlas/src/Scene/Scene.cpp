@@ -160,6 +160,18 @@ namespace Atlas
 			DrawSceneForward(cameraTransform.Translation, false, nullptr);
 			Renderer::EndScene();
 		}
+
+
+		auto view = m_Registry.view<SpriteRendererComponent>();
+		for (auto entity : view)
+		{
+			auto& spriteRendererComponent = view.get<SpriteRendererComponent>(entity);
+		
+			if (spriteRendererComponent.Animated)
+			{
+				spriteRendererComponent.Animate(ts);
+			}
+		}
 	}
 
 	void Scene::OnUpdateEditor(Timestep ts, EditorCamera& camera, Entity* selectedEntity)
