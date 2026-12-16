@@ -203,9 +203,10 @@ namespace Atlas
 	{
 		YAML::Emitter out;
 		out << YAML::BeginMap;
-		out << YAML::Key << "Scene"    << YAML::Value << m_Scene->m_Name;
-		out << YAML::Key << "Entities" << YAML::Value << YAML::BeginSeq;
 
+		out << YAML::Key << "Scene" << YAML::Value << m_Scene->m_Name;
+
+		out << YAML::Key << "Entities" << YAML::Value << YAML::BeginSeq;
 		for (auto entityID : m_Scene->m_Registry.view<entt::entity>())
 		{
 			Entity entity = { entityID, m_Scene.get() };
@@ -214,8 +215,13 @@ namespace Atlas
 
 			SerializeEntity(out, entity);
 		}
-
 		out << YAML::EndSeq;
+
+		if (m_Scene->GetPrimaryCamera() != nullptr)
+		{
+			out << YAML::Key << "Primary Camera" << YAML::Value << m_Scene->GetPrimaryCamera()->GetUUID();
+		}
+
 		out << YAML::EndMap;
 
 		std::ofstream fout(path);
@@ -396,6 +402,14 @@ namespace Atlas
 					}
 				}
 			}
+		}
+
+		if (data["Primary Camera"])
+		{
+			uint64_t uuid = data["Primary Camera"].as<uint64_t>();
+			Entity* primaryCamera = m_Scene->GetEntity(uuid);
+			m_Scene->SetPrimaryCamera(primaryCamera);
+			ATLAS_CORE_TRACE("Deserialized primary camera with ID = {0}, name = {1}", uuid, primaryCamera->GetName());
 		}
 
 		return true;
