@@ -6,11 +6,13 @@
 #include "Atlas/src/Utils/PlatformUtils.h"
 #include "Atlas/src/Scene/SceneSerializer.h"
 #include "Atlas/src/Project/Project.h"
+#include "Atlas/src/Math/Math.h"
 
 #include "Editor/src/Utils/AssetUtils.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>
+#include <ImGuizmo.h>
 
 namespace Atlas
 {
@@ -179,7 +181,7 @@ namespace Atlas
 			}
 
 			// Gizmos
-			/*case Key::Q:
+			case Key::Q:
 				if (!ImGuizmo::IsUsing())
 				{
 					m_GizmoType = -1;
@@ -202,7 +204,7 @@ namespace Atlas
 				{
 					m_GizmoType = ImGuizmo::OPERATION::SCALE;
 				}
-				break;*/
+				break;
 		}
 
 		return false;
@@ -256,7 +258,7 @@ namespace Atlas
 
 	bool EditorLayer::IsViewportClickable()
 	{
-		return m_ViewportHovered && /*!ImGuizmo::IsOver() &&*/ !Input::IsKeyPressed(Key::LeftAlt);
+		return m_ViewportHovered && !ImGuizmo::IsOver() && !Input::IsKeyPressed(Key::LeftAlt);
 	}
 
 	void EditorLayer::OnDuplicateEntity()
@@ -505,7 +507,6 @@ namespace Atlas
 		}
 
 		// Gizmos
-		/*
 		Entity* selectedEntity = m_SceneHierarchyPanel.GetSelectedEntity();
 		if (selectedEntity && m_GizmoType != -1)
 		{
@@ -548,7 +549,6 @@ namespace Atlas
 				transformComponent.Scale = scale;
 			}
 		}
-		*/
 
 		ImGui::PopStyleVar();
 		ImGui::PopStyleColor();

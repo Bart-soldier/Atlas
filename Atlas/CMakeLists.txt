@@ -47,6 +47,9 @@ set(ATLAS_FILES
     src/ImGui/ImGuiLayer.cpp
     src/ImGui/ImGuiLayer.h
 
+    src/Math/Math.cpp
+    src/Math/Math.h
+
     src/Platform/Vulkan/VulkanBuffer.cpp
     src/Platform/Vulkan/VulkanBuffer.h
     src/Platform/Vulkan/VulkanContext.cpp
