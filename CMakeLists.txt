@@ -70,6 +70,16 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(yaml-cpp)
 
+FetchContent_Declare(
+    imguizmo
+    URL https://github.com/CedricGuillemet/ImGuizmo/archive/refs/tags/1.10.zip
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+)
+FetchContent_MakeAvailable(imguizmo)
+if(TARGET imguizmo)
+    target_include_directories(imguizmo PRIVATE "${imgui_SOURCE_DIR}")
+endif()
+
 add_library(AtlasSTB INTERFACE)
 target_include_directories(AtlasSTB INTERFACE
     ${stb_SOURCE_DIR}

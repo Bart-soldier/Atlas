@@ -67,6 +67,7 @@ target_link_libraries(AtlasEngine
         spdlog::spdlog
         AtlasSTB
         yaml-cpp::yaml-cpp
+        imguizmo::imguizmo
     PRIVATE
         Vulkan::Vulkan
         glfw
