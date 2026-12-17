@@ -439,15 +439,15 @@ namespace Atlas
 				ImGui::EndMenu();
 			}
 
-			if (ImGui::BeginMenu("Model"))
-			{
-				if (ImGui::MenuItem("Load..."))
-				{
-					//LoadModel();
-				}
+			//if (ImGui::BeginMenu("Model"))
+			//{
+			//	if (ImGui::MenuItem("Load..."))
+			//	{
+			//		LoadModel();
+			//	}
 
-				ImGui::EndMenu();
-			}
+			//	ImGui::EndMenu();
+			//}
 
 			ImGui::EndMenuBar();
 		}
