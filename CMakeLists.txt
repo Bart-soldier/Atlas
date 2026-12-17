@@ -8,8 +8,6 @@ find_package(Vulkan REQUIRED)
 find_program(SLANGC_EXECUTABLE slangc REQUIRED)
 
 include(FetchContent)
-
-# Keep already populated dependencies usable when reconfiguring without network access.
 set(FETCHCONTENT_UPDATES_DISCONNECTED ON CACHE BOOL "Disable FetchContent update steps" FORCE)
 
 set(GLFW_BUILD_DOCS     OFF CACHE BOOL "" FORCE)
@@ -50,7 +48,6 @@ FetchContent_Declare(
     spdlog
     URL https://github.com/gabime/spdlog/archive/refs/tags/v1.15.0.zip
     DOWNLOAD_EXTRACT_TIMESTAMP TRUE
-    GIT_SHALLOW TRUE
 )
 FetchContent_MakeAvailable(spdlog)
 
@@ -66,7 +63,6 @@ FetchContent_Declare(
     yaml-cpp
     URL https://github.com/jbeder/yaml-cpp/archive/refs/tags/yaml-cpp-0.9.0.zip
     DOWNLOAD_EXTRACT_TIMESTAMP TRUE
-    GIT_SHALLOW TRUE
 )
 FetchContent_MakeAvailable(yaml-cpp)
 
@@ -77,7 +73,7 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(imguizmo)
 if(TARGET imguizmo)
-    target_include_directories(imguizmo PRIVATE "${imgui_SOURCE_DIR}")
+    target_include_directories(imguizmo PUBLIC "${imgui_SOURCE_DIR}")
 endif()
 
 add_library(AtlasSTB INTERFACE)
