@@ -374,9 +374,6 @@ namespace Atlas
 
 		FileHelpers::CopyFileIfMissing("AtlasScriptAPI.h",     templateDirectory, s_BuildDirectory);
 		FileHelpers::CopyFileIfMissing("CMakeLists.txt",       templateDirectory, s_BuildDirectory);
-		// TODO: Remove
-		FileHelpers::CopyFileIfMissing("PlayerController.cpp", templateDirectory, s_BuildDirectory);
-		FileHelpers::CopyFileIfMissing("PlayerController.cpp", templateDirectory, s_ScriptsDirectory);
 
 		RegenerateScriptRegistry();
 	}

@@ -5,6 +5,7 @@
 #include "Atlas/src/Renderer/SubTexture2D.h"
 #include "Atlas/src/Scripting/ScriptEngine.h"
 #include "Atlas/src/Project/Project.h"
+#include "Atlas/src/ImGui/ImGuiLayer.h"
 
 #include "Editor/src/Utils/ImGuiUtils.h"
 
@@ -459,6 +460,54 @@ namespace Atlas
 				}
 
 				ImGuiUtils::EndCombo();
+			}
+
+			static bool s_CreatingScript = false;
+			static char s_NewScriptName[128] = "";
+			static std::string s_ScriptError;
+
+			if (!s_CreatingScript)
+			{
+				if (ImGui::Button("Create"))
+				{
+					s_CreatingScript = true;
+					s_NewScriptName[0] = '\0';
+					s_ScriptError.clear();
+				}
+			}
+			else
+			{
+				bool submitted = ImGui::InputText("##NewScriptName", s_NewScriptName, sizeof(s_NewScriptName), ImGuiInputTextFlags_EnterReturnsTrue);
+
+				ImGui::SameLine();
+				if (ImGui::Button("Add") || submitted)
+				{
+					std::string name = s_NewScriptName;
+					if (ScriptEngine::CreateScriptFile(name))
+					{
+						component.ScriptName = name;
+						s_NewScriptName[0] = '\0';
+						s_ScriptError.clear();
+						s_CreatingScript = false;
+					}
+					else
+					{
+						s_ScriptError = "Invalid C++ identifier or script already exists.";
+					}
+				}
+
+				ImGui::SameLine();
+				if (ImGui::Button("Cancel"))
+				{
+					s_NewScriptName[0] = '\0';
+					s_ScriptError.clear();
+					s_CreatingScript = false;
+				}
+
+				if (!s_ScriptError.empty())
+				{
+					ImGui::TextColored(ImGuiLayer::GetColorPalette().Red, "%s", s_ScriptError.c_str());
+				}
 			}
 		}, m_DeferredOpCallback);
 	}
