@@ -2,6 +2,7 @@
 
 #include "Atlas/src/Core/UUID.h"
 
+#include "Atlas/src/Core/Timestep.h"
 #include "Atlas/src/Renderer/SubTexture2D.h"
 #include "Atlas/src/Scene/SceneCamera.h"
 
@@ -118,8 +119,6 @@ namespace Atlas
 				return;
 			}
 
-			//ATLAS_CORE_WARN("Timestep {0}, Animation Delta {1}", ts.GetMilliseconds(), AnimationDeltaMs);
-
 			AnimationDeltaMs += ts.GetMilliseconds();
 
 			if (AnimationDeltaMs >= AnimationSpeedMs)
@@ -139,11 +138,49 @@ namespace Atlas
 			: Color(color) {}
 	};
 
+	class ScriptableEntity;
+
+	struct ScriptComponent
+	{
+		std::string ScriptName;
+
+		// Runtime-only state (rebuilt in Scene::OnRuntimeStart, reset in Scene::OnRuntimeStop)
+		ScriptableEntity* Instance = nullptr;
+		std::function<ScriptableEntity*()> InstantiateScript;
+		std::function<void(ScriptComponent*)> DestroyScript;
+
+		ScriptComponent() = default;
+		ScriptComponent(const ScriptComponent& other)
+			: ScriptName(other.ScriptName)
+		{
+		}
+		ScriptComponent& operator=(const ScriptComponent& other)
+		{
+			if (this != &other)
+			{
+				ScriptName = other.ScriptName;
+				Instance = nullptr;
+				InstantiateScript = nullptr;
+				DestroyScript = nullptr;
+			}
+			return *this;
+		}
+		explicit ScriptComponent(const std::string& name)
+			: ScriptName(name)
+		{
+		}
+	};
+
 	template<typename... Component>
 	struct ComponentGroup
 	{
 	};
 
 	using AllComponents =
-		ComponentGroup<TransformComponent, CameraComponent, SpriteRendererComponent>;
+		ComponentGroup<
+			TransformComponent,
+			CameraComponent,
+			SpriteRendererComponent,
+			ScriptComponent
+		>;
 }

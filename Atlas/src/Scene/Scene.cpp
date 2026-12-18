@@ -2,10 +2,13 @@
 
 #include "Atlas/src/Scene/Scene.h"
 
-#include "Atlas/src/Scene/Components.h"
 #include "Atlas/src/Renderer/Renderer.h"
-
+#include "Atlas/src/Scene/Components.h"
 #include "Atlas/src/Scene/Entity.h"
+#include "Atlas/src/Scene/ScriptableEntity.h"
+#include "Atlas/src/Scripting/ScriptEngine.h"
+
+#include "Atlas/assets/scripting/templates/AtlasScriptAPI.h"
 
 namespace Atlas
 {
@@ -143,14 +146,96 @@ namespace Atlas
 
 	void Scene::OnRuntimeStart()
 	{
+		IScriptHost*                       host = &ScriptEngine::Get();
+		ScriptEngine::CreateScriptFn   createFn =  ScriptEngine::GetCreateScriptFn();
+		ScriptEngine::DestroyScriptFn destroyFn =  ScriptEngine::GetDestroyScriptFn();
+
+		if (host == nullptr || createFn == nullptr || destroyFn == nullptr)
+		{
+			return;
+		}
+
+		auto view = m_Registry.view<ScriptComponent>();
+		for (auto entityID : view)
+		{
+			Entity entity{ entityID, this };
+			auto& sc = entity.GetComponent<ScriptComponent>();
+
+			if (!sc.ScriptName.empty() && createFn)
+			{
+				sc.InstantiateScript = [createFn, destroyFn, host, name = sc.ScriptName]() -> ScriptableEntity*
+				{
+					Script* rawScript = createFn(name.c_str());
+					if (!rawScript)
+						return nullptr;
+
+					return new DllScriptWrapper(rawScript, host, destroyFn);
+				};
+
+				sc.DestroyScript = [](ScriptComponent* component)
+				{
+					delete component->Instance;
+					component->Instance = nullptr;
+				};
+
+				sc.Instance = sc.InstantiateScript();
+				if (sc.Instance)
+				{
+					sc.Instance->m_Entity = entity;
+					sc.Instance->OnCreate();
+				}
+			}
+		}
+	}
+
+	void Scene::DestroyScriptInstance(ScriptComponent& sc)
+	{
+		if (!sc.Instance)
+			return;
+
+		sc.Instance->OnDestroy();
+		if (sc.DestroyScript)
+			sc.DestroyScript(&sc);
+		else
+			delete sc.Instance;
+
+		sc.Instance = nullptr;
 	}
 
 	void Scene::OnRuntimeStop()
 	{
+		auto view = m_Registry.view<ScriptComponent>();
+		for (auto entityID : view)
+		{
+			auto& sc = view.get<ScriptComponent>(entityID);
+			DestroyScriptInstance(sc);
+		}
 	}
 
 	void Scene::OnUpdateRuntime(Timestep ts)
 	{
+		auto scriptView = m_Registry.view<ScriptComponent>();
+		for (auto entityID : scriptView)
+		{
+			auto& scriptComponent = scriptView.get<ScriptComponent>(entityID);
+
+			if (scriptComponent.Instance)
+			{
+				scriptComponent.Instance->OnUpdate(ts);
+			}
+		}
+
+		auto spriteRendererView = m_Registry.view<SpriteRendererComponent>();
+		for (auto entity : spriteRendererView)
+		{
+			auto& spriteRendererComponent = spriteRendererView.get<SpriteRendererComponent>(entity);
+		
+			if (spriteRendererComponent.Animated)
+			{
+				spriteRendererComponent.Animate(ts);
+			}
+		}
+
 		if (m_PrimaryCamera)
 		{
 			const SceneCamera& camera = m_PrimaryCamera->GetComponent<CameraComponent>().Camera;
@@ -159,18 +244,6 @@ namespace Atlas
 			Renderer::BeginScene(camera, cameraTransform);
 			DrawSceneForward(cameraTransform.Translation, false, nullptr);
 			Renderer::EndScene();
-		}
-
-
-		auto view = m_Registry.view<SpriteRendererComponent>();
-		for (auto entity : view)
-		{
-			auto& spriteRendererComponent = view.get<SpriteRendererComponent>(entity);
-		
-			if (spriteRendererComponent.Animated)
-			{
-				spriteRendererComponent.Animate(ts);
-			}
 		}
 	}
 
@@ -486,8 +559,13 @@ namespace Atlas
 	//	}
 	//}
 
+	template<>
+	void Scene::OnComponentAdded<ScriptComponent>(Entity* entity, ScriptComponent& component)
+	{
+	}
+
 	////////////////////////////////////////////////////////////////////////////////////////
-	// OnComponentAdded ////////////////////////////////////////////////////////////////////
+	// OnComponentRemoved //////////////////////////////////////////////////////////////////
 	////////////////////////////////////////////////////////////////////////////////////////
 
 	template<typename... Component>
@@ -506,5 +584,11 @@ namespace Atlas
 	template<typename T>
 	void Scene::OnComponentRemoved(Entity* entity, T& component)
 	{
+	}
+	
+	template<>
+	void Scene::OnComponentRemoved<ScriptComponent>(Entity* entity, ScriptComponent& component)
+	{
+		DestroyScriptInstance(component);
 	}
 }

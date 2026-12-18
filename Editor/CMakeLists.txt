@@ -14,7 +14,8 @@ add_executable(AtlasEditor
 	src/Utils/ImGuiUtils.h
 	src/EditorApp.cpp
 	src/EditorLayer.h
-	src/EditorLayer.cpp)
+	src/EditorLayer.cpp
+)
 
 target_link_libraries(AtlasEditor PRIVATE
 	AtlasEngine

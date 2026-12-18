@@ -201,6 +201,17 @@ namespace Atlas
 			out << YAML::EndMap; // SpriteRendererComponent
 		}
 
+		if (entity.HasComponent<ScriptComponent>())
+		{
+			out << YAML::Key << "ScriptComponent";
+			out << YAML::BeginMap; // ScriptComponent
+
+			auto& scriptComponent = entity.GetComponent<ScriptComponent>();
+			out << YAML::Key << "ScriptName" << YAML::Value << scriptComponent.ScriptName;
+
+			out << YAML::EndMap; // ScriptComponent
+		}
+
 		out << YAML::EndMap; // Entity
 	}
 
@@ -424,6 +435,16 @@ namespace Atlas
 					if (src.SpriteSheet)
 					{
 						src.SubTexture = SubTexture2D::CreateFromCoords(src.Texture, src.SubTextureCoords, src.SubTextureCellSize, src.SubTextureSpriteSize);
+					}
+				}
+
+				auto scriptComponent = entity["ScriptComponent"];
+				if (scriptComponent)
+				{
+					auto& sc = deserializedEntity->AddComponent<ScriptComponent>();
+					if (scriptComponent["ScriptName"])
+					{
+						sc.ScriptName = scriptComponent["ScriptName"].as<std::string>();
 					}
 				}
 			}

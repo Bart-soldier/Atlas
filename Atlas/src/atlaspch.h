@@ -31,6 +31,7 @@
 #include <random>
 #include <initializer_list>
 #include <variant>
+#include <cstdint>
 
 #include "Atlas/src/Core/Base.h"
 

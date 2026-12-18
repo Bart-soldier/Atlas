@@ -48,6 +48,8 @@ namespace Atlas
 		std::vector<Entity*> GetCameras();
 
 	private:
+		static void DestroyScriptInstance(ScriptComponent& sc);
+
 		void DrawSceneForward(const glm::vec3& cameraPosition, bool isEditor, Entity* selectedEntity);
 		void DrawEntity(Entity* entity);
 		void DrawSelectedEntity(std::vector<Entity*> entities);

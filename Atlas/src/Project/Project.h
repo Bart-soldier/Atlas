@@ -11,7 +11,8 @@ namespace Atlas
 
 		std::filesystem::path StartScene;
 
-		std::filesystem::path AssetDirectory = "Assets";
+		std::filesystem::path AssetDirectory  = "Assets";
+		std::filesystem::path ScriptDirectory = "Scripts";
 	};
 
 	class Project
@@ -19,28 +20,28 @@ namespace Atlas
 	public:
 		static std::filesystem::path GetProjectDirectory()
 		{
-			if (s_ActiveProject == nullptr)
-			{
-				return std::filesystem::path();
-			}
-
-			return s_ActiveProject->m_ProjectDirectory;
+			return s_ActiveProject == nullptr ? std::filesystem::path() : s_ActiveProject->m_ProjectDirectory;
 		}
 
 		static std::filesystem::path GetAssetDirectory()
 		{
-			if (s_ActiveProject == nullptr)
-			{
-				return std::filesystem::path();
-			}
+			return s_ActiveProject == nullptr ? std::filesystem::path() : GetProjectDirectory() / s_ActiveProject->m_Config.AssetDirectory;
+		}
 
-			return GetProjectDirectory() / s_ActiveProject->m_Config.AssetDirectory;
+		static std::filesystem::path GetScriptDirectory()
+		{
+			return s_ActiveProject == nullptr ? std::filesystem::path() : GetProjectDirectory() / s_ActiveProject->m_Config.ScriptDirectory;
 		}
 
 		// TODO: move to asset manager when we have one
 		static std::filesystem::path GetAssetFileSystemPath(const std::filesystem::path& path)
 		{
 			return GetAssetDirectory() / path;
+		}
+
+		static std::filesystem::path GetScriptFileSystemPath(const std::filesystem::path& path)
+		{
+			return GetScriptDirectory() / path;
 		}
 
 		ProjectConfig& GetConfig() { return m_Config; }

@@ -7,6 +7,7 @@
 #include "Atlas/src/Scene/SceneSerializer.h"
 #include "Atlas/src/Project/Project.h"
 #include "Atlas/src/Math/Math.h"
+#include "Atlas/src/Scripting/ScriptEngine.h"
 
 #include "Editor/src/Utils/AssetUtils.h"
 
@@ -286,6 +287,8 @@ namespace Atlas
 				New2DStarterScene();
 			}
 
+			ScriptEngine::Init(newProject->GetScriptDirectory());
+
 			std::filesystem::path scenePath = newProject->GetAssetDirectory() / "Scenes";
 			FileHelpers::CreateDirectoryIfNeeded(scenePath);
 			std::string sceneFileName = m_EditorScene->GetName() + ".atlas";
@@ -317,6 +320,8 @@ namespace Atlas
 	{
 		if (Project::Load(path))
 		{
+			ScriptEngine::Init(Project::GetActive()->GetScriptDirectory());
+
 			auto startScenePath = Project::GetAssetFileSystemPath(Project::GetActive()->GetConfig().StartScene);
 			OpenScene(startScenePath);
 
@@ -687,14 +692,17 @@ namespace Atlas
 		m_SceneState = SceneState::Play;
 
 		m_ActiveScene = Scene::Copy(m_EditorScene);
+		if (Project::GetActive() != nullptr)
+		{
+			ScriptEngine::Build();
+			ScriptEngine::Load();
+			ScriptEngine::SetRuntimeScene(m_ActiveScene.get());
+		}
+
 		m_ActiveScene->OnRuntimeStart();
 
-		Entity* selectedEntity  = m_SceneHierarchyPanel.GetSelectedEntity();
-		UUID selectedEntityUUID = 0;
-		if (selectedEntity != nullptr)
-		{
-			selectedEntityUUID = m_SceneHierarchyPanel.GetSelectedEntity()->GetUUID();
-		}
+		Entity* selectedEntity = m_SceneHierarchyPanel.GetSelectedEntity();
+		UUID selectedEntityUUID = selectedEntity ? selectedEntity->GetUUID() : UUID(0);
 
 		m_SceneHierarchyPanel.SetContext(m_ActiveScene);
 		m_SceneHierarchyPanel.SelectEntity(m_ActiveScene->GetEntity(selectedEntityUUID));
@@ -706,15 +714,21 @@ namespace Atlas
 	{
 		m_SceneState = SceneState::Edit;
 
-		m_ActiveScene->OnRuntimeStop();
+		if (m_ActiveScene)
+		{
+			m_ActiveScene->OnRuntimeStop();
+		}
+
+		if (Project::GetActive() != nullptr)
+		{
+			ScriptEngine::SetRuntimeScene(nullptr);
+			ScriptEngine::Unload();
+		}
+
 		m_ActiveScene = m_EditorScene;
 
 		Entity* selectedEntity = m_SceneHierarchyPanel.GetSelectedEntity();
-		UUID selectedEntityUUID = 0;
-		if (selectedEntity != nullptr)
-		{
-			selectedEntityUUID = m_SceneHierarchyPanel.GetSelectedEntity()->GetUUID();
-		}
+		UUID selectedEntityUUID = selectedEntity ? selectedEntity->GetUUID() : UUID(0);
 
 		m_SceneHierarchyPanel.SetContext(m_ActiveScene);
 		m_SceneHierarchyPanel.SelectEntity(m_ActiveScene->GetEntity(selectedEntityUUID));

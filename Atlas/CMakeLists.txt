@@ -119,6 +119,11 @@ set(ATLAS_FILES
     src/Scene/SceneCamera.h
     src/Scene/SceneSerializer.cpp
     src/Scene/SceneSerializer.h
+    src/Scene/ScriptableEntity.h
+    src/Scene/ScriptableEntity.cpp
+
+    src/Scripting/ScriptEngine.cpp
+    src/Scripting/ScriptEngine.h
 
     src/Utils/AssetUtils.h
     src/Utils/ColorUtils.h
@@ -132,9 +137,12 @@ target_include_directories(AtlasEngine PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/..
 )
 
+set(ATLAS_ASSET_DIR "${CMAKE_CURRENT_SOURCE_DIR}/assets")
+
 target_compile_definitions(AtlasEngine PRIVATE
     ATLAS_SHADER_DIR="${SHADERS_DIR}"
-    ENGINE_ASSET_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets"
+    ENGINE_ASSET_DIR="${ATLAS_ASSET_DIR}"
+    ATLAS_SCRIPT_TEMPLATE_DIR="${ATLAS_ASSET_DIR}/scripting/templates"
 )
 
 target_link_libraries(AtlasEngine 
