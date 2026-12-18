@@ -375,6 +375,10 @@ namespace Atlas
 						specification.MagFilter    = ResizeFilter::Nearest;
 
 						src.Texture = Texture2D::Create(specification, 1, path.string());
+						if (!src.Texture->IsLoaded())
+						{
+							src.ResetTextureValues();
+						}
 					}
 
 					if (spriteRendererComponent["TilingFactor"])
@@ -432,7 +436,7 @@ namespace Atlas
 						src.AnimationFrames = spriteRendererComponent["AnimationFrames"].as<int>();
 					}
 
-					if (src.SpriteSheet)
+					if (src.SpriteSheet && src.Texture)
 					{
 						src.SubTexture = SubTexture2D::CreateFromCoords(src.Texture, src.SubTextureCoords, src.SubTextureCellSize, src.SubTextureSpriteSize);
 					}
