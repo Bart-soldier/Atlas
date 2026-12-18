@@ -47,6 +47,9 @@ namespace Atlas
 		void                 SetPrimaryCamera(Entity* entity);
 		std::vector<Entity*> GetCameras();
 
+		// TODO: Remove this once we don't always rebuild scripts
+		bool HasScriptsAttached() const;
+
 	private:
 		static void DestroyScriptInstance(ScriptComponent& sc);
 

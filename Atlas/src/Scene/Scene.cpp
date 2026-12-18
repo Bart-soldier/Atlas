@@ -382,6 +382,11 @@ namespace Atlas
 		return cameras;
 	}
 
+	bool Scene::HasScriptsAttached() const
+	{
+		return m_Registry.view<ScriptComponent>().size() > 0;
+	}
+
 	void Scene::DrawSceneForward(const glm::vec3& cameraPosition, bool isEditor, Entity* selectedEntity)
 	{
 		std::map<float, entt::entity> transparentEntities;

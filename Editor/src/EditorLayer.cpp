@@ -692,7 +692,7 @@ namespace Atlas
 		m_SceneState = SceneState::Play;
 
 		m_ActiveScene = Scene::Copy(m_EditorScene);
-		if (Project::GetActive() != nullptr)
+		if (Project::GetActive() != nullptr && m_ActiveScene->HasScriptsAttached())
 		{
 			ScriptEngine::Build();
 			ScriptEngine::Load();
