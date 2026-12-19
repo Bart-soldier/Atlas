@@ -120,7 +120,13 @@ namespace Atlas
 		ATLAS_CORE_ASSERT(entity.HasComponent<IDComponent>());
 
 		out << YAML::BeginMap; // Entity
-		out << YAML::Key << "Entity"            << YAML::Value << entity.GetUUID();
+		out << YAML::Key << "Entity" << YAML::Value << entity.GetUUID();
+
+		if (entity.GetParent() != nullptr)
+		{
+			out << YAML::Key << "Parent" << YAML::Value << entity.GetParent()->GetUUID();
+		}
+
 		out << YAML::Key << "Active"            << YAML::Value << entity.GetActive();
 		out << YAML::Key << "ActiveInHierarchy" << YAML::Value << entity.GetActiveInHierarchy();
 
@@ -455,6 +461,21 @@ namespace Atlas
 					{
 						sc.ScriptName = scriptComponent["ScriptName"].as<std::string>();
 					}
+				}
+			}
+
+			for (auto entity : entities)
+			{
+				auto entityParent = entity["Parent"];
+				if (entityParent)
+				{
+					uint64_t uuid       = entity["Entity"].as<uint64_t>();
+					uint64_t parentUUID = entity["Parent"].as<uint64_t>();
+
+					Entity* entity       = m_Scene->GetEntity(uuid);
+					Entity* parentEntity = m_Scene->GetEntity(uuid);
+
+					entity->SetParent(parentEntity);
 				}
 			}
 		}
