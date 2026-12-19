@@ -4,53 +4,60 @@
 
 namespace Atlas
 {
-	Entity::Entity(entt::entity handle, Scene* scene, Entity* parent)
+	Entity::Entity(entt::entity handle, Scene* scene)
 		: m_EntityHandle(handle), m_Scene(scene)
 	{
-		SetParent(parent);
 	}
 
-	Entity* Entity::GetParent()
+	void Entity::SetParentUUID(UUID parentUUID)
 	{
-		return m_Parent;
-	}
+		auto& currentParentUUID = GetComponent<HierarchyComponent>().ParentID;
 
-	void Entity::SetParent(Entity* parent)
-	{
-		if (m_Parent == parent)
+		if (currentParentUUID == parentUUID)
 		{
 			return;
 		}
 
-		if (m_Parent != nullptr)
+		if (currentParentUUID)
 		{
-			m_Parent->RemoveChild(this);
+			m_Scene->GetEntity(currentParentUUID)->GetComponent<HierarchyComponent>().DirectChildrenUUIDs.erase(GetUUID());
 		}
 
-		if (parent != nullptr)
+		if (parentUUID)
 		{
-			parent->AddChild(this);
+			m_Scene->GetEntity(parentUUID)->GetComponent<HierarchyComponent>().DirectChildrenUUIDs.insert(GetUUID());
 		}
 
-		m_Parent = parent;
+		currentParentUUID = parentUUID;
 	}
 
-	const std::vector<Entity*>& Entity::GetDirectChildren()
+	std::vector<Entity*> Entity::GetDirectChildren()
 	{
-		return m_DirectChildren;
+		const auto& directChildrenUUIDs = GetComponent<HierarchyComponent>().DirectChildrenUUIDs;
+		
+		std::vector<Entity*> directChildren;
+		directChildren.reserve(directChildrenUUIDs.size());
+
+		for (const auto& childUUID : directChildrenUUIDs)
+		{
+			directChildren.emplace_back(m_Scene->GetEntity(childUUID));
+		}
+
+		return directChildren;
 	}
 
 	std::vector<Entity*> Entity::GetAllChildren()
 	{
 		std::vector<Entity*> allChildren;
+		const std::vector<Entity*> directChildren = GetDirectChildren();
 
-		size_t childrenNb = m_DirectChildren.size();
+		size_t childrenNb = directChildren.size();
 
 		if (childrenNb > 0)
 		{
 			allChildren.reserve(childrenNb);
 
-			for (Entity* child : m_DirectChildren)
+			for (Entity* child : directChildren)
 			{
 				std::vector<Entity*> allChildDescendants = child->GetAllChildren();
 				if (allChildDescendants.size() > 0)
@@ -64,39 +71,45 @@ namespace Atlas
 		return allChildren;
 	}
 
-	void Entity::AddChild(Entity* child)
-	{
-		m_DirectChildren.push_back(child);
-	}
-
-	void Entity::RemoveChild(Entity* child)
-	{
-		auto it = std::find(m_DirectChildren.begin(), m_DirectChildren.end(), child);
-
-		if (it != m_DirectChildren.end()) {
-			m_DirectChildren.erase(it);
-		}
-	}
-
 	void Entity::SetActive(bool active)
 	{
 		auto& activeComponent = GetComponent<ActiveComponent>();
 		activeComponent.Active = active;
 
-		if (m_Parent == nullptr || m_Parent->GetActiveInHierarchy())
+		auto& hierarchyComponent = GetComponent<HierarchyComponent>();
+
+		bool updateActiveInHierarchy = true;
+
+		if (hierarchyComponent.ParentID)
+		{
+			Entity* parent = m_Scene->GetEntity(hierarchyComponent.ParentID);
+
+			updateActiveInHierarchy = parent->GetComponent<ActiveComponent>().ActiveInHierarchy;
+		}
+
+		if (updateActiveInHierarchy)
 		{
 			activeComponent.ActiveInHierarchy = active;
-			std::vector<Entity*> bfsEntities = m_DirectChildren;
+			std::vector<UUID> bfsQueue(
+				hierarchyComponent.DirectChildrenUUIDs.begin(),
+				hierarchyComponent.DirectChildrenUUIDs.end()
+			);
 
-			for (size_t i = 0; i < bfsEntities.size(); ++i)
+			for (size_t i = 0; i < bfsQueue.size(); ++i)
 			{
-				Entity* child = bfsEntities[i];
+				Entity* child = m_Scene->GetEntity(bfsQueue[i]);
 				auto& childActiveComponent = child->GetComponent<ActiveComponent>();
 
 				if (childActiveComponent.Active)
 				{
 					childActiveComponent.ActiveInHierarchy = active;
-					bfsEntities.insert(bfsEntities.end(), child->m_DirectChildren.begin(), child->m_DirectChildren.end());
+					const auto& childHierarchy = child->GetComponent<HierarchyComponent>();
+
+					bfsQueue.insert(
+						bfsQueue.end(),
+						childHierarchy.DirectChildrenUUIDs.begin(),
+						childHierarchy.DirectChildrenUUIDs.end()
+					);
 				}
 			}
 		}

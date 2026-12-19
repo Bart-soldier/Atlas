@@ -13,6 +13,24 @@
 namespace YAML
 {
 	template<>
+	struct convert<Atlas::UUID>
+	{
+		static Node encode(const Atlas::UUID& rhs)
+		{
+			return Node((uint64_t)rhs);
+		}
+
+		static bool decode(const Node& node, Atlas::UUID& rhs)
+		{
+			if (!node.IsScalar())
+				return false;
+
+			rhs = Atlas::UUID(node.as<uint64_t>());
+			return true;
+		}
+	};
+
+	template<>
 	struct convert<glm::vec2>
 	{
 		static Node encode(const glm::vec2& rhs)
@@ -87,6 +105,33 @@ namespace YAML
 		}
 	};
 
+	template<>
+	struct convert<std::unordered_set<Atlas::UUID>>
+	{
+		static Node encode(const std::unordered_set<Atlas::UUID>& rhs)
+		{
+			Node node;
+			for (const Atlas::UUID& uuid : rhs)
+			{
+				node.push_back(uuid);
+			}
+			node.SetStyle(EmitterStyle::Flow);
+			return node;
+		}
+
+		static bool decode(const Node& node, std::unordered_set<Atlas::UUID>& rhs)
+		{
+			if (!node.IsSequence())
+				return false;
+
+			for (const auto& element : node)
+			{
+				rhs.insert(element.as<Atlas::UUID>());
+			}
+
+			return true;
+		}
+	};
 }
 namespace Atlas
 {
@@ -111,6 +156,20 @@ namespace Atlas
 		return out;
 	}
 
+	YAML::Emitter& operator<<(YAML::Emitter& out, const std::unordered_set<Atlas::UUID>& v)
+	{
+		out << YAML::Flow;
+		out << YAML::BeginSeq;
+
+		for (const Atlas::UUID& uuid : v)
+		{
+			out << uuid;
+		}
+
+		out << YAML::EndSeq;
+		return out;
+	}
+
 	SceneSerializer::SceneSerializer(const std::shared_ptr<Scene>& scene)
 		: m_Scene(scene)
 	{}
@@ -121,11 +180,6 @@ namespace Atlas
 
 		out << YAML::BeginMap; // Entity
 		out << YAML::Key << "Entity" << YAML::Value << entity.GetUUID();
-
-		if (entity.GetParent() != nullptr)
-		{
-			out << YAML::Key << "Parent" << YAML::Value << entity.GetParent()->GetUUID();
-		}
 
 		if (entity.HasComponent<TagComponent>())
 		{
@@ -148,6 +202,18 @@ namespace Atlas
 			out << YAML::Key << "ActiveInHierarchy" << YAML::Value << activeComponent.ActiveInHierarchy;
 
 			out << YAML::EndMap; // ActiveComponent
+		}
+
+		if (entity.HasComponent<HierarchyComponent>())
+		{
+			out << YAML::Key << "HierarchyComponent";
+			out << YAML::BeginMap; // HierarchyComponent
+
+			auto& hierarchyComponent = entity.GetComponent<HierarchyComponent>();
+			out << YAML::Key << "ParentID"            << YAML::Value << hierarchyComponent.ParentID;
+			out << YAML::Key << "DirectChildrenUUIDs" << YAML::Value << hierarchyComponent.DirectChildrenUUIDs;
+
+			out << YAML::EndMap; // HierarchyComponent
 		}
 
 		if (entity.HasComponent<TransformComponent>())
@@ -294,7 +360,7 @@ namespace Atlas
 		{
 			for (auto entity : entities)
 			{
-				uint64_t uuid = entity["Entity"].as<uint64_t>();
+				uint64_t uuid = entity["Entity"].as<Atlas::UUID>();
 
 				std::string name;
 				auto tagComponent = entity["TagComponent"];
@@ -306,14 +372,40 @@ namespace Atlas
 				auto activeComponent = entity["ActiveComponent"];
 				if (activeComponent)
 				{
-					active            = activeComponent["Active"].as<bool>();
-					activeInHierarchy = activeComponent["ActiveInHierarchy"].as<bool>();
+					if (activeComponent["Active"])
+					{
+						active            = activeComponent["Active"].as<bool>();
+					}
+					if (activeComponent["ActiveInHierarchy"])
+					{
+						activeInHierarchy = activeComponent["ActiveInHierarchy"].as<bool>();
+					}
 				}
 
 				ATLAS_CORE_TRACE("Deserialized entity with ID = {0}, name = {1}", uuid, name);
 
-				// Parent ?
-				Entity* deserializedEntity = m_Scene->CreateEntity(uuid, name, nullptr, active, activeInHierarchy);
+				Entity* deserializedEntity = m_Scene->CreateEntity(uuid, name, UUID::Null, active, activeInHierarchy);
+
+				//auto& deserializedEntityHierarchyComponent = newEntity->GetComponent<HierarchyComponent>();
+				//deserializedEntityHierarchyComponent.ParentID = srcSceneRegistry.get<HierarchyComponent>(handle).ParentID;
+				//deserializedEntityHierarchyComponent.DirectChildrenUUIDs = srcSceneRegistry.get<HierarchyComponent>(handle).DirectChildrenUUIDs;
+
+				auto hierarchyComponent = entity["HierarchyComponent"];
+				if (hierarchyComponent)
+				{
+					// Entities always have transforms
+					auto& hc = deserializedEntity->GetComponent<HierarchyComponent>();
+
+					if (hierarchyComponent["ParentID"])
+					{
+						hc.ParentID = hierarchyComponent["ParentID"].as<Atlas::UUID>();
+					}
+
+					if (hierarchyComponent["DirectChildrenUUIDs"])
+					{
+						hc.DirectChildrenUUIDs = hierarchyComponent["DirectChildrenUUIDs"].as<std::unordered_set<Atlas::UUID>>();
+					}
+				}
 
 				auto transformComponent = entity["TransformComponent"];
 				if (transformComponent)
@@ -477,21 +569,6 @@ namespace Atlas
 					{
 						sc.ScriptName = scriptComponent["ScriptName"].as<std::string>();
 					}
-				}
-			}
-
-			for (auto entity : entities)
-			{
-				auto entityParent = entity["Parent"];
-				if (entityParent)
-				{
-					uint64_t uuid       = entity["Entity"].as<uint64_t>();
-					uint64_t parentUUID = entity["Parent"].as<uint64_t>();
-
-					Entity* entity       = m_Scene->GetEntity(uuid);
-					Entity* parentEntity = m_Scene->GetEntity(uuid);
-
-					entity->SetParent(parentEntity);
 				}
 			}
 		}

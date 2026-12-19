@@ -12,7 +12,7 @@ namespace Atlas
 	{
 	public:
 		Entity() = default;
-		Entity(entt::entity handle, Scene* scene, Entity* parent = nullptr);
+		Entity(entt::entity handle, Scene* scene);
 		Entity(const Entity& other) = default;
 
 		template<typename T, typename... Args>
@@ -68,13 +68,18 @@ namespace Atlas
 
 		operator int()          const { return (int)m_EntityHandle; }
 
-		      entt::entity GetHandle()            const { return m_EntityHandle; }
-		      UUID         GetUUID()                    { return GetComponent<IDComponent>().ID; }
-		const std::string& GetName()                    { return GetComponent<TagComponent>().Tag; }
-		const bool&        GetActive()                  { return GetComponent<ActiveComponent>().Active; }
-		const bool&        GetActiveInHierarchy()       { return GetComponent<ActiveComponent>().ActiveInHierarchy; }
+		      entt::entity              GetHandle()            const { return m_EntityHandle; }
+		const UUID&                     GetUUID()                    { return GetComponent<IDComponent>().ID; }
+		const std::string&              GetName()                    { return GetComponent<TagComponent>().Tag; }
+		const bool&                     GetActive()                  { return GetComponent<ActiveComponent>().Active; }
+		const bool&                     GetActiveInHierarchy()       { return GetComponent<ActiveComponent>().ActiveInHierarchy; }
+		const UUID&                     GetParentUUID()              { return GetComponent<HierarchyComponent>().ParentID; }
 
-		void SetActive(bool active);
+		std::vector<Entity*> GetDirectChildren();
+		std::vector<Entity*> GetAllChildren();
+
+		void SetActive    (bool active);
+		void SetParentUUID(UUID parentUUID);
 
 		bool operator==(const Entity& other) const
 		{
@@ -86,20 +91,8 @@ namespace Atlas
 			return !(*this == other);
 		}
 
-		Entity* GetParent();
-		void    SetParent(Entity* parent);
-
-		const std::vector<Entity*>& GetDirectChildren();
-		      std::vector<Entity*>  GetAllChildren();
-
 	private:
-		void AddChild   (Entity* child);
-		void RemoveChild(Entity* child);
-
 		entt::entity m_EntityHandle{ entt::null };
 		Scene*       m_Scene = nullptr;
-
-		Entity*              m_Parent = nullptr;
-		std::vector<Entity*> m_DirectChildren;
 	};
 }

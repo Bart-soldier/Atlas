@@ -45,6 +45,17 @@ namespace Atlas
 			: Active(active), ActiveInHierarchy(activeInHierarchy) {}
 	};
 
+	struct HierarchyComponent
+	{
+		UUID ParentID{ UUID::Null };
+		std::unordered_set<UUID> DirectChildrenUUIDs;
+
+		HierarchyComponent() = default;
+		HierarchyComponent(const HierarchyComponent&) = default;
+		HierarchyComponent(const UUID& parentID, const std::unordered_set<UUID>& directChildrenUUIDs)
+			: ParentID(parentID), DirectChildrenUUIDs(directChildrenUUIDs) {}
+	};
+
 	struct TransformComponent
 	{
 		glm::vec3 Translation = { 0.0f, 0.0f, 0.0f };

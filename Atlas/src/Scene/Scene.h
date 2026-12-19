@@ -31,17 +31,17 @@ namespace Atlas
 		void OnViewportResize(uint32_t width, uint32_t height);
 
 		Entity* CreateEntity(
-			const std::string& name = std::string(),
-			Entity* parent          = nullptr,
-			bool active             = true,
-			bool activeInHierarchy  = true
+			const std::string& name              = std::string(),
+			      UUID         parentUUID        = UUID::Null,
+			      bool         active            = true,
+			      bool         activeInHierarchy = true
 		);
 		Entity* CreateEntity(
-			UUID uuid,
-			const std::string& name = std::string(),
-			Entity* parent          = nullptr,
-			bool active             = true,
-			bool activeInHierarchy  = true
+			      UUID         uuid,
+			const std::string& name               = std::string(),
+			      UUID         parentUUID         = UUID::Null,
+			      bool         active             = true,
+			      bool         activeInHierarchy  = true
 		);
 		Entity* DuplicateEntity(Entity* entity, Entity* parent = nullptr);
 		

@@ -80,7 +80,7 @@ namespace Atlas
 
 			for (auto& [handle, entity] : m_Context->m_EntityHandleMap)
 			{
-				if (entity->GetParent() == nullptr)
+				if (!entity->GetParentUUID())
 				{
 					DrawEntityNode(entity);
 				}
@@ -109,7 +109,7 @@ namespace Atlas
 				if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("SCENE_HIERARCHY_ENTITY", ImGuiDragDropFlags_AcceptNoDrawDefaultRect))
 				{
 					Entity* droppedEntity = (Entity*)payload->Data;
-					m_Context->GetEntity(droppedEntity->GetHandle())->SetParent(nullptr);
+					m_Context->GetEntity(droppedEntity->GetHandle())->SetParentUUID(UUID::Null);
 				}
 				ImGui::EndDragDropTarget();
 			}
@@ -146,7 +146,7 @@ namespace Atlas
 
 			if (ImGui::MenuItem("Create Entity"))
 			{
-				m_Context->CreateEntity("Untitled Entity", entity);
+				m_Context->CreateEntity("Untitled Entity", entity->GetUUID());
 			}
 
 			if (ImGui::MenuItem("Duplicate Entity"))
@@ -183,7 +183,7 @@ namespace Atlas
 			if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("SCENE_HIERARCHY_ENTITY", ImGuiDragDropFlags_AcceptNoDrawDefaultRect))
 			{
 				Entity* droppedEntity = (Entity*)payload->Data;
-				m_Context->GetEntity(droppedEntity->GetHandle())->SetParent(entity);
+				m_Context->GetEntity(droppedEntity->GetHandle())->SetParentUUID(entity->GetUUID());
 			}
 			ImGui::EndDragDropTarget();
 		}

@@ -123,20 +123,15 @@ namespace Atlas
 			bool active            = srcSceneRegistry.get<ActiveComponent>(handle).Active;
 			bool activeInHierarchy = srcSceneRegistry.get<ActiveComponent>(handle).ActiveInHierarchy;
 			
-			// Parent?
-			Entity* newEntity = newScene->CreateEntity(uuid, name, nullptr, active, activeInHierarchy);
+			Entity* newEntity = newScene->CreateEntity(uuid, name, UUID::Null, active, activeInHierarchy);
+			
+			auto& newEntityHierarchyComponent = newEntity->GetComponent<HierarchyComponent>();
+			newEntityHierarchyComponent.ParentID            = srcSceneRegistry.get<HierarchyComponent>(handle).ParentID;
+			newEntityHierarchyComponent.DirectChildrenUUIDs = srcSceneRegistry.get<HierarchyComponent>(handle).DirectChildrenUUIDs;
 
 			newScene->m_EntityUUIDMap  [uuid]                   = newEntity;
 			newScene->m_EntityHandleMap[newEntity->GetHandle()] = newEntity;
 			correspondanceEnttMap      [handle]                 = newEntity;
-		}
-
-		for (auto& [handle, entity] : other->m_EntityHandleMap)
-		{
-			if (entity->GetParent() != nullptr)
-			{
-				correspondanceEnttMap[handle]->SetParent(correspondanceEnttMap[entity->GetParent()->GetHandle()]);
-			}
 		}
 
 		CopyComponent(AllComponents{}, dstSceneRegistry, srcSceneRegistry, correspondanceEnttMap);
@@ -292,20 +287,26 @@ namespace Atlas
 		}
 	}
 
-	Entity* Scene::CreateEntity(const std::string& name, Entity* parent, bool active, bool activeInHierarchy)
+	Entity* Scene::CreateEntity(const std::string& name, UUID parentUUID, bool active, bool activeInHierarchy)
 	{
-		return CreateEntity(UUID(), name, parent, active, activeInHierarchy);
+		return CreateEntity(UUID(), name, parentUUID, active, activeInHierarchy);
 	}
 
-	Entity* Scene::CreateEntity(UUID uuid, const std::string& name, Entity* parent, bool active, bool activeInHierarchy)
+	Entity* Scene::CreateEntity(UUID uuid, const std::string& name, UUID parentUUID, bool active, bool activeInHierarchy)
 	{
-		Entity*     entity = new Entity(m_Registry.create(), this, parent);
+		Entity*     entity = new Entity(m_Registry.create(), this);
 		            entity->AddComponent<IDComponent>(uuid);
 		            entity->AddComponent<ActiveComponent>(active, activeInHierarchy);
+		            entity->AddComponent<HierarchyComponent>();
 		            entity->AddComponent<TransformComponent>();
 		auto& tag = entity->AddComponent<TagComponent>();
 
 		tag.Tag = name.empty() ? "Entity" : name;
+
+		if (parentUUID)
+		{
+			entity->SetParentUUID(parentUUID);
+		}
 
 		m_EntityUUIDMap  [uuid]                = entity;
 		m_EntityHandleMap[entity->GetHandle()] = entity;
@@ -318,7 +319,7 @@ namespace Atlas
 		std::string name = entity->GetName();
 		Entity* newEntity = CreateEntity(
 			name,
-			parent == nullptr ? entity->GetParent() : parent,
+			parent == nullptr ? entity->GetParentUUID() : UUID::Null,
 			entity->GetActive(),
 			entity->GetActiveInHierarchy()
 		);
@@ -336,7 +337,7 @@ namespace Atlas
 	{
 		if (isRoot)
 		{
-			entity->SetParent(nullptr);
+			entity->SetParentUUID(UUID::Null);
 		}
 
 		for (Entity* child : entity->GetDirectChildren())
@@ -566,9 +567,9 @@ namespace Atlas
 	{
 		glm::mat4 transform = m_Registry.get<TransformComponent>(entity->GetHandle()).GetTransform();
 
-		if (entity->GetParent() != nullptr)
+		if (entity->GetParentUUID())
 		{
-			transform = GetEntityTransform(entity->GetParent()) * transform;
+			transform = GetEntityTransform(GetEntity(entity->GetParentUUID())) * transform;
 		}
 
 		return transform;
