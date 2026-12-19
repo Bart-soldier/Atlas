@@ -77,4 +77,26 @@ namespace Atlas
 			m_DirectChildren.erase(it);
 		}
 	}
+
+	void Entity::SetActive(bool active)
+	{
+		m_Active = active;
+
+		if (m_Parent == nullptr || m_Parent->GetActiveInHierarchy())
+		{
+			m_ActiveInHierarchy = active;
+			std::vector<Entity*> bfsEntities = m_DirectChildren;
+
+			for (size_t i = 0; i < bfsEntities.size(); ++i)
+			{
+				Entity* child = bfsEntities[i];
+
+				if (child->m_Active)
+				{
+					child->m_ActiveInHierarchy = active;
+					bfsEntities.insert(bfsEntities.end(), child->m_DirectChildren.begin(), child->m_DirectChildren.end());
+				}
+			}
+		}
+	}
 }

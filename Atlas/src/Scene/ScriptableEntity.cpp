@@ -8,7 +8,7 @@ namespace Atlas
 	{
 		if (m_Script)
 		{
-			m_Script->Bind(static_cast<uint64_t>(m_Entity.GetUUID()), m_Host);
+			m_Script->Bind(static_cast<uint64_t>(m_Entity->GetUUID()), m_Host);
 			m_Script->OnCreate();
 		}
 	}

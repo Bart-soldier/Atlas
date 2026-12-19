@@ -68,9 +68,13 @@ namespace Atlas
 
 		operator int()          const { return (int)m_EntityHandle; }
 
-		      entt::entity GetHandle() const { return m_EntityHandle; }
-		      UUID         GetUUID()         { return GetComponent<IDComponent>().ID; }
-		const std::string& GetName()         { return GetComponent<TagComponent>().Tag; }
+		      entt::entity GetHandle()            const { return m_EntityHandle; }
+		      UUID         GetUUID()                    { return GetComponent<IDComponent>().ID; }
+		const std::string& GetName()                    { return GetComponent<TagComponent>().Tag; }
+		const bool&        GetActive()            const { return m_Active; }
+		const bool&        GetActiveInHierarchy() const { return m_ActiveInHierarchy; }
+
+		void SetActive(bool active);
 
 		bool operator==(const Entity& other) const
 		{
@@ -97,5 +101,8 @@ namespace Atlas
 
 		Entity*              m_Parent = nullptr;
 		std::vector<Entity*> m_DirectChildren;
+
+		bool m_Active            = true;
+		bool m_ActiveInHierarchy = true;
 	};
 }

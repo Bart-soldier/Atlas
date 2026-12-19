@@ -134,6 +134,11 @@ namespace Atlas
 			}
 		}
 
+		for (auto& [handle, entity] : other->m_EntityHandleMap)
+		{
+			correspondanceEnttMap[handle]->SetActive(entity->GetActive());
+		}
+
 		CopyComponent(AllComponents{}, dstSceneRegistry, srcSceneRegistry, correspondanceEnttMap);
 
 		if (other->m_PrimaryCamera)
@@ -158,31 +163,34 @@ namespace Atlas
 		auto view = m_Registry.view<ScriptComponent>();
 		for (auto entityID : view)
 		{
-			Entity entity{ entityID, this };
-			auto& sc = entity.GetComponent<ScriptComponent>();
-
-			if (!sc.ScriptName.empty() && createFn)
+			Entity* entity = GetEntity(entityID);
+			if (entity->GetActiveInHierarchy())
 			{
-				sc.InstantiateScript = [createFn, destroyFn, host, name = sc.ScriptName]() -> ScriptableEntity*
-				{
-					Script* rawScript = createFn(name.c_str());
-					if (!rawScript)
-						return nullptr;
+				auto& scriptComponent = view.get<ScriptComponent>(entityID);;
 
-					return new DllScriptWrapper(rawScript, host, destroyFn);
-				};
-
-				sc.DestroyScript = [](ScriptComponent* component)
+				if (!scriptComponent.ScriptName.empty() && createFn)
 				{
-					delete component->Instance;
-					component->Instance = nullptr;
-				};
+					scriptComponent.InstantiateScript = [createFn, destroyFn, host, name = scriptComponent.ScriptName]() -> ScriptableEntity*
+					{
+						Script* rawScript = createFn(name.c_str());
+						if (!rawScript)
+							return nullptr;
 
-				sc.Instance = sc.InstantiateScript();
-				if (sc.Instance)
-				{
-					sc.Instance->m_Entity = entity;
-					sc.Instance->OnCreate();
+						return new DllScriptWrapper(rawScript, host, destroyFn);
+					};
+
+					scriptComponent.DestroyScript = [](ScriptComponent* component)
+					{
+						delete component->Instance;
+						component->Instance = nullptr;
+					};
+
+					scriptComponent.Instance = scriptComponent.InstantiateScript();
+					if (scriptComponent.Instance)
+					{
+						scriptComponent.Instance->m_Entity = entity;
+						scriptComponent.Instance->OnCreate();
+					}
 				}
 			}
 		}
@@ -207,8 +215,12 @@ namespace Atlas
 		auto view = m_Registry.view<ScriptComponent>();
 		for (auto entityID : view)
 		{
-			auto& sc = view.get<ScriptComponent>(entityID);
-			DestroyScriptInstance(sc);
+			Entity* entity = GetEntity(entityID);
+			if (entity->GetActiveInHierarchy())
+			{
+				auto& scriptComponent = view.get<ScriptComponent>(entityID);
+				DestroyScriptInstance(scriptComponent);
+			}
 		}
 	}
 
@@ -217,26 +229,34 @@ namespace Atlas
 		auto scriptView = m_Registry.view<ScriptComponent>();
 		for (auto entityID : scriptView)
 		{
-			auto& scriptComponent = scriptView.get<ScriptComponent>(entityID);
-
-			if (scriptComponent.Instance)
+			Entity* entity = GetEntity(entityID);
+			if (entity->GetActiveInHierarchy())
 			{
-				scriptComponent.Instance->OnUpdate(ts);
+				auto& scriptComponent = scriptView.get<ScriptComponent>(entityID);
+
+				if (scriptComponent.Instance)
+				{
+					scriptComponent.Instance->OnUpdate(ts);
+				}
 			}
 		}
 
 		auto spriteRendererView = m_Registry.view<SpriteRendererComponent>();
-		for (auto entity : spriteRendererView)
+		for (auto entityID : spriteRendererView)
 		{
-			auto& spriteRendererComponent = spriteRendererView.get<SpriteRendererComponent>(entity);
-		
-			if (spriteRendererComponent.Animated)
+			Entity* entity = GetEntity(entityID);
+			if (entity->GetActiveInHierarchy())
 			{
-				spriteRendererComponent.Animate(ts);
+				auto& spriteRendererComponent = spriteRendererView.get<SpriteRendererComponent>(entityID);
+		
+				if (spriteRendererComponent.Animated)
+				{
+					spriteRendererComponent.Animate(ts);
+				}
 			}
 		}
 
-		if (m_PrimaryCamera)
+		if (m_PrimaryCamera && m_PrimaryCamera->GetActiveInHierarchy())
 		{
 			const SceneCamera& camera = m_PrimaryCamera->GetComponent<CameraComponent>().Camera;
 			const TransformComponent& cameraTransform = m_PrimaryCamera->GetComponent<TransformComponent>();
@@ -338,7 +358,7 @@ namespace Atlas
 		m_EntityHandleMap.clear();
 	}
 
-	Entity* Scene::GetEntity(UUID uuid)
+	Entity* Scene::GetEntity(UUID uuid) const
 	{
 		if (m_EntityUUIDMap.find(uuid) != m_EntityUUIDMap.end())
 		{
@@ -348,7 +368,7 @@ namespace Atlas
 		return {};
 	}
 
-	Entity* Scene::GetEntity(entt::entity entityHandle)
+	Entity* Scene::GetEntity(entt::entity entityHandle) const
 	{
 		if (m_EntityHandleMap.find(entityHandle) != m_EntityHandleMap.end())
 		{
@@ -384,7 +404,19 @@ namespace Atlas
 
 	bool Scene::HasScriptsAttached() const
 	{
-		return m_Registry.view<ScriptComponent>().size() > 0;
+		int scriptNumber = 0;
+
+		auto scriptView = m_Registry.view<ScriptComponent>();
+		for (auto entityID : scriptView)
+		{
+			Entity* entity = GetEntity(entityID);
+			if (entity->GetActiveInHierarchy())
+			{
+				scriptNumber++;
+			}
+		}
+
+		return scriptNumber > 0;
 	}
 
 	void Scene::DrawSceneForward(const glm::vec3& cameraPosition, bool isEditor, Entity* selectedEntity)
@@ -405,25 +437,28 @@ namespace Atlas
 		for (auto entityHandle : group)
 		{
 			Entity* entity = GetEntity(entityHandle);
-			auto [transform, sprite] = group.get<TransformComponent, SpriteRendererComponent>(entityHandle);
-
-			if (sprite.Color.a < 1.0f)
+			if (entity->GetActiveInHierarchy())
 			{
-				transparentEntities[glm::length(cameraPosition - transform.Translation)] = entityHandle;
+				auto [transform, sprite] = group.get<TransformComponent, SpriteRendererComponent>(entityHandle);
 
-				if (selectedEntity != nullptr && std::find(selectedEntities.begin(), selectedEntities.end(), entity) != selectedEntities.end())
+				if (sprite.Color.a < 1.0f)
 				{
-					isSelectedEntityTransparent = true;
-				}
-			}
-			else
-			{
-				if (selectedEntity != nullptr && std::find(selectedEntities.begin(), selectedEntities.end(), entity) != selectedEntities.end())
-				{
-					continue;
-				}
+					transparentEntities[glm::length(cameraPosition - transform.Translation)] = entityHandle;
 
-				DrawComponent<SpriteRendererComponent>(entity, GetEntityTransform(entity), sprite);
+					if (selectedEntity != nullptr && std::find(selectedEntities.begin(), selectedEntities.end(), entity) != selectedEntities.end())
+					{
+						isSelectedEntityTransparent = true;
+					}
+				}
+				else
+				{
+					if (selectedEntity != nullptr && std::find(selectedEntities.begin(), selectedEntities.end(), entity) != selectedEntities.end())
+					{
+						continue;
+					}
+
+					DrawComponent<SpriteRendererComponent>(entity, GetEntityTransform(entity), sprite);
+				}
 			}
 		}
 
@@ -453,6 +488,11 @@ namespace Atlas
 
 	void Scene::DrawEntity(Entity* entity)
 	{
+		if (!entity->GetActiveInHierarchy())
+		{
+			return;
+		}
+
 		glm::mat4 transform = GetEntityTransform(entity);
 
 		if (entity->HasComponent<SpriteRendererComponent>())
@@ -516,7 +556,7 @@ namespace Atlas
 		//RenderCommand::SetStencilFunction(RendererAPI::TestFunction::Always, 1, 0xFF);
 	}
 
-	glm::mat4 Scene::GetEntityTransform(Entity* entity)
+	glm::mat4 Scene::GetEntityTransform(Entity* entity) const
 	{
 		glm::mat4 transform = m_Registry.get<TransformComponent>(entity->GetHandle()).GetTransform();
 

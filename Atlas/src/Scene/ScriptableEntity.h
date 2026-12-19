@@ -24,7 +24,7 @@ namespace Atlas
 		virtual void OnDestroy()            {}
 
 	protected:
-		Entity m_Entity;
+		Entity* m_Entity;
 		friend class Scene;
 	};
 

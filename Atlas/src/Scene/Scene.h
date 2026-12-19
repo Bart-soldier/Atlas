@@ -37,9 +37,9 @@ namespace Atlas
 		void DestroyEntity     (Entity* entity, bool isRoot = true);
 		void DestroyAllEntities();
 
-		Entity*   GetEntity         (UUID uuid);
-		Entity*   GetEntity         (entt::entity entityHandle);
-		glm::mat4 GetEntityTransform(Entity* entity);
+		Entity*   GetEntity         (UUID uuid)                 const;
+		Entity*   GetEntity         (entt::entity entityHandle) const;
+		glm::mat4 GetEntityTransform(Entity* entity)            const;
 
 		std::string const GetName() { return m_Name; }
 

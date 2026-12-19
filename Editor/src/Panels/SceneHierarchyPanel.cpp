@@ -207,7 +207,15 @@ namespace Atlas
 		ImVec2 buttonLabelSize = ImGui::CalcTextSize("Add Component", NULL, true);
 		ImVec2 buttonSize = ImGui::CalcItemSize({0, 0}, buttonLabelSize.x + padding.x * 2.0f, buttonLabelSize.y + padding.y * 2.0f);
 
-		ImGui::PushItemWidth(ImGui::GetColumnWidth() - buttonSize.x - padding.x);
+		bool active = entity->GetActive();
+		if (ImGui::Checkbox("##Active", &active))
+		{
+			entity->SetActive(active);
+		}
+
+		ImGui::SameLine();
+
+		ImGui::PushItemWidth(ImGui::GetContentRegionAvail().x - buttonSize.x - padding.x);
 
 		if (entity->HasComponent<TagComponent>())
 		{
