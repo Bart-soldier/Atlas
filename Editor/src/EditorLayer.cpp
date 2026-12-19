@@ -236,21 +236,24 @@ namespace Atlas
 				}
 				break;
 			case Mouse::ButtonRight:
-				Renderer::RequestEntityIDFromPixel(
-					m_ViewportMousePosition.x,
-					m_ViewportMousePosition.y,
-					[this](int32_t entityID)
-					{
-						Entity* selectedEntity = nullptr;
-
-						if (entityID != -1)
+				if (IsViewportClickable())
+				{
+					Renderer::RequestEntityIDFromPixel(
+						m_ViewportMousePosition.x,
+						m_ViewportMousePosition.y,
+						[this](int32_t entityID)
 						{
-							selectedEntity = m_ActiveScene->GetEntity(static_cast<entt::entity>(entityID));
-						}
+							Entity* selectedEntity = nullptr;
 
-						m_SceneHierarchyPanel.SelectEntity(selectedEntity);
-					}
-				);
+							if (entityID != -1)
+							{
+								selectedEntity = m_ActiveScene->GetEntity(static_cast<entt::entity>(entityID));
+							}
+
+							m_SceneHierarchyPanel.SelectEntity(selectedEntity);
+						}
+					);
+				}
 				break;
 		}
 
