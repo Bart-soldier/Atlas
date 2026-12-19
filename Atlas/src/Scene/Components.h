@@ -34,6 +34,17 @@ namespace Atlas
 			: Tag(tag) {}
 	};
 
+	struct ActiveComponent
+	{
+		bool Active            = true;
+		bool ActiveInHierarchy = true;
+
+		ActiveComponent() = default;
+		ActiveComponent(const ActiveComponent&) = default;
+		ActiveComponent(const bool& active, const bool& activeInHierarchy)
+			: Active(active), ActiveInHierarchy(activeInHierarchy) {}
+	};
+
 	struct TransformComponent
 	{
 		glm::vec3 Translation = { 0.0f, 0.0f, 0.0f };

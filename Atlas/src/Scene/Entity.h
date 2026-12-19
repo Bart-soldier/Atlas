@@ -71,8 +71,8 @@ namespace Atlas
 		      entt::entity GetHandle()            const { return m_EntityHandle; }
 		      UUID         GetUUID()                    { return GetComponent<IDComponent>().ID; }
 		const std::string& GetName()                    { return GetComponent<TagComponent>().Tag; }
-		const bool&        GetActive()            const { return m_Active; }
-		const bool&        GetActiveInHierarchy() const { return m_ActiveInHierarchy; }
+		const bool&        GetActive()                  { return GetComponent<ActiveComponent>().Active; }
+		const bool&        GetActiveInHierarchy()       { return GetComponent<ActiveComponent>().ActiveInHierarchy; }
 
 		void SetActive(bool active);
 
@@ -101,11 +101,5 @@ namespace Atlas
 
 		Entity*              m_Parent = nullptr;
 		std::vector<Entity*> m_DirectChildren;
-
-		bool m_Active            = true;
-		bool m_ActiveInHierarchy = true;
-
-		friend class Scene;
-		friend class SceneSerializer;
 	};
 }

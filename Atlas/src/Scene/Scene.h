@@ -30,8 +30,19 @@ namespace Atlas
 		void OnUpdateEditor  (Timestep ts, EditorCamera& camera, Entity* selectedEntity);
 		void OnViewportResize(uint32_t width, uint32_t height);
 
-		Entity* CreateEntity   (const std::string& name = std::string(), Entity* parent = nullptr);
-		Entity* CreateEntity   (UUID uuid, const std::string& name = std::string(), Entity* parent = nullptr);
+		Entity* CreateEntity(
+			const std::string& name = std::string(),
+			Entity* parent          = nullptr,
+			bool active             = true,
+			bool activeInHierarchy  = true
+		);
+		Entity* CreateEntity(
+			UUID uuid,
+			const std::string& name = std::string(),
+			Entity* parent          = nullptr,
+			bool active             = true,
+			bool activeInHierarchy  = true
+		);
 		Entity* DuplicateEntity(Entity* entity, Entity* parent = nullptr);
 		
 		void DestroyEntity     (Entity* entity, bool isRoot = true);

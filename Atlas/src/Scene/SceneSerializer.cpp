@@ -127,9 +127,6 @@ namespace Atlas
 			out << YAML::Key << "Parent" << YAML::Value << entity.GetParent()->GetUUID();
 		}
 
-		out << YAML::Key << "Active"            << YAML::Value << entity.GetActive();
-		out << YAML::Key << "ActiveInHierarchy" << YAML::Value << entity.GetActiveInHierarchy();
-
 		if (entity.HasComponent<TagComponent>())
 		{
 			out << YAML::Key << "TagComponent";
@@ -139,6 +136,18 @@ namespace Atlas
 			out << YAML::Key << "Tag" << YAML::Value << tag;
 
 			out << YAML::EndMap; // TagComponent
+		}
+
+		if (entity.HasComponent<ActiveComponent>())
+		{
+			out << YAML::Key << "ActiveComponent";
+			out << YAML::BeginMap; // ActiveComponent
+
+			auto& activeComponent = entity.GetComponent<ActiveComponent>();
+			out << YAML::Key << "Active"            << YAML::Value << activeComponent.Active;
+			out << YAML::Key << "ActiveInHierarchy" << YAML::Value << activeComponent.ActiveInHierarchy;
+
+			out << YAML::EndMap; // ActiveComponent
 		}
 
 		if (entity.HasComponent<TransformComponent>())
@@ -292,12 +301,19 @@ namespace Atlas
 				if (tagComponent)
 					name = tagComponent["Tag"].as<std::string>();
 
+				bool active            = true;
+				bool activeInHierarchy = true;
+				auto activeComponent = entity["ActiveComponent"];
+				if (activeComponent)
+				{
+					active            = activeComponent["Active"].as<bool>();
+					activeInHierarchy = activeComponent["ActiveInHierarchy"].as<bool>();
+				}
+
 				ATLAS_CORE_TRACE("Deserialized entity with ID = {0}, name = {1}", uuid, name);
 
-				Entity* deserializedEntity = m_Scene->CreateEntity(uuid, name);
-
-				deserializedEntity->m_Active            = entity["Active"].as<bool>();
-				deserializedEntity->m_ActiveInHierarchy = entity["ActiveInHierarchy"].as<bool>();
+				// Parent ?
+				Entity* deserializedEntity = m_Scene->CreateEntity(uuid, name, nullptr, active, activeInHierarchy);
 
 				auto transformComponent = entity["TransformComponent"];
 				if (transformComponent)

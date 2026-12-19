@@ -80,20 +80,22 @@ namespace Atlas
 
 	void Entity::SetActive(bool active)
 	{
-		m_Active = active;
+		auto& activeComponent = GetComponent<ActiveComponent>();
+		activeComponent.Active = active;
 
 		if (m_Parent == nullptr || m_Parent->GetActiveInHierarchy())
 		{
-			m_ActiveInHierarchy = active;
+			activeComponent.ActiveInHierarchy = active;
 			std::vector<Entity*> bfsEntities = m_DirectChildren;
 
 			for (size_t i = 0; i < bfsEntities.size(); ++i)
 			{
 				Entity* child = bfsEntities[i];
+				auto& childActiveComponent = child->GetComponent<ActiveComponent>();
 
-				if (child->m_Active)
+				if (childActiveComponent.Active)
 				{
-					child->m_ActiveInHierarchy = active;
+					childActiveComponent.ActiveInHierarchy = active;
 					bfsEntities.insert(bfsEntities.end(), child->m_DirectChildren.begin(), child->m_DirectChildren.end());
 				}
 			}

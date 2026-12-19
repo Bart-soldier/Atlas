@@ -118,15 +118,17 @@ namespace Atlas
 		// Create entities in new scene
 		for (auto& [handle, entity] : other->m_EntityHandleMap)
 		{
-			UUID uuid         = srcSceneRegistry.get<IDComponent> (handle).ID;
-			const auto& name  = srcSceneRegistry.get<TagComponent>(handle).Tag;
-			Entity* newEntity = newScene->CreateEntity(uuid, name);
+			UUID uuid              = srcSceneRegistry.get<IDComponent>    (handle).ID;
+			const auto& name       = srcSceneRegistry.get<TagComponent>   (handle).Tag;
+			bool active            = srcSceneRegistry.get<ActiveComponent>(handle).Active;
+			bool activeInHierarchy = srcSceneRegistry.get<ActiveComponent>(handle).ActiveInHierarchy;
+			
+			// Parent?
+			Entity* newEntity = newScene->CreateEntity(uuid, name, nullptr, active, activeInHierarchy);
+
 			newScene->m_EntityUUIDMap  [uuid]                   = newEntity;
 			newScene->m_EntityHandleMap[newEntity->GetHandle()] = newEntity;
 			correspondanceEnttMap      [handle]                 = newEntity;
-
-			newEntity->m_Active            = entity->m_Active;
-			newEntity->m_ActiveInHierarchy = entity->m_ActiveInHierarchy;
 		}
 
 		for (auto& [handle, entity] : other->m_EntityHandleMap)
@@ -290,15 +292,16 @@ namespace Atlas
 		}
 	}
 
-	Entity* Scene::CreateEntity(const std::string& name, Entity* parent)
+	Entity* Scene::CreateEntity(const std::string& name, Entity* parent, bool active, bool activeInHierarchy)
 	{
-		return CreateEntity(UUID(), name, parent);
+		return CreateEntity(UUID(), name, parent, active, activeInHierarchy);
 	}
 
-	Entity* Scene::CreateEntity(UUID uuid, const std::string& name, Entity* parent)
+	Entity* Scene::CreateEntity(UUID uuid, const std::string& name, Entity* parent, bool active, bool activeInHierarchy)
 	{
 		Entity*     entity = new Entity(m_Registry.create(), this, parent);
 		            entity->AddComponent<IDComponent>(uuid);
+		            entity->AddComponent<ActiveComponent>(active, activeInHierarchy);
 		            entity->AddComponent<TransformComponent>();
 		auto& tag = entity->AddComponent<TagComponent>();
 
@@ -313,7 +316,12 @@ namespace Atlas
 	Entity* Scene::DuplicateEntity(Entity* entity, Entity* parent)
 	{
 		std::string name = entity->GetName();
-		Entity* newEntity = CreateEntity(name, parent == nullptr ? entity->GetParent() : parent);
+		Entity* newEntity = CreateEntity(
+			name,
+			parent == nullptr ? entity->GetParent() : parent,
+			entity->GetActive(),
+			entity->GetActiveInHierarchy()
+		);
 		CopyComponentIfExists(AllComponents{}, newEntity, entity);
 
 		for (Entity* child : entity->GetDirectChildren())
