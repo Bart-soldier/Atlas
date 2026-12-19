@@ -492,10 +492,7 @@ namespace Atlas
 			m_ViewportBounds[1] = { viewportMaxRegion.x + viewportOffset.x, viewportMaxRegion.y + viewportOffset.y };
 			m_ViewportInvalidated = false;
 		}
-
-		m_ViewportFocused = ImGui::IsWindowFocused();
-		// TODO : Check blocked shortcut events
-		//Application::Get().GetImGuiLayer()->BlockEvents(!m_ViewportFocused && !m_ViewportHovered);
+		Application::Get().GetImGuiLayer()->BlockEvents(ImGui::IsWindowFocused());
 
 		ImVec2 viewportPanelSize = ImGui::GetContentRegionAvail();
 		m_ViewportSize = { viewportPanelSize.x, viewportPanelSize.y };
@@ -711,6 +708,8 @@ namespace Atlas
 		m_SceneHierarchyPanel.SelectEntity(m_ActiveScene->GetEntity(selectedEntityUUID));
 
 		m_SceneSettingsPanel.SetContext(m_ActiveScene);
+
+		ImGui::FocusWindow(ImGui::FindWindowByName("Viewport"));
 	}
 
 	void EditorLayer::OnSceneStop()
