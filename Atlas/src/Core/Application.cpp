@@ -53,7 +53,7 @@ namespace Atlas
 			Timestep timestep = time - m_LastFrameTime;
 			m_LastFrameTime = time;
 
-			if (!m_Minimized)
+			if (!m_Minimized && !m_Paused)
 			{
 				for (Layer* layer : m_LayerStack)
 				{
@@ -74,6 +74,17 @@ namespace Atlas
 		}
 
 		m_Renderer->WaitIdle();
+	}
+
+	void Application::Pause()
+	{
+		m_Paused = true;
+	}
+
+	void Application::Unpause()
+	{
+		m_Paused = false;
+		m_LastFrameTime = Time::GetTime();
 	}
 
 	void Application::Close()

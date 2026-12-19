@@ -694,9 +694,11 @@ namespace Atlas
 		m_ActiveScene = Scene::Copy(m_EditorScene);
 		if (Project::GetActive() != nullptr && m_ActiveScene->HasScriptsAttached())
 		{
+			Application::Get().Pause();
 			ScriptEngine::Build();
 			ScriptEngine::Load();
 			ScriptEngine::SetRuntimeScene(m_ActiveScene.get());
+			Application::Get().Unpause();
 		}
 
 		m_ActiveScene->OnRuntimeStart();

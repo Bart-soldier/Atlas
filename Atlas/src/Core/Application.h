@@ -49,6 +49,8 @@ namespace Atlas
 
 		Window& GetWindow() { return *m_Window; }
 
+		void Pause();
+		void Unpause();
 		void Close();
 
 		ImGuiLayer* GetImGuiLayer() { return m_ImGuiLayer; }
@@ -73,6 +75,7 @@ namespace Atlas
 
 		bool  m_Running       = true;
 		bool  m_Minimized     = false;
+		bool  m_Paused        = false;
 		float m_LastFrameTime = 0.0f;
 
 		static Application* s_Instance;
