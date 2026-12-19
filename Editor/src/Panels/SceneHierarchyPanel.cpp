@@ -133,7 +133,18 @@ namespace Atlas
 		ImGuiTreeNodeFlags flags = ((m_SelectedEntity == entity) ? ImGuiTreeNodeFlags_Selected : 0) | ImGuiTreeNodeFlags_OpenOnArrow;
 		flags |= ImGuiTreeNodeFlags_SpanAvailWidth;
 		
+		bool activeInHierarchy = entity->GetActiveInHierarchy();
+
+		if (!activeInHierarchy)
+		{
+			ImGui::PushStyleColor(ImGuiCol_Text, ImGuiLayer::GetColorPalette().Disabled);
+		}
 		bool opened = ImGui::TreeNodeEx((void*)(uint64_t)(uint32_t)entity->GetHandle(), flags, tag.c_str());
+		if (!activeInHierarchy)
+		{
+			ImGui::PopStyleColor();
+		}
+
 		if (ImGui::IsItemClicked())
 		{
 			m_SelectedEntity = entity;

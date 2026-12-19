@@ -17,6 +17,7 @@ namespace Atlas
 		.Black      = ColorUtils::SRGBToLinear<ImVec4>(0.0f,     0.0f,   0.0f, 1.0f),
 		.Purple     = ColorUtils::SRGBToLinear<ImVec4>(0.698f, 0.122f, 0.848f, 1.0f),
 		.HelperBlue = ColorUtils::SRGBToLinear<ImVec4>(0.271f, 0.590f, 0.900f, 1.0f),
+		.Disabled   = ColorUtils::SRGBToLinear<ImVec4>(0.761f, 0.761f, 0.761f, 1.0f),
 
 		.Background20 = ColorUtils::SRGBToLinear<ImVec4>(0.682f, 0.706f, 0.725f, 1.0f),
 		.Background30 = ColorUtils::SRGBToLinear<ImVec4>(0.416f, 0.440f, 0.459f, 1.0f),
@@ -95,7 +96,7 @@ namespace Atlas
 		m_ImGuiStyle->Colors[ImGuiCol_WindowBg]     = s_ColorPalette.Background60;
 		m_ImGuiStyle->Colors[ImGuiCol_PopupBg]      = s_ColorPalette.Background70;
 		m_ImGuiStyle->Colors[ImGuiCol_Text]         = s_ColorPalette.White;
-		m_ImGuiStyle->Colors[ImGuiCol_TextDisabled] = s_ColorPalette.White;
+		m_ImGuiStyle->Colors[ImGuiCol_TextDisabled] = s_ColorPalette.Disabled;
 		m_ImGuiStyle->Colors[ImGuiCol_Border]       = s_ColorPalette.Background30;
 
 		// Scrollbar

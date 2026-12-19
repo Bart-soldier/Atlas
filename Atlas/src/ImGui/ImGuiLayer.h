@@ -24,6 +24,7 @@ namespace Atlas
 			ImVec4 Black;
 			ImVec4 Purple;
 			ImVec4 HelperBlue;
+			ImVec4 Disabled;
 
 			ImVec4 Background20;
 			ImVec4 Background30;
