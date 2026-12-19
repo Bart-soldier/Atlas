@@ -104,5 +104,8 @@ namespace Atlas
 
 		bool m_Active            = true;
 		bool m_ActiveInHierarchy = true;
+
+		friend class Scene;
+		friend class SceneSerializer;
 	};
 }

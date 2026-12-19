@@ -124,6 +124,9 @@ namespace Atlas
 			newScene->m_EntityUUIDMap  [uuid]                   = newEntity;
 			newScene->m_EntityHandleMap[newEntity->GetHandle()] = newEntity;
 			correspondanceEnttMap      [handle]                 = newEntity;
+
+			newEntity->m_Active            = entity->m_Active;
+			newEntity->m_ActiveInHierarchy = entity->m_ActiveInHierarchy;
 		}
 
 		for (auto& [handle, entity] : other->m_EntityHandleMap)
@@ -132,11 +135,6 @@ namespace Atlas
 			{
 				correspondanceEnttMap[handle]->SetParent(correspondanceEnttMap[entity->GetParent()->GetHandle()]);
 			}
-		}
-
-		for (auto& [handle, entity] : other->m_EntityHandleMap)
-		{
-			correspondanceEnttMap[handle]->SetActive(entity->GetActive());
 		}
 
 		CopyComponent(AllComponents{}, dstSceneRegistry, srcSceneRegistry, correspondanceEnttMap);

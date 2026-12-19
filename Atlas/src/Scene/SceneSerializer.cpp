@@ -120,7 +120,9 @@ namespace Atlas
 		ATLAS_CORE_ASSERT(entity.HasComponent<IDComponent>());
 
 		out << YAML::BeginMap; // Entity
-		out << YAML::Key << "Entity" << YAML::Value << entity.GetUUID();
+		out << YAML::Key << "Entity"            << YAML::Value << entity.GetUUID();
+		out << YAML::Key << "Active"            << YAML::Value << entity.GetActive();
+		out << YAML::Key << "ActiveInHierarchy" << YAML::Value << entity.GetActiveInHierarchy();
 
 		if (entity.HasComponent<TagComponent>())
 		{
@@ -287,6 +289,9 @@ namespace Atlas
 				ATLAS_CORE_TRACE("Deserialized entity with ID = {0}, name = {1}", uuid, name);
 
 				Entity* deserializedEntity = m_Scene->CreateEntity(uuid, name);
+
+				deserializedEntity->m_Active            = entity["Active"].as<bool>();
+				deserializedEntity->m_ActiveInHierarchy = entity["ActiveInHierarchy"].as<bool>();
 
 				auto transformComponent = entity["TransformComponent"];
 				if (transformComponent)
