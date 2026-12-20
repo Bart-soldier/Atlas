@@ -5,10 +5,6 @@
 #include "Atlas/src/Renderer/Renderer.h"
 #include "Atlas/src/Scene/Components.h"
 #include "Atlas/src/Scene/Entity.h"
-#include "Atlas/src/Scene/ScriptableEntity.h"
-#include "Atlas/src/Scripting/ScriptEngine.h"
-
-#include "Atlas/assets/scripting/templates/AtlasScriptAPI.h"
 
 namespace Atlas
 {
@@ -146,96 +142,14 @@ namespace Atlas
 
 	void Scene::OnRuntimeStart()
 	{
-		IScriptHost*                       host = &ScriptEngine::Get();
-		ScriptEngine::CreateScriptFn   createFn =  ScriptEngine::GetCreateScriptFn();
-		ScriptEngine::DestroyScriptFn destroyFn =  ScriptEngine::GetDestroyScriptFn();
-
-		if (host == nullptr || createFn == nullptr || destroyFn == nullptr)
-		{
-			return;
-		}
-
-		auto view = m_Registry.view<ScriptComponent>();
-		for (auto entityID : view)
-		{
-			Entity* entity = GetEntity(entityID);
-			if (entity->GetActiveInHierarchy())
-			{
-				auto& scriptComponent = view.get<ScriptComponent>(entityID);;
-
-				if (!scriptComponent.ScriptName.empty() && createFn)
-				{
-					scriptComponent.InstantiateScript = [createFn, destroyFn, host, name = scriptComponent.ScriptName]() -> ScriptableEntity*
-					{
-						Script* rawScript = createFn(name.c_str());
-						if (!rawScript)
-							return nullptr;
-
-						return new DllScriptWrapper(rawScript, host, destroyFn);
-					};
-
-					scriptComponent.DestroyScript = [](ScriptComponent* component)
-					{
-						delete component->Instance;
-						component->Instance = nullptr;
-					};
-
-					scriptComponent.Instance = scriptComponent.InstantiateScript();
-					if (scriptComponent.Instance)
-					{
-						scriptComponent.Instance->m_Entity = entity;
-						scriptComponent.Instance->OnCreate();
-					}
-				}
-			}
-		}
-	}
-
-	void Scene::DestroyScriptInstance(ScriptComponent& sc)
-	{
-		if (!sc.Instance)
-			return;
-
-		sc.Instance->OnDestroy();
-		if (sc.DestroyScript)
-			sc.DestroyScript(&sc);
-		else
-			delete sc.Instance;
-
-		sc.Instance = nullptr;
 	}
 
 	void Scene::OnRuntimeStop()
 	{
-		auto view = m_Registry.view<ScriptComponent>();
-		for (auto entityID : view)
-		{
-			Entity* entity = GetEntity(entityID);
-			if (entity->GetActiveInHierarchy())
-			{
-				auto& scriptComponent = view.get<ScriptComponent>(entityID);
-				DestroyScriptInstance(scriptComponent);
-			}
-		}
 	}
 
 	void Scene::OnUpdateRuntime(Timestep ts)
 	{
-		auto scriptView = m_Registry.view<ScriptComponent>();
-		for (auto entityID : scriptView)
-		{
-			Entity* entity = GetEntity(entityID);
-			if (entity->GetActiveInHierarchy())
-			{
-				auto& scriptComponent = scriptView.get<ScriptComponent>(entityID);
-
-				if (scriptComponent.Instance)
-				{
-					scriptComponent.Instance->OnUpdate(ts);
-				}
-			}
-		}
-
 		auto spriteRendererView = m_Registry.view<SpriteRendererComponent>();
 		for (auto entityID : spriteRendererView)
 		{
@@ -407,23 +321,6 @@ namespace Atlas
 		}
 
 		return cameras;
-	}
-
-	bool Scene::HasScriptsAttached() const
-	{
-		int scriptNumber = 0;
-
-		auto scriptView = m_Registry.view<ScriptComponent>();
-		for (auto entityID : scriptView)
-		{
-			Entity* entity = GetEntity(entityID);
-			if (entity->GetActiveInHierarchy())
-			{
-				scriptNumber++;
-			}
-		}
-
-		return scriptNumber > 0;
 	}
 
 	void Scene::DrawSceneForward(const glm::vec3& cameraPosition, bool isEditor, Entity* selectedEntity)
@@ -611,11 +508,6 @@ namespace Atlas
 	//	}
 	//}
 
-	template<>
-	void Scene::OnComponentAdded<ScriptComponent>(Entity* entity, ScriptComponent& component)
-	{
-	}
-
 	////////////////////////////////////////////////////////////////////////////////////////
 	// OnComponentRemoved //////////////////////////////////////////////////////////////////
 	////////////////////////////////////////////////////////////////////////////////////////
@@ -636,11 +528,5 @@ namespace Atlas
 	template<typename T>
 	void Scene::OnComponentRemoved(Entity* entity, T& component)
 	{
-	}
-	
-	template<>
-	void Scene::OnComponentRemoved<ScriptComponent>(Entity* entity, ScriptComponent& component)
-	{
-		DestroyScriptInstance(component);
 	}
 }

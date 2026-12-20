@@ -13,8 +13,7 @@ namespace Atlas
 		newProject->m_ProjectSolutionPath = path;
 		s_ActiveProject = newProject;
 
-		FileHelpers::CreateDirectoryIfNeeded(newProject->GetAssetDirectory ());
-		FileHelpers::CreateDirectoryIfNeeded(newProject->GetScriptDirectory());
+		FileHelpers::CreateDirectoryIfNeeded(newProject->GetAssetDirectory());
 
 		return s_ActiveProject;
 	}
@@ -30,8 +29,7 @@ namespace Atlas
 			project->m_ProjectSolutionPath = path;
 			s_ActiveProject = project;
 
-			FileHelpers::CreateDirectoryIfNeeded(project->GetAssetDirectory ());
-			FileHelpers::CreateDirectoryIfNeeded(project->GetScriptDirectory());
+			FileHelpers::CreateDirectoryIfNeeded(project->GetAssetDirectory());
 
 			return s_ActiveProject;
 		}

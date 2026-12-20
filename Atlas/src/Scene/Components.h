@@ -160,39 +160,6 @@ namespace Atlas
 			: Color(color) {}
 	};
 
-	class ScriptableEntity;
-
-	struct ScriptComponent
-	{
-		std::string ScriptName;
-
-		// Runtime-only state (rebuilt in Scene::OnRuntimeStart, reset in Scene::OnRuntimeStop)
-		ScriptableEntity* Instance = nullptr;
-		std::function<ScriptableEntity*()> InstantiateScript;
-		std::function<void(ScriptComponent*)> DestroyScript;
-
-		ScriptComponent() = default;
-		ScriptComponent(const ScriptComponent& other)
-			: ScriptName(other.ScriptName)
-		{
-		}
-		ScriptComponent& operator=(const ScriptComponent& other)
-		{
-			if (this != &other)
-			{
-				ScriptName = other.ScriptName;
-				Instance = nullptr;
-				InstantiateScript = nullptr;
-				DestroyScript = nullptr;
-			}
-			return *this;
-		}
-		explicit ScriptComponent(const std::string& name)
-			: ScriptName(name)
-		{
-		}
-	};
-
 	template<typename... Component>
 	struct ComponentGroup
 	{
@@ -202,7 +169,6 @@ namespace Atlas
 		ComponentGroup<
 			TransformComponent,
 			CameraComponent,
-			SpriteRendererComponent,
-			ScriptComponent
+			SpriteRendererComponent
 		>;
 }

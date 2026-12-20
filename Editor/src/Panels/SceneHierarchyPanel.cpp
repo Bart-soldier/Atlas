@@ -3,7 +3,6 @@
 #include "Atlas/src/Scene/Components.h"
 #include "Atlas/src/Utils/PlatformUtils.h"
 #include "Atlas/src/Renderer/SubTexture2D.h"
-#include "Atlas/src/Scripting/ScriptEngine.h"
 #include "Atlas/src/Project/Project.h"
 #include "Atlas/src/ImGui/ImGuiLayer.h"
 
@@ -257,7 +256,6 @@ namespace Atlas
 			DisplayAddComponentEntry<TransformComponent>     ("Transform");
 			DisplayAddComponentEntry<CameraComponent>        ("Camera");
 			DisplayAddComponentEntry<SpriteRendererComponent>("Sprite Renderer");
-			DisplayAddComponentEntry<ScriptComponent>        ("Script");
 
 			ImGui::EndPopup();
 		}
@@ -453,82 +451,6 @@ namespace Atlas
 			{
 				ImGuiUtils::DragFloat("Thickness", component.Thickness, 1.0f, 0.025f, 0.0f, 1.0f);
 				ImGuiUtils::DragFloat("Fade", component.Fade, 0.005f, 0.00025f, 0.0f, 1.0f);
-			}
-		}, m_DeferredOpCallback);
-
-		DrawComponent<ScriptComponent>("Script", entity, [](auto& component)
-		{
-			std::vector<std::string> scriptNames = { "None" };
-			auto available = ScriptEngine::GetAvailableScriptNames(Project::GetScriptDirectory());
-			scriptNames.insert(scriptNames.end(), available.begin(), available.end());
-
-			const char* currentScript = component.ScriptName.empty() ? "None" : component.ScriptName.c_str();
-
-			if (ImGuiUtils::BeginCombo("Scripts", *currentScript))
-			{
-				for (const auto& name : scriptNames)
-				{
-					bool isSelected = (component.ScriptName == name) || (component.ScriptName.empty() && name == "None");
-					if (ImGui::Selectable(name.c_str(), isSelected))
-					{
-						component.ScriptName = (name == "None") ? std::string{} : name;
-					}
-
-					if (isSelected)
-					{
-						ImGui::SetItemDefaultFocus();
-					}
-				}
-
-				ImGuiUtils::EndCombo();
-			}
-
-			static bool s_CreatingScript = false;
-			static char s_NewScriptName[128] = "";
-			static std::string s_ScriptError;
-
-			if (!s_CreatingScript)
-			{
-				if (ImGui::Button("Create"))
-				{
-					s_CreatingScript = true;
-					s_NewScriptName[0] = '\0';
-					s_ScriptError.clear();
-				}
-			}
-			else
-			{
-				bool submitted = ImGui::InputText("##NewScriptName", s_NewScriptName, sizeof(s_NewScriptName), ImGuiInputTextFlags_EnterReturnsTrue);
-
-				ImGui::SameLine();
-				if (ImGui::Button("Add") || submitted)
-				{
-					std::string name = s_NewScriptName;
-					if (ScriptEngine::CreateScriptFile(name))
-					{
-						component.ScriptName = name;
-						s_NewScriptName[0] = '\0';
-						s_ScriptError.clear();
-						s_CreatingScript = false;
-					}
-					else
-					{
-						s_ScriptError = "Invalid C++ identifier or script already exists.";
-					}
-				}
-
-				ImGui::SameLine();
-				if (ImGui::Button("Cancel"))
-				{
-					s_NewScriptName[0] = '\0';
-					s_ScriptError.clear();
-					s_CreatingScript = false;
-				}
-
-				if (!s_ScriptError.empty())
-				{
-					ImGui::TextColored(ImGuiLayer::GetColorPalette().Red, "%s", s_ScriptError.c_str());
-				}
 			}
 		}, m_DeferredOpCallback);
 	}

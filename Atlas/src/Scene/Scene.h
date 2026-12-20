@@ -58,12 +58,7 @@ namespace Atlas
 		void                 SetPrimaryCamera(Entity* entity);
 		std::vector<Entity*> GetCameras();
 
-		// TODO: Remove this once we don't always rebuild scripts
-		bool HasScriptsAttached() const;
-
 	private:
-		static void DestroyScriptInstance(ScriptComponent& sc);
-
 		void DrawSceneForward(const glm::vec3& cameraPosition, bool isEditor, Entity* selectedEntity);
 		void DrawEntity(Entity* entity);
 		void DrawSelectedEntity(std::vector<Entity*> entities);
