@@ -37,4 +37,20 @@ namespace Atlas
 			m_Script = nullptr;
 		}
 	}
+
+	void DllScriptWrapper::SetField(const char* name, const AtlasScriptValue& field)
+	{
+		if (m_Script)
+		{
+			m_Script->SetField(name, field);
+		}
+	}
+
+	void DllScriptWrapper::SetFieldBytes(size_t offset, AtlasFieldType type, const void* data, size_t size)
+	{
+		if (m_Script)
+		{
+			m_Script->SetFieldBytes(offset, type, data, size);
+		}
+	}
 }

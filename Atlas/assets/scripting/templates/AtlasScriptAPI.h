@@ -1,6 +1,11 @@
 #pragma once
 
 #include <cstdint>
+#include <cstring>
+
+#ifndef ATLAS_FIELD
+#define ATLAS_FIELD
+#endif
 
 struct AtlasVec3
 {
@@ -144,6 +149,45 @@ enum class AtlasKeyCode : uint16_t
 	Menu         = 348
 };
 
+using AtlasEntityID    = uint64_t;
+// TODO: Asset Manager?
+using AtlasAssetHandle = uint64_t;
+
+enum class AtlasFieldType : uint8_t
+{
+	None = 0,
+	Bool,
+	Int,
+	Float,
+	Vec3,
+	String,
+	Entity,
+	Texture
+};
+
+struct AtlasScriptValue
+{
+	AtlasFieldType Type = AtlasFieldType::None;
+	union
+	{
+		bool             Bool;
+		int32_t          Int;
+		float            Float;
+		AtlasVec3        Vec3;
+		AtlasEntityID    Entity;
+		AtlasAssetHandle Texture;
+	};
+	const char* String = nullptr;
+};
+
+struct AtlasScriptFieldDesc
+{
+	const char*      Name         = nullptr;
+	AtlasFieldType   Type         = AtlasFieldType::None;
+	size_t           Offset       = 0;
+	AtlasScriptValue DefaultValue {};
+};
+
 // Pure virtual host interface implemented by AtlasEngine
 class IScriptHost
 {
@@ -165,6 +209,15 @@ public:
 	virtual void OnCreate ()                {}
 	virtual void OnUpdate (float deltaTime) {}
 	virtual void OnDestroy()                {}
+
+	virtual void SetField(const char* name, const AtlasScriptValue& value) {}
+	virtual void SetFieldBytes(size_t offset, AtlasFieldType type, const void* data, size_t size)
+	{
+		if (!data || size == 0 || type == AtlasFieldType::None)
+			return;
+		auto* dst = reinterpret_cast<uint8_t*>(this) + offset;
+		std::memcpy(dst, data, size);
+	}
 
 	void Bind(uint64_t entityID, IScriptHost* host)
 	{

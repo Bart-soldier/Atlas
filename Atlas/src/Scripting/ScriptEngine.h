@@ -12,11 +12,13 @@ namespace Atlas
 	{
 	public:
 #ifdef ATLAS_PLATFORM_WINDOWS
-		using CreateScriptFn  = Script * (__cdecl*)(const char*);
-		using DestroyScriptFn = void(__cdecl*)(Script*);
+		using CreateScriptFn  =       Script*               (__cdecl*)(const char*);
+		using DestroyScriptFn =       void                  (__cdecl*)(Script*);
+		using ScriptFieldsFn  = const AtlasScriptFieldDesc* (__cdecl*)(const char*, size_t*);
 #else
-		using CreateScriptFn  = Script* (*)(const char*);
-		using DestroyScriptFn = void    (*)(Script*);
+		using CreateScriptFn  =       Script*               (*)(const char*);
+		using DestroyScriptFn =       void                  (*)(Script*);
+		using ScriptFieldsFn  = const AtlasScriptFieldDesc* (*)(const char*, size_t*);
 #endif
 
 		static ScriptEngine& Get();
@@ -34,9 +36,12 @@ namespace Atlas
 
 		static bool CreateScriptFile(const std::string& scriptName);
 
-		static void                     SetRuntimeScene(Scene* scene);
-		static CreateScriptFn           GetCreateScriptFn();
-		static DestroyScriptFn          GetDestroyScriptFn();
+		static void SetRuntimeScene(Scene* scene);
+
+		static CreateScriptFn  GetCreateScriptFn();
+		static DestroyScriptFn GetDestroyScriptFn();
+		static ScriptFieldsFn  GetScriptFieldsFn();
+
 		static std::vector<std::string> GetAvailableScriptNames(const std::filesystem::path& scriptsDirectory);
 
 	private:

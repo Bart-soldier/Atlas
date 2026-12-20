@@ -471,7 +471,36 @@ namespace Atlas
 					bool isSelected = (component.ScriptName == name) || (component.ScriptName.empty() && name == "None");
 					if (ImGui::Selectable(name.c_str(), isSelected))
 					{
-						component.ScriptName = (name == "None") ? std::string{} : name;
+						std::string newName = (name == "None") ? std::string{} : name;
+						if (component.ScriptName != newName)
+						{
+							component.ScriptName = newName;
+							component.Fields.clear();
+
+							if (!component.ScriptName.empty())
+							{
+								if (auto getFieldsFn = ScriptEngine::GetScriptFieldsFn())
+								{
+									size_t fieldCount = 0;
+									const AtlasScriptFieldDesc* descs = getFieldsFn(component.ScriptName.c_str(), &fieldCount);
+									for (size_t i = 0; i < fieldCount; ++i)
+									{
+										const auto& desc = descs[i];
+										ScriptFieldData field{};
+										field.Type = desc.Type;
+										switch (desc.Type)
+										{
+											case AtlasFieldType::Bool:  field.Bool  = desc.DefaultValue.Bool;  break;
+											case AtlasFieldType::Int:   field.Int   = desc.DefaultValue.Int;   break;
+											case AtlasFieldType::Float: field.Float = desc.DefaultValue.Float; break;
+											case AtlasFieldType::Vec3:  field.Vec3  = desc.DefaultValue.Vec3;  break;
+											default: break;
+										}
+										component.Fields.emplace(desc.Name, std::move(field));
+									}
+								}
+							}
+						}
 					}
 
 					if (isSelected)
@@ -528,6 +557,55 @@ namespace Atlas
 				if (!s_ScriptError.empty())
 				{
 					ImGui::TextColored(ImGuiLayer::GetColorPalette().Red, "%s", s_ScriptError.c_str());
+				}
+			}
+
+			if (!component.ScriptName.empty())
+			{
+				if (auto getFieldsFn = ScriptEngine::GetScriptFieldsFn())
+				{
+					size_t fieldCount = 0;
+					const AtlasScriptFieldDesc* descs = getFieldsFn(component.ScriptName.c_str(), &fieldCount);
+					for (size_t i = 0; i < fieldCount; ++i)
+					{
+						const auto& desc = descs[i];
+						auto [it, inserted] = component.Fields.try_emplace(desc.Name);
+						if (inserted)
+						{
+							it->second.Type = desc.Type;
+							switch (desc.Type)
+							{
+								case AtlasFieldType::Bool:  it->second.Bool  = desc.DefaultValue.Bool;  break;
+								case AtlasFieldType::Int:   it->second.Int   = desc.DefaultValue.Int;   break;
+								case AtlasFieldType::Float: it->second.Float = desc.DefaultValue.Float; break;
+								case AtlasFieldType::Vec3:  it->second.Vec3  = desc.DefaultValue.Vec3;  break;
+								default: break;
+							}
+						}
+						else if (it->second.Type == AtlasFieldType::None)
+						{
+							it->second.Type = desc.Type;
+						}
+					}
+				}
+
+				for (auto& [name, data] : component.Fields)
+				{
+					switch (data.Type)
+					{
+					case AtlasFieldType::Bool:
+						ImGuiUtils::Checkbox (name, data.Bool);
+						break;
+					case AtlasFieldType::Int:
+						ImGuiUtils::DragInt  (name, data.Int,   0,    1.0f);
+						break;
+					case AtlasFieldType::Float:
+						ImGuiUtils::DragFloat(name, data.Float, 0.0f, 1.0f);
+						break;
+					default:
+						ATLAS_CORE_ERROR("Script variable {0} has a type not yet supported.", name);
+						break;
+					}
 				}
 			}
 		}, m_DeferredOpCallback);

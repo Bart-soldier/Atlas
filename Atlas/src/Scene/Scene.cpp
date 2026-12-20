@@ -146,9 +146,10 @@ namespace Atlas
 
 	void Scene::OnRuntimeStart()
 	{
-		IScriptHost*                       host = &ScriptEngine::Get();
-		ScriptEngine::CreateScriptFn   createFn =  ScriptEngine::GetCreateScriptFn();
-		ScriptEngine::DestroyScriptFn destroyFn =  ScriptEngine::GetDestroyScriptFn();
+		IScriptHost*                       host  = &ScriptEngine::Get();
+		ScriptEngine::CreateScriptFn   createFn  =  ScriptEngine::GetCreateScriptFn();
+		ScriptEngine::DestroyScriptFn destroyFn  =  ScriptEngine::GetDestroyScriptFn();
+		ScriptEngine::ScriptFieldsFn getFieldsFn =  ScriptEngine::GetScriptFieldsFn();
 
 		if (host == nullptr || createFn == nullptr || destroyFn == nullptr)
 		{
@@ -161,7 +162,7 @@ namespace Atlas
 			Entity* entity = GetEntity(entityID);
 			if (entity->GetActiveInHierarchy())
 			{
-				auto& scriptComponent = view.get<ScriptComponent>(entityID);;
+				auto& scriptComponent = view.get<ScriptComponent>(entityID);
 
 				if (!scriptComponent.ScriptName.empty() && createFn)
 				{
@@ -184,6 +185,70 @@ namespace Atlas
 					if (scriptComponent.Instance)
 					{
 						scriptComponent.Instance->m_Entity = entity;
+
+						if (getFieldsFn)
+						{
+							size_t fieldCount = 0;
+							const AtlasScriptFieldDesc* descs = getFieldsFn(scriptComponent.ScriptName.c_str(), &fieldCount);
+
+							for (size_t i = 0; i < fieldCount; ++i)
+							{
+								const auto& desc = descs[i];
+								auto it = scriptComponent.Fields.find(desc.Name);
+								const ScriptFieldData* data = (it != scriptComponent.Fields.end()) ? &it->second : nullptr;
+
+								const void* src = nullptr;
+								size_t size = 0;
+
+								AtlasAssetHandle textureHandle = 0;
+								AtlasEntityID entityHandle = 0;
+								const char* stringPtr = nullptr;
+
+								switch (desc.Type)
+								{
+									case AtlasFieldType::Bool:
+										src = data ? &data->Bool : &desc.DefaultValue.Bool;
+										size = sizeof(bool);
+										break;
+									case AtlasFieldType::Int:
+										src = data ? &data->Int : &desc.DefaultValue.Int;
+										size = sizeof(int32_t);
+										break;
+									case AtlasFieldType::Float:
+										src = data ? &data->Float : &desc.DefaultValue.Float;
+										size = sizeof(float);
+										break;
+									case AtlasFieldType::Vec3:
+										src = data ? &data->Vec3 : &desc.DefaultValue.Vec3;
+										size = sizeof(AtlasVec3);
+										break;
+									case AtlasFieldType::Entity:
+										entityHandle = data ? static_cast<uint64_t>(data->EntityID) : desc.DefaultValue.Entity;
+										src = &entityHandle;
+										size = sizeof(AtlasEntityID);
+										break;
+									case AtlasFieldType::Texture:
+										//if (data && !data->TexturePath.empty())
+										//	textureHandle = host->LoadTexture(data->TexturePath.c_str());
+										//else
+										//	textureHandle = desc.DefaultValue.Texture;
+										//src = &textureHandle;
+										//size = sizeof(AtlasAssetHandle);
+										break;
+									case AtlasFieldType::String:
+										stringPtr = data ? data->String.c_str() : desc.DefaultValue.String;
+										src = &stringPtr;
+										size = sizeof(const char*);
+										break;
+									default:
+										break;
+								}
+
+								if (src && size > 0)
+									scriptComponent.Instance->SetFieldBytes(desc.Offset, desc.Type, src, size);
+							}
+						}
+
 						scriptComponent.Instance->OnCreate();
 					}
 				}

@@ -6,6 +6,8 @@
 #include "Atlas/src/Renderer/SubTexture2D.h"
 #include "Atlas/src/Scene/SceneCamera.h"
 
+#include "Atlas/assets/scripting/templates/AtlasScriptAPI.h"
+
 #define GLM_FORCE_DEPTH_ZERO_TO_ONE
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -160,30 +162,43 @@ namespace Atlas
 			: Color(color) {}
 	};
 
+	struct ScriptFieldData
+	{
+		AtlasFieldType Type        = AtlasFieldType::None;
+		bool           Bool        = false;
+		int32_t        Int         = 0;
+		float          Float       = 0.0f;
+		AtlasVec3      Vec3          {};
+		std::string    String;
+		UUID           EntityID    = UUID::Null;
+		std::string    TexturePath;
+	};
+
 	class ScriptableEntity;
 
 	struct ScriptComponent
 	{
 		std::string ScriptName;
+		std::unordered_map<std::string, ScriptFieldData> Fields;
 
-		// Runtime-only state (rebuilt in Scene::OnRuntimeStart, reset in Scene::OnRuntimeStop)
 		ScriptableEntity* Instance = nullptr;
 		std::function<ScriptableEntity*()> InstantiateScript;
 		std::function<void(ScriptComponent*)> DestroyScript;
 
 		ScriptComponent() = default;
 		ScriptComponent(const ScriptComponent& other)
-			: ScriptName(other.ScriptName)
+			: ScriptName(other.ScriptName), Fields(other.Fields)
 		{
 		}
 		ScriptComponent& operator=(const ScriptComponent& other)
 		{
 			if (this != &other)
 			{
-				ScriptName = other.ScriptName;
-				Instance = nullptr;
+				ScriptName        = other.ScriptName;
+				Fields            = other.Fields;
+				Instance          = nullptr;
 				InstantiateScript = nullptr;
-				DestroyScript = nullptr;
+				DestroyScript     = nullptr;
 			}
 			return *this;
 		}

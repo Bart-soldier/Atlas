@@ -16,15 +16,19 @@ namespace Atlas
 		template<typename T>
 		T& GetComponent()
 		{
-			return m_Entity.GetComponent<T>();
+			return m_Entity->GetComponent<T>();
 		}
 
 		virtual void OnCreate ()            {}
 		virtual void OnUpdate (Timestep ts) {}
 		virtual void OnDestroy()            {}
 
+		virtual void SetField(const char* name, const AtlasScriptValue& field) {}
+		virtual void SetFieldBytes(size_t offset, AtlasFieldType type, const void* data, size_t size) {}
+
 	protected:
-		Entity* m_Entity;
+		Entity* m_Entity = nullptr;
+
 		friend class Scene;
 	};
 
@@ -43,6 +47,9 @@ namespace Atlas
 		void OnCreate ()            override;
 		void OnUpdate (Timestep ts) override;
 		void OnDestroy()            override;
+
+		void SetField(const char* name, const AtlasScriptValue& field) override;
+		void SetFieldBytes(size_t offset, AtlasFieldType type, const void* data, size_t size) override;
 
 	private:
 		Script*            m_Script = nullptr;
