@@ -120,5 +120,19 @@ if(WIN32)
     target_link_libraries(AtlasMono INTERFACE Ws2_32 Winmm Version Bcrypt Advapi32)
 endif()
 
+set(SCRIPT_CORE_DIR  "${CMAKE_SOURCE_DIR}/Atlas-ScriptCore")
+set(SCRIPT_CORE_PROJ "${SCRIPT_CORE_DIR}/Atlas-ScriptCore.csproj")
+
+find_program(DOTNET_EXECUTABLE NAMES dotnet)
+
+if(EXISTS "${SCRIPT_CORE_PROJ}" AND DOTNET_EXECUTABLE)
+    add_custom_target(AtlasScriptCore ALL
+        COMMAND "${DOTNET_EXECUTABLE}" build "${SCRIPT_CORE_PROJ}" -c $<CONFIG> --nologo
+        WORKING_DIRECTORY "${SCRIPT_CORE_DIR}"
+        COMMENT "Building Atlas-ScriptCore.dll"
+        VERBATIM
+    )
+endif()
+
 add_subdirectory(Atlas)
 add_subdirectory(Editor)

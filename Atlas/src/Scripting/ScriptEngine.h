@@ -10,5 +10,6 @@ namespace Atlas
 
 	private:
 		static void InitMono();
+		static void ShutdownMono();
 	};
 }

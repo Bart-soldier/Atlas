@@ -1,7 +1,9 @@
 #include "Atlas/src/atlaspch.h"
+
 #include "Atlas/src/Core/Application.h"
 
 #include "Atlas/src/Utils/PlatformUtils.h"
+#include "Atlas/src/Scripting/ScriptEngine.h"
 
 namespace Atlas
 {
@@ -22,6 +24,7 @@ namespace Atlas
 		m_Window->SetEventCallback(ATLAS_BIND_EVENT_FN(Application::OnEvent));
 
 		m_Renderer = std::make_unique<Renderer>(m_Specification.RendererAPI);
+		ScriptEngine::Init();
 		
 		m_ImGuiLayer = ImGuiLayer::Create();
 		PushOverlay(m_ImGuiLayer);
@@ -29,6 +32,8 @@ namespace Atlas
 
 	Application::~Application()
 	{
+		ScriptEngine::Shutdown();
+
 		m_Renderer   = nullptr;
 		m_ImGuiLayer = nullptr;
 	}

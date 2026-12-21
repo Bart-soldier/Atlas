@@ -2,16 +2,10 @@
 **/bin/
 **/bin-int/
 **/out/
+**/obj/
 
 # Compiled shaders
 *.spv
-
-# Atlas files
-*.log
-**/AtlasProfile-Runtime.json
-**/AtlasProfile-Shutdown.json
-**/AtlasProfile-Startup.json
-#**/imgui.ini
 
 # Visual Studio files and folder
 .vs/
@@ -20,8 +14,4 @@
 **.vcxproj.filters
 **.vcxproj.user
 **.csproj
-
-# Directories
-Atlas/vendor/VulkanSDK
-Atlas-Editor/assets/cache
-scripts/__pycache__
+!Atlas-ScriptCore/Atlas-ScriptCore.csproj

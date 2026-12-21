@@ -24,3 +24,29 @@ target_link_libraries(AtlasEditor PRIVATE
 target_compile_definitions(AtlasEditor PRIVATE
     EDITOR_ASSET_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets"
 )
+
+set(MONO_BCL_SRC "${CMAKE_SOURCE_DIR}/Atlas/vendor/mono/lib/4.5")
+
+if(EXISTS "${MONO_BCL_SRC}")
+    add_custom_command(TARGET AtlasEditor POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "${MONO_BCL_SRC}"
+            "$<TARGET_FILE_DIR:AtlasEditor>/mono/lib/4.5"
+        COMMENT "Copying Mono 4.5 assemblies next to AtlasEditor"
+        VERBATIM
+    )
+endif()
+
+if(TARGET AtlasScriptCore)
+    add_dependencies(AtlasEditor AtlasScriptCore)
+
+    set(SCRIPT_CORE_DLL "${CMAKE_SOURCE_DIR}/Atlas-ScriptCore/bin/$<CONFIG>/Atlas-ScriptCore.dll")
+    add_custom_command(TARGET AtlasEditor POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:AtlasEditor>/Scripts"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${SCRIPT_CORE_DLL}"
+            "$<TARGET_FILE_DIR:AtlasEditor>/Scripts/Atlas-ScriptCore.dll"
+        COMMENT "Copying Atlas-ScriptCore.dll to AtlasEditor output"
+        VERBATIM
+    )
+endif()
