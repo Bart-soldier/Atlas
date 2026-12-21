@@ -1,0 +1,14 @@
+#pragma once
+
+namespace Atlas
+{
+	class ScriptEngine
+	{
+	public:
+		static void Init();
+		static void Shutdown();
+
+	private:
+		static void InitMono();
+	};
+}

@@ -120,6 +120,9 @@ set(ATLAS_FILES
     src/Scene/SceneSerializer.cpp
     src/Scene/SceneSerializer.h
 
+    src/Scripting/ScriptEngine.cpp
+    src/Scripting/ScriptEngine.h
+
     src/Utils/AssetUtils.h
     src/Utils/ColorUtils.h
     src/Utils/PlatformUtils.h
@@ -148,6 +151,7 @@ target_link_libraries(AtlasEngine
         AtlasSTB
         yaml-cpp::yaml-cpp
         imguizmo::imguizmo
+        AtlasMono
     PRIVATE
         Vulkan::Vulkan
         glfw

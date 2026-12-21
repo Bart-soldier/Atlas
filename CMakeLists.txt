@@ -105,5 +105,20 @@ target_link_libraries(AtlasImGui PUBLIC
     glfw
 )
 
+set(MONO_ROOT "${CMAKE_SOURCE_DIR}/Atlas/vendor/mono" CACHE PATH "Path to Mono SDK/vendor directory")
+
+find_library(MONO_LIBRARY
+    NAMES libmono-static-sgen
+    PATHS "${MONO_ROOT}/lib/Debug"
+    NO_DEFAULT_PATH
+)
+
+add_library(AtlasMono INTERFACE)
+target_include_directories(AtlasMono INTERFACE "${MONO_ROOT}/include")
+target_link_libraries(AtlasMono INTERFACE "${MONO_LIBRARY}")
+if(WIN32)
+    target_link_libraries(AtlasMono INTERFACE Ws2_32 Winmm Version Bcrypt Advapi32)
+endif()
+
 add_subdirectory(Atlas)
 add_subdirectory(Editor)
