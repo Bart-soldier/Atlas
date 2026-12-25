@@ -1,14 +1,22 @@
 using System;
+using System.Runtime.CompilerServices;
 
 namespace Atlas
 {
-    public class Main
+    public static class InternalCalls
+    {
+        [MethodImplAttribute(MethodImplOptions.InternalCall)]
+        internal extern static void NativeLog(string text, int parameter);
+    }
+
+    public class Entity
     {
         public float FloatVar { get; set; }
 
-        public Main()
+        public Entity()
         {
             Console.WriteLine("Main constructor!");
+            InternalCalls.NativeLog("Log message", 8058);
         }
 
         public void PrintMessage()

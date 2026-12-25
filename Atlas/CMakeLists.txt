@@ -122,6 +122,8 @@ set(ATLAS_FILES
 
     src/Scripting/ScriptEngine.cpp
     src/Scripting/ScriptEngine.h
+    src/Scripting/ScriptGlue.cpp
+    src/Scripting/ScriptGlue.h
 
     src/Utils/AssetUtils.h
     src/Utils/ColorUtils.h
