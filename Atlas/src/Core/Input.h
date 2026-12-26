@@ -2,7 +2,7 @@
 
 #include <glm/glm.hpp>
 
-#include "Atlas/src/Core/KeyCodes.h"
+#include "Atlas/src/Core/KeyCode.h"
 #include "Atlas/src/Core/MouseCodes.h"
 
 namespace Atlas

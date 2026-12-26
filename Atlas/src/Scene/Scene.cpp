@@ -5,6 +5,7 @@
 #include "Atlas/src/Renderer/Renderer.h"
 #include "Atlas/src/Scene/Components.h"
 #include "Atlas/src/Scene/Entity.h"
+#include "Atlas/src/Scripting/ScriptEngine.h"
 
 namespace Atlas
 {
@@ -142,14 +143,36 @@ namespace Atlas
 
 	void Scene::OnRuntimeStart()
 	{
+		ScriptEngine::OnRuntimeStart(this);
+
+		auto scriptView = m_Registry.view<ScriptComponent>();
+		for (auto entityID : scriptView)
+		{
+			Entity* entity = GetEntity(entityID);
+			if (entity->GetActiveInHierarchy())
+			{
+				ScriptEngine::OnCreateEntity(entity);
+			}
+		}
 	}
 
 	void Scene::OnRuntimeStop()
 	{
+		ScriptEngine::OnRuntimeStop();
 	}
 
 	void Scene::OnUpdateRuntime(Timestep ts)
 	{
+		auto scriptView = m_Registry.view<ScriptComponent>();
+		for (auto entityID : scriptView)
+		{
+			Entity* entity = GetEntity(entityID);
+			if (entity->GetActiveInHierarchy())
+			{
+				ScriptEngine::OnUpdateEntity(entity, ts);
+			}
+		}
+
 		auto spriteRendererView = m_Registry.view<SpriteRendererComponent>();
 		for (auto entityID : spriteRendererView)
 		{
@@ -260,9 +283,9 @@ namespace Atlas
 		}
 
 		OnComponentRemoved(entity, AllComponents{});
-		m_EntityUUIDMap.erase(entity->GetUUID());
-		m_EntityHandleMap.erase(entity->GetHandle());
-		m_Registry.destroy(entity->GetHandle());
+		m_EntityUUIDMap  .erase  (entity->GetUUID());
+		m_EntityHandleMap.erase  (entity->GetHandle());
+		m_Registry       .destroy(entity->GetHandle());
 		delete entity;
 	}
 

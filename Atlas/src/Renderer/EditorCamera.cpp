@@ -2,7 +2,7 @@
 #include "Atlas/src/Renderer/EditorCamera.h"
 
 #include "Atlas/src/Core/Input.h"
-#include "Atlas/src/Core/KeyCodes.h"
+#include "Atlas/src/Core/KeyCode.h"
 #include "Atlas/src/Core/MouseCodes.h"
 
 #include <glfw/glfw3.h>

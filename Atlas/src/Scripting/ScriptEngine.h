@@ -1,28 +1,12 @@
 #pragma once
 
+#include "Atlas/src/Scene/Entity.h"
+#include "Atlas/src/Scene/Scene.h"
+
 #include <mono/metadata/object.h>
 
 namespace Atlas
 {
-	class ScriptEngine
-	{
-	public:
-		static void Init();
-		static void Shutdown();
-
-		static void LoadAssembly(const std::filesystem::path& filepath);
-	private:
-		static void InitMono();
-		static void ShutdownMono();
-
-		static MonoAssembly* LoadMonoAssembly(const std::filesystem::path& filepath);
-		static void PrintAssemblyTypes(MonoAssembly* assembly);
-
-		static MonoObject* InstantiateClass(MonoClass* monoClass);
-
-		friend class ScriptClass;
-	};
-
 	class ScriptClass
 	{
 	public:
@@ -39,5 +23,52 @@ namespace Atlas
 		std::string m_ClassName;
 
 		MonoClass* m_MonoClass = nullptr;
+	};
+
+	class ScriptInstance
+	{
+	public:
+		ScriptInstance(std::shared_ptr<ScriptClass> scriptClass, Entity* entity);
+
+		void InvokeOnCreate();
+		void InvokeOnUpdate(float ts);
+
+	private:
+		std::shared_ptr<ScriptClass> m_ScriptClass;
+
+		MonoObject* m_Instance       = nullptr;
+		MonoMethod* m_Constructor    = nullptr;
+		MonoMethod* m_OnCreateMethod = nullptr;
+		MonoMethod* m_OnUpdateMethod = nullptr;
+	};
+
+	class ScriptEngine
+	{
+	public:
+		static void Init();
+		static void Shutdown();
+
+		static void LoadAssembly(const std::filesystem::path& filepath);
+
+		static void OnRuntimeStart(Scene* scene);
+		static void OnRuntimeStop();
+
+		static bool EntityClassExists(const std::string& fullClassName);
+		static void OnCreateEntity(Entity* entity);
+		static void OnUpdateEntity(Entity* entity, Timestep ts);
+
+		static Scene* GetSceneContext();
+		static const std::unordered_map<std::string, std::shared_ptr<ScriptClass>>& GetEntityClasses();
+	private:
+		static void InitMono();
+		static void ShutdownMono();
+
+		static MonoAssembly* LoadMonoAssembly(const std::filesystem::path& filepath);
+		static void PrintAssemblyTypes(MonoAssembly* assembly);
+
+		static MonoObject* InstantiateClass(MonoClass* monoClass);
+		static void LoadAssemblyClasses(MonoAssembly* assembly);
+
+		friend class ScriptClass;
 	};
 }

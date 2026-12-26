@@ -24,7 +24,7 @@ set(ATLAS_FILES
     src/Core/Base.h
     src/Core/EntryPoint.h
     src/Core/Input.h
-    src/Core/KeyCodes.h
+    src/Core/KeyCode.h
     src/Core/Layer.cpp
     src/Core/Layer.h
     src/Core/LayerStack.cpp

@@ -19,7 +19,7 @@ namespace Atlas
 	{
 		UUID ID;
 
-		IDComponent() = default;
+		IDComponent()                   = default;
 		IDComponent(const IDComponent&) = default;
 		IDComponent(const UUID& id) : ID(id) {}
 	};
@@ -28,7 +28,7 @@ namespace Atlas
 	{
 		std::string Tag;
 
-		TagComponent() = default;
+		TagComponent()                    = default;
 		TagComponent(const TagComponent&) = default;
 		TagComponent(const std::string& tag)
 			: Tag(tag) {}
@@ -39,7 +39,7 @@ namespace Atlas
 		bool Active            = true;
 		bool ActiveInHierarchy = true;
 
-		ActiveComponent() = default;
+		ActiveComponent()                       = default;
 		ActiveComponent(const ActiveComponent&) = default;
 		ActiveComponent(const bool& active, const bool& activeInHierarchy)
 			: Active(active), ActiveInHierarchy(activeInHierarchy) {}
@@ -50,7 +50,7 @@ namespace Atlas
 		UUID ParentID{ UUID::Null };
 		std::unordered_set<UUID> DirectChildrenUUIDs;
 
-		HierarchyComponent() = default;
+		HierarchyComponent()                          = default;
 		HierarchyComponent(const HierarchyComponent&) = default;
 		HierarchyComponent(const UUID& parentID, const std::unordered_set<UUID>& directChildrenUUIDs)
 			: ParentID(parentID), DirectChildrenUUIDs(directChildrenUUIDs) {}
@@ -62,7 +62,7 @@ namespace Atlas
 		glm::vec3 Rotation    = { 0.0f, 0.0f, 0.0f };
 		glm::vec3 Scale       = { 1.0f, 1.0f, 1.0f };
 
-		TransformComponent() = default;
+		TransformComponent()                          = default;
 		TransformComponent(const TransformComponent&) = default;
 		TransformComponent(const glm::vec3& translation)
 			: Translation(translation) {}
@@ -87,8 +87,16 @@ namespace Atlas
 		SceneCamera Camera;
 		bool FixedAspectRatio = false;
 
-		CameraComponent() = default;
+		CameraComponent()                       = default;
 		CameraComponent(const CameraComponent&) = default;
+	};
+
+	struct ScriptComponent
+	{
+		std::string ClassName;
+
+		ScriptComponent()                       = default;
+		ScriptComponent(const ScriptComponent&) = default;
 	};
 
 	struct SpriteRendererComponent
@@ -154,7 +162,7 @@ namespace Atlas
 			}
 		}
 
-		SpriteRendererComponent() = default;
+		SpriteRendererComponent()                               = default;
 		SpriteRendererComponent(const SpriteRendererComponent&) = default;
 		SpriteRendererComponent(const glm::vec4& color)
 			: Color(color) {}
@@ -169,6 +177,7 @@ namespace Atlas
 		ComponentGroup<
 			TransformComponent,
 			CameraComponent,
+			ScriptComponent,
 			SpriteRendererComponent
 		>;
 }

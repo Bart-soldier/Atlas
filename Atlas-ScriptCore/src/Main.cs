@@ -1,4 +1,5 @@
 using System;
+using System.Numerics;
 using System.Runtime.CompilerServices;
 
 namespace Atlas
@@ -7,26 +8,39 @@ namespace Atlas
     {
         [MethodImplAttribute(MethodImplOptions.InternalCall)]
         internal extern static void NativeLog(string text, int parameter);
+
+        [MethodImplAttribute(MethodImplOptions.InternalCall)]
+        internal extern static void Entity_GetTranslation(ulong entityID, out Vector3 translation);
+
+        [MethodImplAttribute(MethodImplOptions.InternalCall)]
+        internal extern static void Entity_SetTranslation(ulong entityID, ref Vector3 translation);
+
+        [MethodImplAttribute(MethodImplOptions.InternalCall)]
+        internal extern static bool Input_IsKeyDown(KeyCode keyCode);
     }
 
     public class Entity
     {
-        public float FloatVar { get; set; }
+        protected Entity() { ID = 0; }
 
-        public Entity()
+        internal Entity(ulong id)
         {
-            Console.WriteLine("Main constructor!");
-            InternalCalls.NativeLog("Log message", 8058);
+            ID = id;
         }
 
-        public void PrintMessage()
-        {
-            Console.WriteLine("Hello World from C#!");
-        }
+        public readonly ulong ID;
 
-        public void PrintCustomMessage(string message)
+        public Vector3 Translation
         {
-            Console.WriteLine($"C# says: {message}");
+            get
+            {
+                InternalCalls.Entity_GetTranslation(ID, out Vector3 translation);
+                return translation;
+            }
+            set
+            {
+                InternalCalls.Entity_SetTranslation(ID, ref value);
+            }
         }
     }
 }

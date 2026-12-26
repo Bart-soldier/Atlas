@@ -5,6 +5,7 @@
 #include "Atlas/src/Renderer/SubTexture2D.h"
 #include "Atlas/src/Project/Project.h"
 #include "Atlas/src/ImGui/ImGuiLayer.h"
+#include "Atlas/src/Scripting/ScriptEngine.h"
 
 #include "Editor/src/Utils/ImGuiUtils.h"
 
@@ -255,6 +256,7 @@ namespace Atlas
 		{
 			DisplayAddComponentEntry<TransformComponent>     ("Transform");
 			DisplayAddComponentEntry<CameraComponent>        ("Camera");
+			DisplayAddComponentEntry<ScriptComponent>        ("Script");
 			DisplayAddComponentEntry<SpriteRendererComponent>("Sprite Renderer");
 
 			ImGui::EndPopup();
@@ -339,6 +341,31 @@ namespace Atlas
 				}
 
 				ImGuiUtils::Checkbox("Fixed Aspect Ratio", component.FixedAspectRatio);
+			}
+		}, m_DeferredOpCallback);
+
+		DrawComponent<ScriptComponent>("Script", entity, [](auto& component)
+		{
+			bool scriptClassExists = true;
+			char buffer[256];
+			memset(buffer, 0, sizeof(buffer));
+			strcpy_s(buffer, sizeof(buffer), component.ClassName.c_str());
+
+			if (!ScriptEngine::EntityClassExists(std::string(buffer)))
+			{
+				scriptClassExists = false;
+
+				ImGui::PushStyleColor(ImGuiCol_Text, ImGuiLayer::GetColorPalette().Red);
+			}
+
+			if (ImGui::InputText("##Class", buffer, sizeof(buffer), ImGuiInputTextFlags_EnterReturnsTrue))
+			{
+				component.ClassName = std::string(buffer);
+			}
+
+			if (!scriptClassExists)
+			{
+				ImGui::PopStyleColor();
 			}
 		}, m_DeferredOpCallback);
 

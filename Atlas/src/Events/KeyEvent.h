@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Atlas/src/Events/Event.h"
-#include "Atlas/src/Core/KeyCodes.h"
+#include "Atlas/src/Core/KeyCode.h"
 
 namespace Atlas
 {
