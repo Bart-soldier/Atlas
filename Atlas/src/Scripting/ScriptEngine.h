@@ -59,6 +59,8 @@ namespace Atlas
 
 		static Scene* GetSceneContext();
 		static const std::unordered_map<std::string, std::shared_ptr<ScriptClass>>& GetEntityClasses();
+		static MonoImage* GetCoreAssemblyImage();
+
 	private:
 		static void InitMono();
 		static void ShutdownMono();
@@ -70,5 +72,6 @@ namespace Atlas
 		static void LoadAssemblyClasses(MonoAssembly* assembly);
 
 		friend class ScriptClass;
+		friend class ScriptGlue;
 	};
 }

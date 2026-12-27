@@ -65,6 +65,7 @@ namespace Atlas
 		LoadAssembly("Scripts/Atlas-ScriptCore.dll");
 		LoadAssemblyClasses(s_Data->CoreAssembly);
 
+		ScriptGlue::RegisterComponents();
 		ScriptGlue::RegisterFunctions();
 
 		s_Data->EntityClass = ScriptClass("Atlas", "Entity");
@@ -265,7 +266,11 @@ namespace Atlas
 		ATLAS_CORE_ASSERT(s_Data->EntityInstances.find(entity->GetUUID()) != s_Data->EntityInstances.end());
 
 		std::shared_ptr<ScriptInstance> instance = s_Data->EntityInstances[entity->GetUUID()];
-		instance->InvokeOnUpdate(ts);
+
+		if (instance)
+		{
+			instance->InvokeOnUpdate(ts);
+		}
 	}
 
 	Scene* ScriptEngine::GetSceneContext()
@@ -276,6 +281,11 @@ namespace Atlas
 	const std::unordered_map<std::string, std::shared_ptr<ScriptClass>>& ScriptEngine::GetEntityClasses()
 	{
 		return s_Data->EntityClasses;
+	}
+
+	MonoImage* ScriptEngine::GetCoreAssemblyImage()
+	{
+		return s_Data->CoreAssemblyImage;
 	}
 
 	ScriptClass::ScriptClass(const std::string& classNamespace, const std::string& className)
