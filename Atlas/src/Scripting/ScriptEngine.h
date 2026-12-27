@@ -12,7 +12,7 @@ namespace Atlas
 	public:
 		ScriptClass() = default;
 
-		ScriptClass(const std::string& classNamespace, const std::string& className);
+		ScriptClass(const std::string& classNamespace, const std::string& className, bool isCore = false);
 
 		MonoObject* Instantiate();
 		MonoMethod* GetMethod(const std::string& name, int parameterCount);
@@ -48,7 +48,8 @@ namespace Atlas
 		static void Init();
 		static void Shutdown();
 
-		static void LoadAssembly(const std::filesystem::path& filepath);
+		static void LoadAssembly   (const std::filesystem::path& filepath);
+		static void LoadAppAssembly(const std::filesystem::path& filepath);
 
 		static void OnRuntimeStart(Scene* scene);
 		static void OnRuntimeStop();
@@ -60,6 +61,7 @@ namespace Atlas
 		static Scene* GetSceneContext();
 		static const std::unordered_map<std::string, std::shared_ptr<ScriptClass>>& GetEntityClasses();
 		static MonoImage* GetCoreAssemblyImage();
+		static MonoImage* GetAppAssemblyImage();
 
 	private:
 		static void InitMono();
@@ -69,7 +71,7 @@ namespace Atlas
 		static void PrintAssemblyTypes(MonoAssembly* assembly);
 
 		static MonoObject* InstantiateClass(MonoClass* monoClass);
-		static void LoadAssemblyClasses(MonoAssembly* assembly);
+		static void LoadAssemblyClasses();
 
 		friend class ScriptClass;
 		friend class ScriptGlue;

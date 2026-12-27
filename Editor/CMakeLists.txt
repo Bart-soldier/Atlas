@@ -50,3 +50,16 @@ if(TARGET AtlasScriptCore)
         VERBATIM
     )
 endif()
+
+if(TARGET ExampleProjectScriptApp)
+    add_dependencies(AtlasEditor ExampleProjectScriptApp)
+
+    set(EXAMPLE_SCRIPT_DLL "${CMAKE_SOURCE_DIR}/Resources/ExampleProject/Assets/Scripts/Binaries/$<CONFIG>/ExampleProject.dll")
+    add_custom_command(TARGET AtlasEditor POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${EXAMPLE_SCRIPT_DLL}"
+            "$<TARGET_FILE_DIR:AtlasEditor>/Scripts/ExampleProject.dll"
+        COMMENT "Copying ExampleProject.dll to AtlasEditor output"
+        VERBATIM
+    )
+endif()

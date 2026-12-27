@@ -47,6 +47,9 @@ namespace Atlas
 		MonoAssembly* CoreAssembly      = nullptr;
 		MonoImage*    CoreAssemblyImage = nullptr;
 
+		MonoAssembly* AppAssembly      = nullptr;
+		MonoImage*    AppAssemblyImage = nullptr;
+
 		ScriptClass EntityClass;
 
 		std::unordered_map<std::string, std::shared_ptr<ScriptClass>>    EntityClasses;
@@ -63,12 +66,15 @@ namespace Atlas
 
 		InitMono();
 		LoadAssembly("Scripts/Atlas-ScriptCore.dll");
-		LoadAssemblyClasses(s_Data->CoreAssembly);
+		// TODO: Point this at the active project's compiled DLL (e.g., Project::GetActive()->GetAssetDirectory() / "Scripts/Binaries/...")
+		LoadAppAssembly("Scripts/ExampleProject.dll");
+
+		LoadAssemblyClasses();
 
 		ScriptGlue::RegisterComponents();
 		ScriptGlue::RegisterFunctions();
 
-		s_Data->EntityClass = ScriptClass("Atlas", "Entity");
+		s_Data->EntityClass = ScriptClass("Atlas", "Entity", true);
 		//MonoObject* instance = s_Data->EntityClass.Instantiate();
 
 		//MonoMethod* printMessageFunc = s_Data->EntityClass.GetMethod("PrintMessage", 0);
@@ -118,13 +124,16 @@ namespace Atlas
 			s_Data->AppDomain = nullptr;
 		}
 
-		s_Data->CoreAssembly = nullptr;
-
 		if (s_Data->RootDomain)
 		{
 			mono_jit_cleanup(s_Data->RootDomain);
 			s_Data->RootDomain = nullptr;
 		}
+
+		s_Data->CoreAssembly      = nullptr;
+		s_Data->CoreAssemblyImage = nullptr;
+		s_Data->AppAssembly       = nullptr;
+		s_Data->AppAssemblyImage  = nullptr;
 	}
 
 	void ScriptEngine::LoadAssembly(const std::filesystem::path& filepath)
@@ -133,12 +142,26 @@ namespace Atlas
 		s_Data->AppDomain = mono_domain_create_appdomain(domainName, nullptr);
 		mono_domain_set(s_Data->AppDomain, true);
 
-		// TODO: Move dll location?
 		s_Data->CoreAssembly = LoadMonoAssembly(filepath);
-		//PrintAssemblyTypes(s_Data->CoreAssembly);
+		if (!s_Data->CoreAssembly)
+		{
+			ATLAS_CORE_ERROR("Failed to load core assembly: {}", filepath.string());
+			return;
+		}
 
 		s_Data->CoreAssemblyImage = mono_assembly_get_image(s_Data->CoreAssembly);
+	}
 
+	void ScriptEngine::LoadAppAssembly(const std::filesystem::path& filepath)
+	{
+		s_Data->AppAssembly = LoadMonoAssembly(filepath);
+		if (!s_Data->AppAssembly)
+		{
+			ATLAS_CORE_ERROR("Failed to load app assembly: {}", filepath.string());
+			return;
+		}
+
+		s_Data->AppAssemblyImage = mono_assembly_get_image(s_Data->AppAssembly);
 	}
 
 	MonoAssembly* ScriptEngine::LoadMonoAssembly(const std::filesystem::path& assemblyPath)
@@ -188,23 +211,28 @@ namespace Atlas
 		return instance;
 	}
 
-	void ScriptEngine::LoadAssemblyClasses(MonoAssembly* assembly)
+	void ScriptEngine::LoadAssemblyClasses()
 	{
 		s_Data->EntityClasses.clear();
 
-		MonoImage* image = mono_assembly_get_image(assembly);
-		const MonoTableInfo* typeDefinitionsTable = mono_image_get_table_info(image, MONO_TABLE_TYPEDEF);
+		if (!s_Data->AppAssemblyImage || !s_Data->CoreAssemblyImage)
+		{
+			ATLAS_CORE_ERROR("Assembly was not found.");
+			return;
+		}
+
+		const MonoTableInfo* typeDefinitionsTable = mono_image_get_table_info(s_Data->AppAssemblyImage, MONO_TABLE_TYPEDEF);
 		int32_t numTypes = mono_table_info_get_rows(typeDefinitionsTable);
 
-		MonoClass* entityClass = mono_class_from_name(image, "Atlas", "Entity");
+		MonoClass* entityClass = mono_class_from_name(s_Data->CoreAssemblyImage, "Atlas", "Entity");
 
 		for (int32_t i = 0; i < numTypes; i++)
 		{
 			uint32_t cols[MONO_TYPEDEF_SIZE];
 			mono_metadata_decode_row(typeDefinitionsTable, i, cols, MONO_TYPEDEF_SIZE);
 
-			const char* nameSpace = mono_metadata_string_heap(image, cols[MONO_TYPEDEF_NAMESPACE]);
-			const char* name      = mono_metadata_string_heap(image, cols[MONO_TYPEDEF_NAME]);
+			const char* nameSpace = mono_metadata_string_heap(s_Data->AppAssemblyImage, cols[MONO_TYPEDEF_NAMESPACE]);
+			const char* name      = mono_metadata_string_heap(s_Data->AppAssemblyImage, cols[MONO_TYPEDEF_NAME]);
 
 			std::string fullName;
 			if (strlen(nameSpace) != 0)
@@ -216,9 +244,9 @@ namespace Atlas
 				fullName = name;
 			}
 
-			MonoClass* monoClass = mono_class_from_name(image, nameSpace, name);
+			MonoClass* monoClass = mono_class_from_name(s_Data->AppAssemblyImage, nameSpace, name);
 
-			if (monoClass == entityClass)
+			if (!monoClass || monoClass == entityClass)
 			{
 				continue;
 			}
@@ -288,10 +316,16 @@ namespace Atlas
 		return s_Data->CoreAssemblyImage;
 	}
 
-	ScriptClass::ScriptClass(const std::string& classNamespace, const std::string& className)
+	MonoImage* ScriptEngine::GetAppAssemblyImage()
+	{
+		return s_Data->AppAssemblyImage;
+	}
+
+	ScriptClass::ScriptClass(const std::string& classNamespace, const std::string& className, bool isCore)
 		: m_ClassNamespace(classNamespace), m_ClassName(className)
 	{
-		m_MonoClass = mono_class_from_name(s_Data->CoreAssemblyImage, classNamespace.c_str(), className.c_str());
+		MonoImage* image = isCore ? s_Data->CoreAssemblyImage : s_Data->AppAssemblyImage;
+		m_MonoClass = mono_class_from_name(image, classNamespace.c_str(), className.c_str());
 	}
 
 	MonoObject* ScriptClass::Instantiate()
