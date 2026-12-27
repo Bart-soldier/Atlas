@@ -122,8 +122,8 @@ namespace Atlas
 		}
 
 		EventDispatcher dispatcher(e);
-		dispatcher.Dispatch<WindowMovedEvent>(ATLAS_BIND_EVENT_FN(EditorLayer::OnWindowMoved));
-		dispatcher.Dispatch<KeyPressedEvent>(ATLAS_BIND_EVENT_FN(EditorLayer::OnKeyPressed));
+		dispatcher.Dispatch<WindowMovedEvent>       (ATLAS_BIND_EVENT_FN(EditorLayer::OnWindowMoved));
+		dispatcher.Dispatch<KeyPressedEvent>        (ATLAS_BIND_EVENT_FN(EditorLayer::OnKeyPressed));
 		dispatcher.Dispatch<MouseButtonPressedEvent>(ATLAS_BIND_EVENT_FN(EditorLayer::OnMouseButtonPressed));
 	}
 
@@ -487,7 +487,7 @@ namespace Atlas
 			m_ViewportBounds[1] = { viewportMaxRegion.x + viewportOffset.x, viewportMaxRegion.y + viewportOffset.y };
 			m_ViewportInvalidated = false;
 		}
-		Application::Get().GetImGuiLayer()->BlockEvents(ImGui::IsWindowFocused());
+		//Application::Get().GetImGuiLayer()->BlockEvents(ImGui::IsWindowFocused());
 
 		ImVec2 viewportPanelSize = ImGui::GetContentRegionAvail();
 		m_ViewportSize = { viewportPanelSize.x, viewportPanelSize.y };
