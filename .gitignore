@@ -3,6 +3,7 @@
 **/bin-int/
 **/out/
 **/obj/
+**/Binaries/
 
 # Compiled shaders
 *.spv
@@ -15,3 +16,4 @@
 **.vcxproj.user
 **.csproj
 !Atlas-ScriptCore/Atlas-ScriptCore.csproj
+!/Resources/ExampleProject/Assets/Scripts/ExampleProject.csproj

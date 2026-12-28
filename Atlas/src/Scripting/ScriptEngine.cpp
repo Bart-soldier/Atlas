@@ -6,9 +6,31 @@
 
 #include <mono/jit/jit.h>
 #include <mono/metadata/assembly.h>
+#include <mono/metadata/tabledefs.h>
 
 namespace Atlas
 {
+	static std::unordered_map<std::string, ScriptFieldType> s_ScriptFieldTypeMap =
+	{
+		{ "System.Single",           ScriptFieldType::Float  },
+		{ "System.Double",           ScriptFieldType::Double },
+		{ "System.Boolean",          ScriptFieldType::Bool   },
+		{ "System.Char",             ScriptFieldType::Char   },
+		{ "System.Int16",            ScriptFieldType::Short  },
+		{ "System.Int32",            ScriptFieldType::Int    },
+		{ "System.Int64",            ScriptFieldType::Long   },
+		{ "System.Byte",             ScriptFieldType::Byte   },
+		{ "System.UInt16",           ScriptFieldType::UShort },
+		{ "System.UInt32",           ScriptFieldType::UInt   },
+		{ "System.UInt64",           ScriptFieldType::ULong  },
+
+		{ "System.Numerics.Vector2", ScriptFieldType::Vector2},
+		{ "System.Numerics.Vector3", ScriptFieldType::Vector3},
+		{ "System.Numerics.Vector4", ScriptFieldType::Vector4},
+
+		{ "Atlas.Entity",            ScriptFieldType::Entity }
+	};
+
 	namespace Utils
 	{
 		// TODO: Move to general file utils
@@ -36,6 +58,47 @@ namespace Atlas
 
 			*outSize = size;
 			return buffer;
+		}
+
+		ScriptFieldType MonoTypeToScriptFieldType(MonoType* monoType)
+		{
+			std::string typeName = mono_type_get_name(monoType);
+
+			auto it = s_ScriptFieldTypeMap.find(typeName);
+
+			if (it == s_ScriptFieldTypeMap.end())
+			{
+				ATLAS_CORE_ERROR("MonoType {0} not supported.", typeName);
+				return ScriptFieldType::None;
+			}
+			return it->second;
+		}
+
+		const char* ScriptFieldTypeToString(ScriptFieldType type)
+		{
+			switch (type)
+			{
+			case ScriptFieldType::Float:   return "Float";
+			case ScriptFieldType::Double:  return "Double";
+			case ScriptFieldType::Bool:    return "Bool";
+			case ScriptFieldType::Char:    return "Char";
+			case ScriptFieldType::Short:   return "Short";
+			case ScriptFieldType::Int:     return "Int";
+			case ScriptFieldType::Long:    return "Double";
+			case ScriptFieldType::Byte:    return "Byte";
+			case ScriptFieldType::UShort:  return "UShort";
+			case ScriptFieldType::UInt:    return "UInt";
+			case ScriptFieldType::ULong:   return "UDouble";
+
+			case ScriptFieldType::Vector2: return "Vector2";
+			case ScriptFieldType::Vector3: return "Vector3";
+			case ScriptFieldType::Vector4: return "Vector4";
+
+			case ScriptFieldType::Entity:  return "Entity";
+			}
+
+			ATLAS_CORE_ERROR("ScriptFieldType {0} not supported.", (int)type);
+			return "<Invalid>";
 		}
 	}
 
@@ -232,31 +295,51 @@ namespace Atlas
 			mono_metadata_decode_row(typeDefinitionsTable, i, cols, MONO_TYPEDEF_SIZE);
 
 			const char* nameSpace = mono_metadata_string_heap(s_Data->AppAssemblyImage, cols[MONO_TYPEDEF_NAMESPACE]);
-			const char* name      = mono_metadata_string_heap(s_Data->AppAssemblyImage, cols[MONO_TYPEDEF_NAME]);
+			const char* className      = mono_metadata_string_heap(s_Data->AppAssemblyImage, cols[MONO_TYPEDEF_NAME]);
 
 			std::string fullName;
 			if (strlen(nameSpace) != 0)
 			{
-				fullName = fmt::format("{}.{}", nameSpace, name);
+				fullName = fmt::format("{}.{}", nameSpace, className);
 			}
 			else
 			{
-				fullName = name;
+				fullName = className;
 			}
 
-			MonoClass* monoClass = mono_class_from_name(s_Data->AppAssemblyImage, nameSpace, name);
+			MonoClass* monoClass = mono_class_from_name(s_Data->AppAssemblyImage, nameSpace, className);
 
 			if (!monoClass || monoClass == entityClass)
 			{
 				continue;
 			}
 
-			if (mono_class_is_subclass_of(monoClass, entityClass, false))
+			if (!mono_class_is_subclass_of(monoClass, entityClass, false))
 			{
-				s_Data->EntityClasses[fullName] = std::make_shared<ScriptClass>(nameSpace, name);
+				continue;
 			}
 
-			ATLAS_CORE_TRACE("{}.{}", nameSpace, name);
+			std::shared_ptr<ScriptClass> scriptClass = std::make_shared<ScriptClass>(nameSpace, className);
+			s_Data->EntityClasses[fullName] = scriptClass;
+
+			int numFields = mono_class_num_fields(monoClass);
+
+			ATLAS_CORE_WARN("{} fields:", className);
+			void* iterator = nullptr;
+			while (MonoClassField* field = mono_class_get_fields(monoClass, &iterator))
+			{
+				const char* fieldName = mono_field_get_name(field);
+				uint32_t fieldFlags = mono_field_get_flags(field);
+				if (fieldFlags & FIELD_ATTRIBUTE_PUBLIC)
+				{
+					MonoType* monoType = mono_field_get_type(field);
+					ScriptFieldType fieldType = Utils::MonoTypeToScriptFieldType(monoType);
+
+					ATLAS_CORE_WARN("  {} ({})", fieldName, Utils::ScriptFieldTypeToString(fieldType));
+
+					scriptClass->m_Fields[fieldName] = { fieldType, fieldName, field };
+				}
+			}
 		}
 	}
 
@@ -309,6 +392,19 @@ namespace Atlas
 	const std::unordered_map<std::string, std::shared_ptr<ScriptClass>>& ScriptEngine::GetEntityClasses()
 	{
 		return s_Data->EntityClasses;
+	}
+
+	std::shared_ptr<ScriptInstance> ScriptEngine::GetEntityScriptInstance(const UUID& entityID)
+	{
+		auto it = s_Data->EntityInstances.find(entityID);
+
+		if (it == s_Data->EntityInstances.end())
+		{
+			//ATLAS_CORE_WARN("Entity {0} does not have a script instance.", (uint64_t)entityID);
+			return nullptr;
+		}
+
+		return it->second;
 	}
 
 	MonoImage* ScriptEngine::GetCoreAssemblyImage()

@@ -7,6 +7,35 @@
 
 namespace Atlas
 {
+	enum class ScriptFieldType
+	{
+		None = 0,
+		Float,
+		Double,
+		Bool,
+		Char,
+		Short,
+		Int,
+		Long,
+		Byte,
+		UShort,
+		UInt,
+		ULong,
+
+		Vector2,
+		Vector3,
+		Vector4,
+
+		Entity
+	};
+
+	struct ScriptField
+	{
+		ScriptFieldType Type;
+		std::string     Name;
+		MonoClassField* ClassField = nullptr;
+	};
+
 	class ScriptClass
 	{
 	public:
@@ -18,11 +47,17 @@ namespace Atlas
 		MonoMethod* GetMethod(const std::string& name, int parameterCount);
 		MonoObject* InvokeMethod(MonoObject* instance, MonoMethod* method, void** params = nullptr);
 
+		const std::unordered_map<std::string, ScriptField>& GetFields() { return m_Fields; }
+
 	private:
 		std::string m_ClassNamespace;
 		std::string m_ClassName;
 
+		std::unordered_map<std::string, ScriptField> m_Fields;
+
 		MonoClass* m_MonoClass = nullptr;
+
+		friend class ScriptEngine;
 	};
 
 	class ScriptInstance
@@ -33,6 +68,41 @@ namespace Atlas
 		void InvokeOnCreate();
 		void InvokeOnUpdate(float ts);
 
+		const std::shared_ptr<ScriptClass>& GetScriptClass() { return m_ScriptClass; }
+
+		template<typename T>
+		T GetFieldValue(const std::string& name)
+		{
+			const auto& fields = m_ScriptClass->GetFields();
+
+			auto it = fields.find(name);
+			if (it == fields.end())
+			{
+				ATLAS_CORE_WARN("GetFieldValue: Field {0} was not found.", name);
+				return T();
+			}
+			const ScriptField& field = it->second;
+
+			mono_field_get_value(m_Instance, field.ClassField, s_FieldValueBuffer);
+			return *(T*)s_FieldValueBuffer;
+		}
+
+		template<typename T>
+		void SetFieldValue(const std::string& name, const T& value)
+		{
+			const auto& fields = m_ScriptClass->GetFields();
+
+			auto it = fields.find(name);
+			if (it == fields.end())
+			{
+				ATLAS_CORE_WARN("SetFieldValue: Field {0} was not found.", name);
+				return;
+			}
+			const ScriptField& field = it->second;
+
+			mono_field_set_value(m_Instance, field.ClassField, const_cast<T*>(&value));
+		}
+
 	private:
 		std::shared_ptr<ScriptClass> m_ScriptClass;
 
@@ -40,6 +110,8 @@ namespace Atlas
 		MonoMethod* m_Constructor    = nullptr;
 		MonoMethod* m_OnCreateMethod = nullptr;
 		MonoMethod* m_OnUpdateMethod = nullptr;
+
+		inline static char s_FieldValueBuffer[8];
 	};
 
 	class ScriptEngine
@@ -60,6 +132,7 @@ namespace Atlas
 
 		static Scene* GetSceneContext();
 		static const std::unordered_map<std::string, std::shared_ptr<ScriptClass>>& GetEntityClasses();
+		static std::shared_ptr<ScriptInstance> GetEntityScriptInstance(const UUID& entityID);
 		static MonoImage* GetCoreAssemblyImage();
 		static MonoImage* GetAppAssemblyImage();
 

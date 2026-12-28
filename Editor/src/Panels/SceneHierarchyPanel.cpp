@@ -344,7 +344,7 @@ namespace Atlas
 			}
 		}, m_DeferredOpCallback);
 
-		DrawComponent<ScriptComponent>("Script", entity, [](auto& component)
+		DrawComponent<ScriptComponent>("Script", entity, [entity](auto& component)
 		{
 			bool scriptClassExists = true;
 			char buffer[256];
@@ -366,7 +366,31 @@ namespace Atlas
 			if (!scriptClassExists)
 			{
 				ImGui::PopStyleColor();
+				return;
 			}
+
+			const std::shared_ptr<ScriptInstance>& scriptInstance = ScriptEngine::GetEntityScriptInstance(entity->GetUUID());
+			if (!scriptInstance)
+			{
+				return;
+			}
+
+			auto& fields = scriptInstance->GetScriptClass()->GetFields();
+
+			for (const auto& [name, field] : fields)
+			{
+				switch (field.Type)
+				{
+				case ScriptFieldType::Float:
+					float value = scriptInstance->GetFieldValue<float>(name);
+					if (ImGuiUtils::DragFloat(name, value, 0.0f))
+					{
+						scriptInstance->SetFieldValue(name, value);
+					}
+					break;
+				}
+			}
+
 		}, m_DeferredOpCallback);
 
 		DrawComponent<SpriteRendererComponent>("Sprite Renderer", entity, [this](auto& component)

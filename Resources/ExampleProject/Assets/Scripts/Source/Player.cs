@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using System.Xml;
 using Atlas;
 
 namespace Sandbox
@@ -9,19 +10,20 @@ namespace Sandbox
         private TransformComponent      m_Transform;
         private SpriteRendererComponent m_SpriteRendererComponent;
 
+        public float m_Speed = 5.0f;
+        public Entity m_Entity;
+        public Vector2 m_Vector;
+
         void OnCreate()
         {
-            Console.WriteLine($"Player.OnCreate - {ID}");
-
             m_Transform               = GetComponent<TransformComponent>();
             m_SpriteRendererComponent = GetComponent<SpriteRendererComponent>();
         }
 
         void OnUpdate(float ts)
         {
-            Console.WriteLine($"Player.OnUpdate: {ts}");
+            Console.WriteLine($"m_Speed: {m_Speed}");
 
-            float   speed    = 5.0f;
             Vector3 velocity = Vector3.Zero;
 
             if (Input.IsKeyDown(KeyCode.W)) velocity.Y =  1.0f;
@@ -32,7 +34,7 @@ namespace Sandbox
             if (Input.IsKeyDown(KeyCode.E)) m_SpriteRendererComponent.Animated = !m_SpriteRendererComponent.Animated;
 
             Vector3 translation = Translation;
-            translation += velocity * speed * ts;
+            translation += velocity * m_Speed * ts;
             Translation = translation;
         }
     }
