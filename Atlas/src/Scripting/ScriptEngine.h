@@ -29,6 +29,8 @@ namespace Atlas
 		Entity
 	};
 
+	inline static constexpr int s_MaxScriptFieldTypeSize = 16;
+
 	namespace Utils
 	{
 		inline const char* ScriptFieldTypeToString(ScriptFieldType type)
@@ -60,23 +62,23 @@ namespace Atlas
 
 		inline ScriptFieldType ScriptFieldTypeFromString(std::string_view fieldType)
 		{
-			if("Float "   == fieldType) return ScriptFieldType::Float;
-			if("Double "  == fieldType) return ScriptFieldType::Double;
-			if("Bool "    == fieldType) return ScriptFieldType::Bool;
-			if("Char "    == fieldType) return ScriptFieldType::Char;
-			if("Short "   == fieldType) return ScriptFieldType::Short;
-			if("Int "     == fieldType) return ScriptFieldType::Int;
-			if("Double "  == fieldType) return ScriptFieldType::Long;
-			if("Byte "    == fieldType) return ScriptFieldType::Byte;
-			if("UShort "  == fieldType) return ScriptFieldType::UShort;
-			if("UInt "    == fieldType) return ScriptFieldType::UInt;
-			if("UDouble " == fieldType) return ScriptFieldType::ULong;
+			if("Float"   == fieldType) return ScriptFieldType::Float;
+			if("Double"  == fieldType) return ScriptFieldType::Double;
+			if("Bool"    == fieldType) return ScriptFieldType::Bool;
+			if("Char"    == fieldType) return ScriptFieldType::Char;
+			if("Short"   == fieldType) return ScriptFieldType::Short;
+			if("Int"     == fieldType) return ScriptFieldType::Int;
+			if("Double"  == fieldType) return ScriptFieldType::Long;
+			if("Byte"    == fieldType) return ScriptFieldType::Byte;
+			if("UShort"  == fieldType) return ScriptFieldType::UShort;
+			if("UInt"    == fieldType) return ScriptFieldType::UInt;
+			if("UDouble" == fieldType) return ScriptFieldType::ULong;
 
-			if("Vector2 " == fieldType) return ScriptFieldType::Vector2;
-			if("Vector3 " == fieldType) return ScriptFieldType::Vector3;
-			if("Vector4 " == fieldType) return ScriptFieldType::Vector4;
+			if("Vector2" == fieldType) return ScriptFieldType::Vector2;
+			if("Vector3" == fieldType) return ScriptFieldType::Vector3;
+			if("Vector4" == fieldType) return ScriptFieldType::Vector4;
 
-			if("Entity "  == fieldType) return ScriptFieldType::Entity;
+			if("Entity"  == fieldType) return ScriptFieldType::Entity;
 
 			ATLAS_CORE_ERROR("ScriptFieldType {0} not supported.", fieldType);
 			return ScriptFieldType::None;
@@ -102,19 +104,19 @@ namespace Atlas
 		template<typename T>
 		T GetValue()
 		{
-			static_assert(sizeof(T) <= 8, "The size of the type requested is greater than the allocated buffer.");
+			static_assert(sizeof(T) <= s_MaxScriptFieldTypeSize, "The size of the type requested is greater than the allocated buffer.");
 			return *(T*)m_Buffer;
 		}
 
 		template<typename T>
 		void SetValue(const T& value)
 		{
-			static_assert(sizeof(T) <= 8, "The size of the type given is greater than the allocated buffer.");
+			static_assert(sizeof(T) <= s_MaxScriptFieldTypeSize, "The size of the type given is greater than the allocated buffer.");
 			memcpy(m_Buffer, const_cast<T*>(&value), sizeof(T));
 		}
 
 	private:
-		uint8_t m_Buffer[8];
+		uint8_t m_Buffer[s_MaxScriptFieldTypeSize];
 
 		friend class ScriptEngine;
 	};
@@ -158,7 +160,7 @@ namespace Atlas
 		template<typename T>
 		T GetFieldValue(const std::string& name)
 		{
-			static_assert(sizeof(T) <= 8, "The size of the type requested is greater than the allocated buffer.");
+			static_assert(sizeof(T) <= s_MaxScriptFieldTypeSize, "The size of the type requested is greater than the allocated buffer.");
 
 			const auto& fields = m_ScriptClass->GetFields();
 
@@ -177,7 +179,7 @@ namespace Atlas
 		template<typename T>
 		void SetFieldValue(const std::string& name, const T& value)
 		{
-			static_assert(sizeof(T) <= 8, "The size of the type given is greater than the allocated buffer.");
+			static_assert(sizeof(T) <= s_MaxScriptFieldTypeSize, "The size of the type given is greater than the allocated buffer.");
 
 			const auto& fields = m_ScriptClass->GetFields();
 
@@ -200,7 +202,7 @@ namespace Atlas
 		MonoMethod* m_OnCreateMethod = nullptr;
 		MonoMethod* m_OnUpdateMethod = nullptr;
 
-		inline static char s_FieldValueBuffer[8];
+		inline static char s_FieldValueBuffer[s_MaxScriptFieldTypeSize];
 	};
 
 	class ScriptEngine

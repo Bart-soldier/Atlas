@@ -5,8 +5,8 @@
 #include "Atlas/src/Scene/Entity.h"
 #include "Atlas/src/Scene/Components.h"
 #include "Atlas/src/Renderer/SubTexture2D.h"
-
 #include "Atlas/src/Project/Project.h"
+#include "Atlas/src/Scripting/ScriptEngine.h"
 
 #include <yaml-cpp/yaml.h>
 
@@ -262,6 +262,44 @@ namespace Atlas
 
 			out << YAML::Key << "ClassName" << YAML::Value << scriptComponent.ClassName;
 
+			auto& entityFields = ScriptEngine::GetScriptFieldMap(entity.GetUUID());
+			if (!entityFields.empty())
+			{
+				out << YAML::Key << "ScriptFields" << YAML::Value;
+
+				out << YAML::BeginSeq;
+				for (auto& [fieldName, fieldInstance] : entityFields)
+				{
+					out << YAML::BeginMap; // ScriptFields
+
+					out << YAML::Key << "Name" << YAML::Value << fieldName;
+					out << YAML::Key << "Type" << YAML::Value << Utils::ScriptFieldTypeToString(fieldInstance.Field.Type);
+					out << YAML::Key << "Data";
+					switch (fieldInstance.Field.Type)
+					{
+					case ScriptFieldType::Float:   out << YAML::Value << fieldInstance.GetValue<float>    (); break;
+					case ScriptFieldType::Double:  out << YAML::Value << fieldInstance.GetValue<double>   (); break;
+					case ScriptFieldType::Bool:    out << YAML::Value << fieldInstance.GetValue<bool>     (); break;
+					case ScriptFieldType::Char:    out << YAML::Value << fieldInstance.GetValue<char>     (); break;
+					case ScriptFieldType::Short:   out << YAML::Value << fieldInstance.GetValue<int16_t>  (); break;
+					case ScriptFieldType::Int:     out << YAML::Value << fieldInstance.GetValue<int32_t>  (); break;
+					case ScriptFieldType::Long:    out << YAML::Value << fieldInstance.GetValue<int64_t>  (); break;
+					case ScriptFieldType::Byte:    out << YAML::Value << fieldInstance.GetValue<uint8_t>  (); break;
+					case ScriptFieldType::UShort:  out << YAML::Value << fieldInstance.GetValue<uint16_t> (); break;
+					case ScriptFieldType::UInt:    out << YAML::Value << fieldInstance.GetValue<uint32_t> (); break;
+					case ScriptFieldType::ULong:   out << YAML::Value << fieldInstance.GetValue<uint64_t> (); break;
+					case ScriptFieldType::Vector2: out << YAML::Value << fieldInstance.GetValue<glm::vec2>(); break;
+					case ScriptFieldType::Vector3: out << YAML::Value << fieldInstance.GetValue<glm::vec3>(); break;
+					case ScriptFieldType::Vector4: out << YAML::Value << fieldInstance.GetValue<glm::vec4>(); break;
+					case ScriptFieldType::Entity:  out << YAML::Value << fieldInstance.GetValue<UUID>     (); break;
+					default: ATLAS_CORE_ERROR("Field {0} ScriptFieldType {1} serialization not supported.", fieldName, (int)fieldInstance.Field.Type);
+					}
+
+					out << YAML::EndMap; // ScriptFields
+				}
+				out << YAML::EndSeq;
+			}
+
 			out << YAML::EndMap; // ScriptComponent
 		}
 
@@ -436,45 +474,47 @@ namespace Atlas
 					auto& cc = deserializedEntity->AddComponent<CameraComponent>();
 
 					auto cameraProps = cameraComponent["Camera"];
-
-					if (cameraProps["ProjectionType"])
+					if (cameraProps)
 					{
-						cc.Camera.SetProjectionType((SceneCamera::ProjectionType)cameraProps["ProjectionType"].as<int>());
-					}
+						if (cameraProps["ProjectionType"])
+						{
+							cc.Camera.SetProjectionType((SceneCamera::ProjectionType)cameraProps["ProjectionType"].as<int>());
+						}
 
-					if (cameraProps["PerspectiveFOV"])
-					{
-						cc.Camera.SetPerspectiveVerticalFOV(cameraProps["PerspectiveFOV"].as<float>());
-					}
+						if (cameraProps["PerspectiveFOV"])
+						{
+							cc.Camera.SetPerspectiveVerticalFOV(cameraProps["PerspectiveFOV"].as<float>());
+						}
 
-					if (cameraProps["PerspectiveNear"])
-					{
-						cc.Camera.SetPerspectiveNearClip(cameraProps["PerspectiveNear"].as<float>());
-					}
+						if (cameraProps["PerspectiveNear"])
+						{
+							cc.Camera.SetPerspectiveNearClip(cameraProps["PerspectiveNear"].as<float>());
+						}
 
-					if (cameraProps["PerspectiveFar"])
-					{
-						cc.Camera.SetPerspectiveFarClip(cameraProps["PerspectiveFar"].as<float>());
-					}
+						if (cameraProps["PerspectiveFar"])
+						{
+							cc.Camera.SetPerspectiveFarClip(cameraProps["PerspectiveFar"].as<float>());
+						}
 
-					if (cameraProps["OrthographicSize"])
-					{
-						cc.Camera.SetOrthographicSize(cameraProps["OrthographicSize"].as<float>());
-					}
+						if (cameraProps["OrthographicSize"])
+						{
+							cc.Camera.SetOrthographicSize(cameraProps["OrthographicSize"].as<float>());
+						}
 
-					if (cameraProps["OrthographicNear"])
-					{
-						cc.Camera.SetOrthographicNearClip(cameraProps["OrthographicNear"].as<float>());
-					}
+						if (cameraProps["OrthographicNear"])
+						{
+							cc.Camera.SetOrthographicNearClip(cameraProps["OrthographicNear"].as<float>());
+						}
 
-					if (cameraProps["OrthographicFar"])
-					{
-						cc.Camera.SetOrthographicFarClip(cameraProps["OrthographicFar"].as<float>());
-					}
+						if (cameraProps["OrthographicFar"])
+						{
+							cc.Camera.SetOrthographicFarClip(cameraProps["OrthographicFar"].as<float>());
+						}
 
-					if (cameraComponent["FixedAspectRatio"])
-					{
-						cc.FixedAspectRatio = cameraComponent["FixedAspectRatio"].as<bool>();
+						if (cameraComponent["FixedAspectRatio"])
+						{
+							cc.FixedAspectRatio = cameraComponent["FixedAspectRatio"].as<bool>();
+						}
 					}
 				}
 
@@ -486,6 +526,66 @@ namespace Atlas
 					if (scriptComponent["ClassName"])
 					{
 						sc.ClassName = scriptComponent["ClassName"].as<std::string>();
+					}
+
+					auto scriptFields = scriptComponent["ScriptFields"];
+
+					if (scriptFields)
+					{
+						std::shared_ptr<ScriptClass> entityClass = ScriptEngine::GetEntityClass(sc.ClassName);
+						// Will this always exist?
+						ATLAS_CORE_ASSERT(entityClass);
+						const auto& fields = entityClass->GetFields();
+						auto& entityFields = ScriptEngine::GetScriptFieldMap(uuid);
+
+						for (auto scriptField : scriptFields)
+						{
+							std::string fieldName;
+							if (scriptField["Name"])
+							{
+								fieldName = scriptField["Name"].as<std::string>();
+							}
+
+							std::string typeString;
+							if (scriptField["Type"])
+							{
+								typeString = scriptField["Type"].as<std::string>();
+							}
+							ScriptFieldType type = Utils::ScriptFieldTypeFromString(typeString);
+
+							auto it = fields.find(fieldName);
+							if (it == fields.end())
+							{
+								ATLAS_CORE_TRACE("Saved field {0} does not exist in the script anymore.", fieldName);
+								continue;
+							}
+
+							ScriptFieldInstance& fieldInstance = entityFields[fieldName];
+							fieldInstance.Field = it->second;
+
+							if (scriptField["Data"])
+							{
+								switch (type)
+								{
+								case ScriptFieldType::Float:   fieldInstance.SetValue(scriptField["Data"].as<float>    ()); break;
+								case ScriptFieldType::Double:  fieldInstance.SetValue(scriptField["Data"].as<double>   ()); break;
+								case ScriptFieldType::Bool:    fieldInstance.SetValue(scriptField["Data"].as<bool>     ()); break;
+								case ScriptFieldType::Char:    fieldInstance.SetValue(scriptField["Data"].as<char>     ()); break;
+								case ScriptFieldType::Short:   fieldInstance.SetValue(scriptField["Data"].as<int16_t>  ()); break;
+								case ScriptFieldType::Int:     fieldInstance.SetValue(scriptField["Data"].as<int32_t>  ()); break;
+								case ScriptFieldType::Long:    fieldInstance.SetValue(scriptField["Data"].as<int64_t>  ()); break;
+								case ScriptFieldType::Byte:    fieldInstance.SetValue(scriptField["Data"].as<uint8_t>  ()); break;
+								case ScriptFieldType::UShort:  fieldInstance.SetValue(scriptField["Data"].as<uint16_t> ()); break;
+								case ScriptFieldType::UInt:    fieldInstance.SetValue(scriptField["Data"].as<uint32_t> ()); break;
+								case ScriptFieldType::ULong:   fieldInstance.SetValue(scriptField["Data"].as<uint64_t> ()); break;
+								case ScriptFieldType::Vector2: fieldInstance.SetValue(scriptField["Data"].as<glm::vec2>()); break;
+								case ScriptFieldType::Vector3: fieldInstance.SetValue(scriptField["Data"].as<glm::vec3>()); break;
+								case ScriptFieldType::Vector4: fieldInstance.SetValue(scriptField["Data"].as<glm::vec4>()); break;
+								case ScriptFieldType::Entity:  fieldInstance.SetValue(scriptField["Data"].as<UUID>     ()); break;
+								default: ATLAS_CORE_ERROR("Field {0} ScriptFieldType {1} deserialization not supported.", fieldName, (int)fieldInstance.Field.Type);
+								}
+							}
+						}
 					}
 				}
 
