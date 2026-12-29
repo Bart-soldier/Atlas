@@ -11,18 +11,21 @@ namespace Sandbox
         private SpriteRendererComponent m_SpriteRendererComponent;
 
         public float m_Speed = 5.0f;
+        public float m_Time;
         public Entity m_Entity;
         public Vector2 m_Vector;
 
         void OnCreate()
         {
+            m_Time = 0.0f;
+
             m_Transform               = GetComponent<TransformComponent>();
             m_SpriteRendererComponent = GetComponent<SpriteRendererComponent>();
         }
 
         void OnUpdate(float ts)
         {
-            Console.WriteLine($"m_Speed: {m_Speed}");
+            m_Time += ts;
 
             Vector3 velocity = Vector3.Zero;
 

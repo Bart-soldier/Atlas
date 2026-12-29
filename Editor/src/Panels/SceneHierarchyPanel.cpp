@@ -370,27 +370,66 @@ namespace Atlas
 			}
 
 			const std::shared_ptr<ScriptInstance>& scriptInstance = ScriptEngine::GetEntityScriptInstance(entity->GetUUID());
-			if (!scriptInstance)
+			if (scriptInstance)
 			{
-				return;
-			}
-
-			auto& fields = scriptInstance->GetScriptClass()->GetFields();
-
-			for (const auto& [name, field] : fields)
-			{
-				switch (field.Type)
+				auto& fields = scriptInstance->GetScriptClass()->GetFields();
+				for (const auto& [name, field] : fields)
 				{
-				case ScriptFieldType::Float:
-					float value = scriptInstance->GetFieldValue<float>(name);
-					if (ImGuiUtils::DragFloat(name, value, 0.0f))
+					switch (field.Type)
 					{
-						scriptInstance->SetFieldValue(name, value);
+					case ScriptFieldType::Float:
+						float value = scriptInstance->GetFieldValue<float>(name);
+						// TODO: Retrieve default value from script ?
+						if (ImGuiUtils::DragFloat(name, value, 0.0f))
+						{
+							scriptInstance->SetFieldValue(name, value);
+						}
+						break;
 					}
-					break;
 				}
 			}
+			else
+			{
+				std::shared_ptr<ScriptClass> entityClass = ScriptEngine::GetEntityClass(component.ClassName);
+				const auto& fields = entityClass->GetFields();
+				auto& entityFields = ScriptEngine::GetScriptFieldMap(entity->GetUUID());
 
+				for (const auto& [name, field] : fields)
+				{
+					if (entityFields.find(name) != entityFields.end())
+					{
+						auto& fieldInstance = entityFields.at(name);
+						switch (fieldInstance.Field.Type)
+						{
+						case ScriptFieldType::Float:
+							float value = fieldInstance.GetValue<float>();
+							// TODO: Retrieve default value from script ?
+							if (ImGuiUtils::DragFloat(name, value, 0.0f))
+							{
+								fieldInstance.SetValue(value);
+							}
+							break;
+						}
+					}
+					else
+					{
+						switch (field.Type)
+						{
+						case ScriptFieldType::Float:
+							// TODO: Retrieve from script ?
+							float value = 0.0f;
+							if (ImGuiUtils::DragFloat(name, value, 0.0f))
+							{
+								ScriptFieldInstance& fieldInstance = entityFields[name];
+
+								fieldInstance.Field = field;
+								fieldInstance.SetValue(value);
+							}
+							break;
+						}
+					}
+				}
+			}
 		}, m_DeferredOpCallback);
 
 		DrawComponent<SpriteRendererComponent>("Sprite Renderer", entity, [this](auto& component)

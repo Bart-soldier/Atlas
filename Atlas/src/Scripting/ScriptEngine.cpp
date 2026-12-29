@@ -118,6 +118,8 @@ namespace Atlas
 		std::unordered_map<std::string, std::shared_ptr<ScriptClass>>    EntityClasses;
 		std::unordered_map<UUID,        std::shared_ptr<ScriptInstance>> EntityInstances;
 
+		std::unordered_map<UUID, ScriptFieldMap> EntityScriptFields;
+
 		Scene* SceneContext = nullptr;
 	};
 
@@ -365,8 +367,20 @@ namespace Atlas
 
 		if (ScriptEngine::EntityClassExists(scriptComponent.ClassName))
 		{
+			const UUID& entityID = entity->GetUUID();
+
 			std::shared_ptr<ScriptInstance> instance = std::make_shared<ScriptInstance>(s_Data->EntityClasses[scriptComponent.ClassName], entity);
 			s_Data->EntityInstances[entity->GetUUID()] = instance;
+
+			auto it = s_Data->EntityScriptFields.find(entityID);
+
+			if (it != s_Data->EntityScriptFields.end())
+			{
+				for (const auto& [fieldName, fieldInstance] : it->second)
+				{
+					instance->SetFieldValue(fieldName, fieldInstance.m_Buffer);
+				}
+			}
 
 			instance->InvokeOnCreate();
 		}
@@ -389,6 +403,19 @@ namespace Atlas
 		return s_Data->SceneContext;
 	}
 
+	std::shared_ptr<ScriptClass> ScriptEngine::GetEntityClass(const std::string& name)
+	{
+		auto it = s_Data->EntityClasses.find(name);
+
+		if (it == s_Data->EntityClasses.end())
+		{
+			ATLAS_CORE_WARN("Entity class {0} not found.", name);
+			return nullptr;
+		}
+
+		return it->second;
+	}
+
 	const std::unordered_map<std::string, std::shared_ptr<ScriptClass>>& ScriptEngine::GetEntityClasses()
 	{
 		return s_Data->EntityClasses;
@@ -405,6 +432,11 @@ namespace Atlas
 		}
 
 		return it->second;
+	}
+
+	ScriptFieldMap& ScriptEngine::GetScriptFieldMap(const UUID& entityID)
+	{
+		return s_Data->EntityScriptFields[entityID];
 	}
 
 	MonoImage* ScriptEngine::GetCoreAssemblyImage()

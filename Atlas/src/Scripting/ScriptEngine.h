@@ -36,6 +36,37 @@ namespace Atlas
 		MonoClassField* ClassField = nullptr;
 	};
 
+	struct ScriptFieldInstance
+	{
+		ScriptField Field;
+
+		ScriptFieldInstance()
+		{
+			memset(m_Buffer, 0, sizeof(m_Buffer));
+		}
+
+		template<typename T>
+		T GetValue()
+		{
+			static_assert(sizeof(T) <= 8, "The size of the type requested is greater than the allocated buffer.");
+			return *(T*)m_Buffer;
+		}
+
+		template<typename T>
+		void SetValue(const T& value)
+		{
+			static_assert(sizeof(T) <= 8, "The size of the type given is greater than the allocated buffer.");
+			memcpy(m_Buffer, const_cast<T*>(&value), sizeof(T));
+		}
+
+	private:
+		uint8_t m_Buffer[8];
+
+		friend class ScriptEngine;
+	};
+
+	using ScriptFieldMap = std::unordered_map<std::string, ScriptFieldInstance>;
+
 	class ScriptClass
 	{
 	public:
@@ -73,6 +104,8 @@ namespace Atlas
 		template<typename T>
 		T GetFieldValue(const std::string& name)
 		{
+			static_assert(sizeof(T) <= 8, "The size of the type requested is greater than the allocated buffer.");
+
 			const auto& fields = m_ScriptClass->GetFields();
 
 			auto it = fields.find(name);
@@ -90,6 +123,8 @@ namespace Atlas
 		template<typename T>
 		void SetFieldValue(const std::string& name, const T& value)
 		{
+			static_assert(sizeof(T) <= 8, "The size of the type given is greater than the allocated buffer.");
+
 			const auto& fields = m_ScriptClass->GetFields();
 
 			auto it = fields.find(name);
@@ -131,8 +166,11 @@ namespace Atlas
 		static void OnUpdateEntity(Entity* entity, Timestep ts);
 
 		static Scene* GetSceneContext();
+		static std::shared_ptr<ScriptClass> GetEntityClass(const std::string& name);
 		static const std::unordered_map<std::string, std::shared_ptr<ScriptClass>>& GetEntityClasses();
 		static std::shared_ptr<ScriptInstance> GetEntityScriptInstance(const UUID& entityID);
+		static ScriptFieldMap& GetScriptFieldMap(const UUID& entityID);
+
 		static MonoImage* GetCoreAssemblyImage();
 		static MonoImage* GetAppAssemblyImage();
 
