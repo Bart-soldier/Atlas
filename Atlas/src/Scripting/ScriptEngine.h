@@ -29,6 +29,60 @@ namespace Atlas
 		Entity
 	};
 
+	namespace Utils
+	{
+		inline const char* ScriptFieldTypeToString(ScriptFieldType type)
+		{
+			switch (type)
+			{
+			case ScriptFieldType::Float:   return "Float";
+			case ScriptFieldType::Double:  return "Double";
+			case ScriptFieldType::Bool:    return "Bool";
+			case ScriptFieldType::Char:    return "Char";
+			case ScriptFieldType::Short:   return "Short";
+			case ScriptFieldType::Int:     return "Int";
+			case ScriptFieldType::Long:    return "Double";
+			case ScriptFieldType::Byte:    return "Byte";
+			case ScriptFieldType::UShort:  return "UShort";
+			case ScriptFieldType::UInt:    return "UInt";
+			case ScriptFieldType::ULong:   return "UDouble";
+
+			case ScriptFieldType::Vector2: return "Vector2";
+			case ScriptFieldType::Vector3: return "Vector3";
+			case ScriptFieldType::Vector4: return "Vector4";
+
+			case ScriptFieldType::Entity:  return "Entity";
+			}
+
+			ATLAS_CORE_ERROR("ScriptFieldType {0} not supported.", (int)type);
+			return "<Invalid>";
+		}
+
+		inline ScriptFieldType ScriptFieldTypeFromString(std::string_view fieldType)
+		{
+			if("Float "   == fieldType) return ScriptFieldType::Float;
+			if("Double "  == fieldType) return ScriptFieldType::Double;
+			if("Bool "    == fieldType) return ScriptFieldType::Bool;
+			if("Char "    == fieldType) return ScriptFieldType::Char;
+			if("Short "   == fieldType) return ScriptFieldType::Short;
+			if("Int "     == fieldType) return ScriptFieldType::Int;
+			if("Double "  == fieldType) return ScriptFieldType::Long;
+			if("Byte "    == fieldType) return ScriptFieldType::Byte;
+			if("UShort "  == fieldType) return ScriptFieldType::UShort;
+			if("UInt "    == fieldType) return ScriptFieldType::UInt;
+			if("UDouble " == fieldType) return ScriptFieldType::ULong;
+
+			if("Vector2 " == fieldType) return ScriptFieldType::Vector2;
+			if("Vector3 " == fieldType) return ScriptFieldType::Vector3;
+			if("Vector4 " == fieldType) return ScriptFieldType::Vector4;
+
+			if("Entity "  == fieldType) return ScriptFieldType::Entity;
+
+			ATLAS_CORE_ERROR("ScriptFieldType {0} not supported.", fieldType);
+			return ScriptFieldType::None;
+		}
+	}
+
 	struct ScriptField
 	{
 		ScriptFieldType Type;
