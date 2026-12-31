@@ -370,6 +370,7 @@ namespace Atlas
 			}
 
 			const std::shared_ptr<ScriptInstance>& scriptInstance = ScriptEngine::GetEntityScriptInstance(entity->GetUUID());
+			// Runtime
 			if (scriptInstance)
 			{
 				auto& fields = scriptInstance->GetScriptClass()->GetFields();
@@ -388,6 +389,7 @@ namespace Atlas
 					}
 				}
 			}
+			// Editor
 			else
 			{
 				std::shared_ptr<ScriptClass> entityClass = ScriptEngine::GetEntityClass(component.ClassName);
@@ -396,37 +398,24 @@ namespace Atlas
 
 				for (const auto& [name, field] : fields)
 				{
-					if (entityFields.find(name) != entityFields.end())
-					{
-						auto& fieldInstance = entityFields.at(name);
-						switch (fieldInstance.Field.Type)
-						{
-						case ScriptFieldType::Float:
-							float value = fieldInstance.GetValue<float>();
-							// TODO: Retrieve default value from script ?
-							if (ImGuiUtils::DragFloat(name, value, 0.0f))
-							{
-								fieldInstance.SetValue(value);
-							}
-							break;
-						}
-					}
-					else
-					{
-						switch (field.Type)
-						{
-						case ScriptFieldType::Float:
-							// TODO: Retrieve from script ?
-							float value = 0.0f;
-							if (ImGuiUtils::DragFloat(name, value, 0.0f))
-							{
-								ScriptFieldInstance& fieldInstance = entityFields[name];
+					bool                 fieldInstanceFound = entityFields.find(name) != entityFields.end();
+					ScriptFieldInstance& fieldInstance      = entityFields[name];
 
-								fieldInstance.Field = field;
-								fieldInstance.SetValue(value);
-							}
-							break;
+					if (!fieldInstanceFound)
+					{
+						fieldInstance.Field = field;
+					}
+
+					switch (fieldInstance.Field.Type)
+					{
+					case ScriptFieldType::Float:
+						// TODO: Retrieve default value from script ?
+						float value = fieldInstanceFound ? fieldInstance.GetValue<float>() : 0.0f;
+						if (ImGuiUtils::DragFloat(name, value, 0.0f))
+						{
+							fieldInstance.SetValue(value);
 						}
+						break;
 					}
 				}
 			}
