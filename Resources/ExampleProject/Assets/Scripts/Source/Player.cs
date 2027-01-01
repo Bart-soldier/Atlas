@@ -14,6 +14,7 @@ namespace Sandbox
         public float m_Time;
         public Entity m_Entity;
         public Vector2 m_Vector;
+        public Vector4 m_Vector4;
 
         void OnCreate()
         {

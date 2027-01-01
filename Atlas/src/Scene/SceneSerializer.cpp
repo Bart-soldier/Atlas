@@ -280,7 +280,7 @@ namespace Atlas
 					case ScriptFieldType::Float:   out << YAML::Value << fieldInstance.GetValue<float>    (); break;
 					case ScriptFieldType::Double:  out << YAML::Value << fieldInstance.GetValue<double>   (); break;
 					case ScriptFieldType::Bool:    out << YAML::Value << fieldInstance.GetValue<bool>     (); break;
-					case ScriptFieldType::Char:    out << YAML::Value << fieldInstance.GetValue<char>     (); break;
+					case ScriptFieldType::Char:    out << YAML::Value << fieldInstance.GetValue<int8_t>   (); break;
 					case ScriptFieldType::Short:   out << YAML::Value << fieldInstance.GetValue<int16_t>  (); break;
 					case ScriptFieldType::Int:     out << YAML::Value << fieldInstance.GetValue<int32_t>  (); break;
 					case ScriptFieldType::Long:    out << YAML::Value << fieldInstance.GetValue<int64_t>  (); break;
@@ -570,7 +570,7 @@ namespace Atlas
 								case ScriptFieldType::Float:   fieldInstance.SetValue(scriptField["Data"].as<float>    ()); break;
 								case ScriptFieldType::Double:  fieldInstance.SetValue(scriptField["Data"].as<double>   ()); break;
 								case ScriptFieldType::Bool:    fieldInstance.SetValue(scriptField["Data"].as<bool>     ()); break;
-								case ScriptFieldType::Char:    fieldInstance.SetValue(scriptField["Data"].as<char>     ()); break;
+								case ScriptFieldType::Char:    fieldInstance.SetValue(scriptField["Data"].as<int8_t>   ()); break;
 								case ScriptFieldType::Short:   fieldInstance.SetValue(scriptField["Data"].as<int16_t>  ()); break;
 								case ScriptFieldType::Int:     fieldInstance.SetValue(scriptField["Data"].as<int32_t>  ()); break;
 								case ScriptFieldType::Long:    fieldInstance.SetValue(scriptField["Data"].as<int64_t>  ()); break;

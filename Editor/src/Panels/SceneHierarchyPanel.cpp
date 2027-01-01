@@ -264,11 +264,11 @@ namespace Atlas
 
 		DrawComponent<TransformComponent>("Transform", entity, [](auto& component)
 		{
-			ImGuiUtils::DragFloat3("Translation", component.Translation, 0.0f, 0.1f);
+			ImGuiUtils::DragScalar3<glm::vec3>("Translation", component.Translation, glm::vec3(0.0f), 0.1f);
 			glm::vec3 rotation = glm::degrees(component.Rotation);
-			ImGuiUtils::DragFloat3("Rotation", rotation, 0.0f, 0.1f);
+			ImGuiUtils::DragScalar3<glm::vec3>("Rotation",    rotation,              glm::vec3(0.0f), 0.1f);
 			component.Rotation = glm::radians(rotation);
-			ImGuiUtils::DragFloat3("Scale", component.Scale, 1.0f, 0.1f);
+			ImGuiUtils::DragScalar3<glm::vec3>("Scale",       component.Scale,       glm::vec3(1.0f), 0.1f);
 		}, m_DeferredOpCallback);
 
 		DrawComponent<CameraComponent>("Camera", entity, [](auto& component)
@@ -302,19 +302,19 @@ namespace Atlas
 			if (camera.GetProjectionType() == SceneCamera::ProjectionType::Perspective)
 			{
 				float perspectiveVerticalFov = glm::degrees(camera.GetPerspectiveVerticalFOV());
-				if (ImGuiUtils::DragFloat("Vertical FOV", perspectiveVerticalFov, 45.0f))
+				if (ImGuiUtils::DragScalar<float>("Vertical FOV", perspectiveVerticalFov, 45.0f))
 				{
 					camera.SetPerspectiveVerticalFOV(glm::radians(perspectiveVerticalFov));
 				}
 
 				float perspectiveNear = camera.GetPerspectiveNearClip();
-				if (ImGuiUtils::DragFloat("Near", perspectiveNear, 0.01f))
+				if (ImGuiUtils::DragScalar<float>("Near", perspectiveNear, 0.01f))
 				{
 					camera.SetPerspectiveNearClip(perspectiveNear);
 				}
 
 				float perspectiveFar = camera.GetPerspectiveFarClip();
-				if (ImGuiUtils::DragFloat("Far", perspectiveFar, 1000.0f))
+				if (ImGuiUtils::DragScalar<float>("Far", perspectiveFar, 1000.0f))
 				{
 					camera.SetPerspectiveFarClip(perspectiveFar);
 				}
@@ -323,19 +323,19 @@ namespace Atlas
 			if (camera.GetProjectionType() == SceneCamera::ProjectionType::Orthographic)
 			{
 				float orthoSize = camera.GetOrthographicSize();
-				if (ImGuiUtils::DragFloat("Size", orthoSize, 10.0f))
+				if (ImGuiUtils::DragScalar<float>("Size", orthoSize, 10.0f))
 				{
 					camera.SetOrthographicSize(orthoSize);
 				}
 
 				float orthoNear = camera.GetOrthographicNearClip();
-				if (ImGuiUtils::DragFloat("Near", orthoNear, -1.0f))
+				if (ImGuiUtils::DragScalar<float>("Near", orthoNear, -1.0f))
 				{
 					camera.SetOrthographicNearClip(orthoNear);
 				}
 
 				float orthoFar = camera.GetOrthographicFarClip();
-				if (ImGuiUtils::DragFloat("Far", orthoFar, 1.0f))
+				if (ImGuiUtils::DragScalar<float>("Far", orthoFar, 1.0f))
 				{
 					camera.SetOrthographicFarClip(orthoFar);
 				}
@@ -381,7 +381,7 @@ namespace Atlas
 					case ScriptFieldType::Float:
 						float value = scriptInstance->GetFieldValue<float>(name);
 						// TODO: Retrieve default value from script ?
-						if (ImGuiUtils::DragFloat(name, value, 0.0f))
+						if (ImGuiUtils::DragScalar<float>(name, value, 0.0f))
 						{
 							scriptInstance->SetFieldValue(name, value);
 						}
@@ -409,13 +409,153 @@ namespace Atlas
 					switch (fieldInstance.Field.Type)
 					{
 					case ScriptFieldType::Float:
+					{
 						// TODO: Retrieve default value from script ?
 						float value = fieldInstanceFound ? fieldInstance.GetValue<float>() : 0.0f;
-						if (ImGuiUtils::DragFloat(name, value, 0.0f))
+						if (ImGuiUtils::DragScalar<float>(name, value))
 						{
 							fieldInstance.SetValue(value);
 						}
 						break;
+					}
+					case ScriptFieldType::Double:
+					{
+						// TODO: Retrieve default value from script ?
+						double value = fieldInstanceFound ? fieldInstance.GetValue<double>() : 0.0;
+						if (ImGuiUtils::DragScalar<double>(name, value))
+						{
+							fieldInstance.SetValue(value);
+						}
+						break;
+					}
+					case ScriptFieldType::Bool:
+					{
+						// TODO: Retrieve default value from script ?
+						bool value = fieldInstanceFound ? fieldInstance.GetValue<bool>() : false;
+						if (ImGuiUtils::Checkbox(name, value))
+						{
+							fieldInstance.SetValue(value);
+						}
+						break;
+					}
+					case ScriptFieldType::Char:
+					{
+						// TODO: Retrieve default value from script ?
+						int8_t value = fieldInstanceFound ? fieldInstance.GetValue<int8_t>() : 0;
+						if (ImGuiUtils::DragScalar<int8_t>(name, value))
+						{
+							fieldInstance.SetValue(value);
+						}
+						break;
+					}
+					case ScriptFieldType::Short:
+					{
+						// TODO: Retrieve default value from script ?
+						int16_t value = fieldInstanceFound ? fieldInstance.GetValue<int16_t>() : 0;
+						if (ImGuiUtils::DragScalar<int16_t>(name, value))
+						{
+							fieldInstance.SetValue(value);
+						}
+						break;
+					}
+					case ScriptFieldType::Int:
+					{
+						// TODO: Retrieve default value from script ?
+						int value = fieldInstanceFound ? fieldInstance.GetValue<int>() : 0;
+						if (ImGuiUtils::DragScalar<int>(name, value))
+						{
+							fieldInstance.SetValue(value);
+						}
+						break;
+					}
+					case ScriptFieldType::Long:
+					{
+						// TODO: Retrieve default value from script ?
+						int64_t value = fieldInstanceFound ? fieldInstance.GetValue<int64_t>() : 0;
+						if (ImGuiUtils::DragScalar<int64_t>(name, value))
+						{
+							fieldInstance.SetValue(value);
+						}
+						break;
+					}
+					case ScriptFieldType::Byte:
+					{
+						// TODO: Retrieve default value from script ?
+						uint8_t value = fieldInstanceFound ? fieldInstance.GetValue<uint8_t>() : 0;
+						if (ImGuiUtils::DragScalar<uint8_t>(name, value))
+						{
+							fieldInstance.SetValue(value);
+						}
+						break;
+					}
+					case ScriptFieldType::UShort:
+					{
+						// TODO: Retrieve default value from script ?
+						uint16_t value = fieldInstanceFound ? fieldInstance.GetValue<uint16_t>() : 0;
+						if (ImGuiUtils::DragScalar<uint16_t>(name, value))
+						{
+							fieldInstance.SetValue(value);
+						}
+						break;
+					}
+					case ScriptFieldType::UInt:
+					{
+						// TODO: Retrieve default value from script ?
+						uint32_t value = fieldInstanceFound ? fieldInstance.GetValue<uint32_t>() : 0;
+						if (ImGuiUtils::DragScalar<uint32_t>(name, value))
+						{
+							fieldInstance.SetValue(value);
+						}
+						break;
+					}
+					case ScriptFieldType::ULong:
+					{
+						// TODO: Retrieve default value from script ?
+						uint64_t value = fieldInstanceFound ? fieldInstance.GetValue<uint64_t>() : 0;
+						if (ImGuiUtils::DragScalar<uint64_t>(name, value))
+						{
+							fieldInstance.SetValue(value);
+						}
+						break;
+					}
+					case ScriptFieldType::Vector2:
+					{
+						// TODO: Retrieve default value from script ?
+						glm::vec2 value = fieldInstanceFound ? fieldInstance.GetValue<glm::vec2>() : glm::vec2(0.0f);
+						if (ImGuiUtils::DragScalar2<glm::vec2>(name, value))
+						{
+							fieldInstance.SetValue(value);
+						}
+						break;
+					}
+					case ScriptFieldType::Vector3:
+					{
+						// TODO: Retrieve default value from script ?
+						glm::vec3 value = fieldInstanceFound ? fieldInstance.GetValue<glm::vec3>() : glm::vec3(0.0f);
+						if (ImGuiUtils::DragScalar3<glm::vec3>(name, value))
+						{
+							fieldInstance.SetValue(value);
+						}
+						break;
+					}
+					case ScriptFieldType::Vector4:
+					{
+						// TODO: Retrieve default value from script ?
+						glm::vec4 value = fieldInstanceFound ? fieldInstance.GetValue<glm::vec4>() : glm::vec4(0.0f);
+						if (ImGuiUtils::DragScalar4<glm::vec4>(name, value))
+						{
+							fieldInstance.SetValue(value);
+						}
+						break;
+					}
+					//case ScriptFieldType::Entity:
+					//	// TODO: Retrieve default value from script ?
+					//	float value = fieldInstanceFound ? fieldInstance.GetValue<float>() : 0.0f;
+					//	if (ImGuiUtils::DragScalar<float>(name, value, 0.0f))
+					//	{
+					//		fieldInstance.SetValue(value);
+					//	}
+					//	break;
 					}
 				}
 			}
@@ -497,7 +637,7 @@ namespace Atlas
 
 				if (component.Texture)
 				{
-					ImGuiUtils::DragFloat("Tiling Factor", component.TilingFactor, 1.0f, 0.1f, 0.0f, 100.0f);
+					ImGuiUtils::DragScalar<float>("Tiling Factor", component.TilingFactor, 1.0f, 0.1f, 0.0f, 100.0f);
 					if (ImGuiUtils::Checkbox("Sprite Sheet", component.SpriteSheet))
 					{
 						component.SubTexture = component.SpriteSheet ?
@@ -507,9 +647,11 @@ namespace Atlas
 
 					if (component.SpriteSheet)
 					{
-						if (ImGuiUtils::DragFloat2("Sprite Coords",    component.SubTextureCoords,     0.0f , 1.0f, 0.0f) ||
-							ImGuiUtils::DragFloat2("Sprite Cell Size", component.SubTextureCellSize,   32.0f, 1.0f, 0.0f) ||
-							ImGuiUtils::DragFloat2("Sprite Size",      component.SubTextureSpriteSize, 1.0f , 1.0f, 0.0f))
+						static const glm::vec2 minSprite{ 0.0f, 0.0f };
+
+						if (ImGuiUtils::DragScalar2<glm::vec2>("Sprite Coords",    component.SubTextureCoords,     glm::vec2( 0.0f), 1.0f, &minSprite) ||
+							ImGuiUtils::DragScalar2<glm::vec2>("Sprite Cell Size", component.SubTextureCellSize,   glm::vec2(32.0f), 1.0f, &minSprite) ||
+							ImGuiUtils::DragScalar2<glm::vec2>("Sprite Size",      component.SubTextureSpriteSize, glm::vec2( 1.0f), 1.0f, &minSprite))
 						{
 							component.SubTexture = SubTexture2D::CreateFromCoords(component.Texture, component.SubTextureCoords, component.SubTextureCellSize, component.SubTextureSpriteSize);
 						}
@@ -518,9 +660,9 @@ namespace Atlas
 
 						if (component.Animated)
 						{
-							ImGuiUtils::Checkbox ("Animate Horizontally", component.AnimationHorizontal);
-							ImGuiUtils::DragFloat("Animation Speed (ms)", component.AnimationSpeedMs, 30.0f, 1.0f, 1.0f);
-							ImGuiUtils::DragInt  ("Number of Frames",     component.AnimationFrames , 1    , 1.0f, 1   );
+							ImGuiUtils::Checkbox         ("Animate Horizontally", component.AnimationHorizontal);
+							ImGuiUtils::DragScalar<float>("Animation Speed (ms)", component.AnimationSpeedMs, 30.0f, 1.0f, 1.0f);
+							ImGuiUtils::DragScalar<int>  ("Number of Frames",     component.AnimationFrames , 1    , 1.0f, 1   );
 						}
 					}
 				}
@@ -528,8 +670,8 @@ namespace Atlas
 
 			if (component.Type == SpriteRendererComponent::RenderType::Circle)
 			{
-				ImGuiUtils::DragFloat("Thickness", component.Thickness, 1.0f, 0.025f, 0.0f, 1.0f);
-				ImGuiUtils::DragFloat("Fade", component.Fade, 0.005f, 0.00025f, 0.0f, 1.0f);
+				ImGuiUtils::DragScalar<float>("Thickness", component.Thickness, 1.0f, 0.025f, 0.0f, 1.0f);
+				ImGuiUtils::DragScalar<float>("Fade", component.Fade, 0.005f, 0.00025f, 0.0f, 1.0f);
 			}
 		}, m_DeferredOpCallback);
 	}
