@@ -5,7 +5,6 @@
 #include "Atlas/src/Renderer/SubTexture2D.h"
 #include "Atlas/src/Project/Project.h"
 #include "Atlas/src/ImGui/ImGuiLayer.h"
-#include "Atlas/src/Scripting/ScriptEngine.h"
 
 #include "Editor/src/Utils/ImGuiUtils.h"
 
@@ -378,14 +377,21 @@ namespace Atlas
 				{
 					switch (field.Type)
 					{
-					case ScriptFieldType::Float:
-						float value = scriptInstance->GetFieldValue<float>(name);
-						// TODO: Retrieve default value from script ?
-						if (ImGuiUtils::DragScalar<float>(name, value, 0.0f))
-						{
-							scriptInstance->SetFieldValue(name, value);
-						}
-						break;
+					case ScriptFieldType::Float:   SceneHierarchyPanel::DrawScriptFieldRuntime<float>    (name, scriptInstance); break;
+					case ScriptFieldType::Double:  SceneHierarchyPanel::DrawScriptFieldRuntime<double>   (name, scriptInstance); break;
+					case ScriptFieldType::Bool:    SceneHierarchyPanel::DrawScriptFieldRuntime<bool>     (name, scriptInstance); break;
+					case ScriptFieldType::Char:    SceneHierarchyPanel::DrawScriptFieldRuntime<int8_t>   (name, scriptInstance); break;
+					case ScriptFieldType::Short:   SceneHierarchyPanel::DrawScriptFieldRuntime<int16_t>  (name, scriptInstance); break;
+					case ScriptFieldType::Int:     SceneHierarchyPanel::DrawScriptFieldRuntime<int>      (name, scriptInstance); break;
+					case ScriptFieldType::Long:    SceneHierarchyPanel::DrawScriptFieldRuntime<int64_t>  (name, scriptInstance); break;
+					case ScriptFieldType::Byte:    SceneHierarchyPanel::DrawScriptFieldRuntime<uint8_t>  (name, scriptInstance); break;
+					case ScriptFieldType::UShort:  SceneHierarchyPanel::DrawScriptFieldRuntime<uint16_t> (name, scriptInstance); break;
+					case ScriptFieldType::UInt:    SceneHierarchyPanel::DrawScriptFieldRuntime<uint32_t> (name, scriptInstance); break;
+					case ScriptFieldType::ULong:   SceneHierarchyPanel::DrawScriptFieldRuntime<uint64_t> (name, scriptInstance); break;
+					case ScriptFieldType::Vector2: SceneHierarchyPanel::DrawScriptFieldRuntime<glm::vec2>(name, scriptInstance); break;
+					case ScriptFieldType::Vector3: SceneHierarchyPanel::DrawScriptFieldRuntime<glm::vec3>(name, scriptInstance); break;
+					case ScriptFieldType::Vector4: SceneHierarchyPanel::DrawScriptFieldRuntime<glm::vec4>(name, scriptInstance); break;
+					// Entity
 					}
 				}
 			}
@@ -408,146 +414,20 @@ namespace Atlas
 
 					switch (fieldInstance.Field.Type)
 					{
-					case ScriptFieldType::Float:
-					{
-						// TODO: Retrieve default value from script ?
-						float value = fieldInstanceFound ? fieldInstance.GetValue<float>() : 0.0f;
-						if (ImGuiUtils::DragScalar<float>(name, value))
-						{
-							fieldInstance.SetValue(value);
-						}
-						break;
-					}
-					case ScriptFieldType::Double:
-					{
-						// TODO: Retrieve default value from script ?
-						double value = fieldInstanceFound ? fieldInstance.GetValue<double>() : 0.0;
-						if (ImGuiUtils::DragScalar<double>(name, value))
-						{
-							fieldInstance.SetValue(value);
-						}
-						break;
-					}
-					case ScriptFieldType::Bool:
-					{
-						// TODO: Retrieve default value from script ?
-						bool value = fieldInstanceFound ? fieldInstance.GetValue<bool>() : false;
-						if (ImGuiUtils::Checkbox(name, value))
-						{
-							fieldInstance.SetValue(value);
-						}
-						break;
-					}
-					case ScriptFieldType::Char:
-					{
-						// TODO: Retrieve default value from script ?
-						int8_t value = fieldInstanceFound ? fieldInstance.GetValue<int8_t>() : 0;
-						if (ImGuiUtils::DragScalar<int8_t>(name, value))
-						{
-							fieldInstance.SetValue(value);
-						}
-						break;
-					}
-					case ScriptFieldType::Short:
-					{
-						// TODO: Retrieve default value from script ?
-						int16_t value = fieldInstanceFound ? fieldInstance.GetValue<int16_t>() : 0;
-						if (ImGuiUtils::DragScalar<int16_t>(name, value))
-						{
-							fieldInstance.SetValue(value);
-						}
-						break;
-					}
-					case ScriptFieldType::Int:
-					{
-						// TODO: Retrieve default value from script ?
-						int value = fieldInstanceFound ? fieldInstance.GetValue<int>() : 0;
-						if (ImGuiUtils::DragScalar<int>(name, value))
-						{
-							fieldInstance.SetValue(value);
-						}
-						break;
-					}
-					case ScriptFieldType::Long:
-					{
-						// TODO: Retrieve default value from script ?
-						int64_t value = fieldInstanceFound ? fieldInstance.GetValue<int64_t>() : 0;
-						if (ImGuiUtils::DragScalar<int64_t>(name, value))
-						{
-							fieldInstance.SetValue(value);
-						}
-						break;
-					}
-					case ScriptFieldType::Byte:
-					{
-						// TODO: Retrieve default value from script ?
-						uint8_t value = fieldInstanceFound ? fieldInstance.GetValue<uint8_t>() : 0;
-						if (ImGuiUtils::DragScalar<uint8_t>(name, value))
-						{
-							fieldInstance.SetValue(value);
-						}
-						break;
-					}
-					case ScriptFieldType::UShort:
-					{
-						// TODO: Retrieve default value from script ?
-						uint16_t value = fieldInstanceFound ? fieldInstance.GetValue<uint16_t>() : 0;
-						if (ImGuiUtils::DragScalar<uint16_t>(name, value))
-						{
-							fieldInstance.SetValue(value);
-						}
-						break;
-					}
-					case ScriptFieldType::UInt:
-					{
-						// TODO: Retrieve default value from script ?
-						uint32_t value = fieldInstanceFound ? fieldInstance.GetValue<uint32_t>() : 0;
-						if (ImGuiUtils::DragScalar<uint32_t>(name, value))
-						{
-							fieldInstance.SetValue(value);
-						}
-						break;
-					}
-					case ScriptFieldType::ULong:
-					{
-						// TODO: Retrieve default value from script ?
-						uint64_t value = fieldInstanceFound ? fieldInstance.GetValue<uint64_t>() : 0;
-						if (ImGuiUtils::DragScalar<uint64_t>(name, value))
-						{
-							fieldInstance.SetValue(value);
-						}
-						break;
-					}
-					case ScriptFieldType::Vector2:
-					{
-						// TODO: Retrieve default value from script ?
-						glm::vec2 value = fieldInstanceFound ? fieldInstance.GetValue<glm::vec2>() : glm::vec2(0.0f);
-						if (ImGuiUtils::DragScalar2<glm::vec2>(name, value))
-						{
-							fieldInstance.SetValue(value);
-						}
-						break;
-					}
-					case ScriptFieldType::Vector3:
-					{
-						// TODO: Retrieve default value from script ?
-						glm::vec3 value = fieldInstanceFound ? fieldInstance.GetValue<glm::vec3>() : glm::vec3(0.0f);
-						if (ImGuiUtils::DragScalar3<glm::vec3>(name, value))
-						{
-							fieldInstance.SetValue(value);
-						}
-						break;
-					}
-					case ScriptFieldType::Vector4:
-					{
-						// TODO: Retrieve default value from script ?
-						glm::vec4 value = fieldInstanceFound ? fieldInstance.GetValue<glm::vec4>() : glm::vec4(0.0f);
-						if (ImGuiUtils::DragScalar4<glm::vec4>(name, value))
-						{
-							fieldInstance.SetValue(value);
-						}
-						break;
-					}
+					case ScriptFieldType::Float:   SceneHierarchyPanel::DrawScriptFieldEditor<float>    (name, fieldInstance, fieldInstanceFound); break;
+					case ScriptFieldType::Double:  SceneHierarchyPanel::DrawScriptFieldEditor<double>   (name, fieldInstance, fieldInstanceFound); break;
+					case ScriptFieldType::Bool:    SceneHierarchyPanel::DrawScriptFieldEditor<bool>     (name, fieldInstance, fieldInstanceFound); break;
+					case ScriptFieldType::Char:    SceneHierarchyPanel::DrawScriptFieldEditor<int8_t>   (name, fieldInstance, fieldInstanceFound); break;
+					case ScriptFieldType::Short:   SceneHierarchyPanel::DrawScriptFieldEditor<int16_t>  (name, fieldInstance, fieldInstanceFound); break;
+					case ScriptFieldType::Int:     SceneHierarchyPanel::DrawScriptFieldEditor<int>      (name, fieldInstance, fieldInstanceFound); break;
+					case ScriptFieldType::Long:    SceneHierarchyPanel::DrawScriptFieldEditor<int64_t>  (name, fieldInstance, fieldInstanceFound); break;
+					case ScriptFieldType::Byte:    SceneHierarchyPanel::DrawScriptFieldEditor<uint8_t>  (name, fieldInstance, fieldInstanceFound); break;
+					case ScriptFieldType::UShort:  SceneHierarchyPanel::DrawScriptFieldEditor<uint16_t> (name, fieldInstance, fieldInstanceFound); break;
+					case ScriptFieldType::UInt:    SceneHierarchyPanel::DrawScriptFieldEditor<uint32_t> (name, fieldInstance, fieldInstanceFound); break;
+					case ScriptFieldType::ULong:   SceneHierarchyPanel::DrawScriptFieldEditor<uint64_t> (name, fieldInstance, fieldInstanceFound); break;
+					case ScriptFieldType::Vector2: SceneHierarchyPanel::DrawScriptFieldEditor<glm::vec2>(name, fieldInstance, fieldInstanceFound); break;
+					case ScriptFieldType::Vector3: SceneHierarchyPanel::DrawScriptFieldEditor<glm::vec3>(name, fieldInstance, fieldInstanceFound); break;
+					case ScriptFieldType::Vector4: SceneHierarchyPanel::DrawScriptFieldEditor<glm::vec4>(name, fieldInstance, fieldInstanceFound); break;
 					//case ScriptFieldType::Entity:
 					//	// TODO: Retrieve default value from script ?
 					//	float value = fieldInstanceFound ? fieldInstance.GetValue<float>() : 0.0f;
@@ -752,6 +632,44 @@ namespace Atlas
 			DisplayAddComponentEntry<T>(entryName);
 		}
 	}
+
+	template<typename T>
+	void SceneHierarchyPanel::DrawScriptFieldEditor(const std::string& name, ScriptFieldInstance& fieldInstance, bool fieldInstanceFound)
+	{
+		// TODO: Retrieve default value from script?
+		T value = fieldInstanceFound ? fieldInstance.GetValue<T>() : T{};
+		bool modified = false;
+
+		if      constexpr (std::is_same_v<T, bool>)      modified = ImGuiUtils::Checkbox      (name, value);
+		else if constexpr (std::is_same_v<T, glm::vec2>) modified = ImGuiUtils::DragScalar2<T>(name, value);
+		else if constexpr (std::is_same_v<T, glm::vec3>) modified = ImGuiUtils::DragScalar3<T>(name, value);
+		else if constexpr (std::is_same_v<T, glm::vec4>) modified = ImGuiUtils::DragScalar4<T>(name, value);
+		else                                             modified = ImGuiUtils::DragScalar <T>(name, value);
+
+		if (modified)
+		{
+			fieldInstance.SetValue(value);
+		}
+	}
+
+	template<typename T>
+	void SceneHierarchyPanel::DrawScriptFieldRuntime(const std::string& name, const std::shared_ptr<ScriptInstance>& scriptInstance)
+	{
+		T value = scriptInstance->GetFieldValue<T>(name);
+		bool modified = false;
+
+		if      constexpr (std::is_same_v<T, bool>)      modified = ImGuiUtils::Checkbox      (name, value);
+		else if constexpr (std::is_same_v<T, glm::vec2>) modified = ImGuiUtils::DragScalar2<T>(name, value);
+		else if constexpr (std::is_same_v<T, glm::vec3>) modified = ImGuiUtils::DragScalar3<T>(name, value);
+		else if constexpr (std::is_same_v<T, glm::vec4>) modified = ImGuiUtils::DragScalar4<T>(name, value);
+		else                                             modified = ImGuiUtils::DragScalar <T>(name, value);
+
+		if (modified)
+		{
+			scriptInstance->SetFieldValue(name, value);
+		}
+	}
+
 	void SceneHierarchyPanel::InitializeDummyTexture()
 	{
 		TextureSpecification dummyTextureSpecification = TextureSpecification();

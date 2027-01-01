@@ -3,6 +3,7 @@
 #include "Atlas/src/Core/Base.h"
 #include "Atlas/src/Scene/Scene.h"
 #include "Atlas/src/Scene/Entity.h"
+#include "Atlas/src/Scripting/ScriptEngine.h"
 
 #include "Editor/src/Utils/ImGuiImage.h"
 
@@ -41,6 +42,11 @@ namespace Atlas
 
 		template<typename T, typename UIFunction>
 		static void DrawComponent(const std::string& name, Entity* entity, UIFunction uiFunction, std::function<void(std::function<void()>)> deferredOpCallback = nullptr);
+
+		template<typename T>
+		static void DrawScriptFieldEditor(const std::string& name, ScriptFieldInstance& fieldInstance, bool fieldInstanceFound);
+		template<typename T>
+		static void DrawScriptFieldRuntime(const std::string& name, const std::shared_ptr<ScriptInstance>& scriptInstance);
 
 		std::shared_ptr<Scene> m_Context;
 		Entity* m_SelectedEntity;
