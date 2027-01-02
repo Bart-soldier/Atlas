@@ -194,6 +194,8 @@ namespace Atlas
 			mono_field_set_value(m_Instance, field.ClassField, const_cast<T*>(&value));
 		}
 
+		MonoObject* GetManagedObject() { return m_Instance; }
+
 	private:
 		std::shared_ptr<ScriptClass> m_ScriptClass;
 
@@ -229,6 +231,8 @@ namespace Atlas
 
 		static MonoImage* GetCoreAssemblyImage();
 		static MonoImage* GetAppAssemblyImage();
+
+		static MonoObject* GetManagedInstance(const UUID& entityID);
 
 	private:
 		static void InitMono();

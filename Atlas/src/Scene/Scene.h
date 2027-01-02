@@ -50,6 +50,7 @@ namespace Atlas
 
 		Entity*   GetEntity         (UUID uuid)                 const;
 		Entity*   GetEntity         (entt::entity entityHandle) const;
+		Entity*   GetEntity         (std::string_view name)     const;
 		glm::mat4 GetEntityTransform(Entity* entity)            const;
 
 		std::string const GetName() { return m_Name; }

@@ -1,6 +1,5 @@
 using System;
 using System.Numerics;
-using System.Xml;
 using Atlas;
 
 namespace Sandbox
@@ -35,7 +34,18 @@ namespace Sandbox
             if (Input.IsKeyDown(KeyCode.A)) velocity.X = -1.0f;
             if (Input.IsKeyDown(KeyCode.D)) velocity.X =  1.0f;
 
-            if (Input.IsKeyDown(KeyCode.E)) m_SpriteRendererComponent.Animated = !m_SpriteRendererComponent.Animated;
+            if (Input.IsKeyDown(KeyCode.R)) m_SpriteRendererComponent.Animated = !m_SpriteRendererComponent.Animated;
+
+            Entity cameraEntity = FindEntityByName("Camera");
+            if(cameraEntity != null)
+            {
+                Camera camera = cameraEntity.As<Camera>();
+                if(camera != null)
+                {
+                    if (Input.IsKeyDown(KeyCode.Q)) camera.DistanceFromPlayer += 1.0f * ts;
+                    if (Input.IsKeyDown(KeyCode.E)) camera.DistanceFromPlayer -= 1.0f * ts;
+                }
+            }
 
             Vector3 translation = Translation;
             translation += velocity * m_Speed * ts;

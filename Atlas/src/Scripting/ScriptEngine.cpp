@@ -422,6 +422,18 @@ namespace Atlas
 		return s_Data->AppAssemblyImage;
 	}
 
+	MonoObject* ScriptEngine::GetManagedInstance(const UUID& entityID)
+	{
+		std::shared_ptr<ScriptInstance> scriptInstance = GetEntityScriptInstance(entityID);
+
+		if (scriptInstance)
+		{
+			return scriptInstance->GetManagedObject();
+		}
+
+		return nullptr;
+	}
+
 	ScriptClass::ScriptClass(const std::string& classNamespace, const std::string& className, bool isCore)
 		: m_ClassNamespace(classNamespace), m_ClassName(className)
 	{

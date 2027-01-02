@@ -209,6 +209,11 @@ namespace Atlas
 
 	void Scene::OnViewportResize(uint32_t width, uint32_t height)
 	{
+		if (m_ViewportHeight == width && m_ViewportHeight == height)
+		{
+			return;
+		}
+
 		m_ViewportWidth  = width;
 		m_ViewportHeight = height;
 
@@ -320,6 +325,21 @@ namespace Atlas
 		}
 
 		return {};
+	}
+
+	Entity* Scene::GetEntity(std::string_view name) const
+	{
+		auto view = m_Registry.view<TagComponent>();
+		for (auto entityID : view)
+		{
+			const TagComponent& tc = view.get<TagComponent>(entityID);
+			if (tc.Tag == name)
+			{
+				return GetEntity(entityID);
+			}
+		}
+
+		return nullptr;
 	}
 
 	Entity* Scene::GetPrimaryCamera()
