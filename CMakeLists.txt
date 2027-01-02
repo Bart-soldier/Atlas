@@ -134,21 +134,5 @@ if(EXISTS "${SCRIPT_CORE_PROJ}" AND DOTNET_EXECUTABLE)
     )
 endif()
 
-set(EXAMPLE_SCRIPT_DIR  "${CMAKE_SOURCE_DIR}/Resources/ExampleProject/Assets/Scripts")
-set(EXAMPLE_SCRIPT_PROJ "${EXAMPLE_SCRIPT_DIR}/ExampleProject.csproj")
-
-if(EXISTS "${EXAMPLE_SCRIPT_PROJ}" AND DOTNET_EXECUTABLE)
-    file(TO_NATIVE_PATH "${CMAKE_SOURCE_DIR}/Atlas-ScriptCore/bin/$<CONFIG>/Atlas-ScriptCore.dll" CORE_SCRIPT_DLL_NATIVE)
-
-    add_custom_target(ExampleProjectScriptApp ALL
-        COMMAND "${DOTNET_EXECUTABLE}" build "${EXAMPLE_SCRIPT_PROJ}" -c $<CONFIG> --nologo
-            "-p:AtlasScriptCoreDll=${CORE_SCRIPT_DLL_NATIVE}"
-        WORKING_DIRECTORY "${EXAMPLE_SCRIPT_DIR}"
-        DEPENDS AtlasScriptCore
-        COMMENT "Building ExampleProject.dll"
-        VERBATIM
-    )
-endif()
-
 add_subdirectory(Atlas)
 add_subdirectory(Editor)

@@ -213,9 +213,6 @@ namespace Atlas
 		static void Init();
 		static void Shutdown();
 
-		static void LoadAssembly   (const std::filesystem::path& filepath);
-		static void LoadAppAssembly(const std::filesystem::path& filepath);
-
 		static void OnRuntimeStart(Scene* scene);
 		static void OnRuntimeStop();
 
@@ -234,15 +231,22 @@ namespace Atlas
 
 		static MonoObject* GetManagedInstance(const UUID& entityID);
 
+		static bool ReloadAppAssembly();
+
 	private:
-		static void InitMono();
+		static bool InitMono();
 		static void ShutdownMono();
+		static void UnloadAppDomain();
+		static bool LoadAssembly(const std::filesystem::path& filepath);
+		static bool LoadAppAssembly(const std::filesystem::path& filepath);
 
 		static MonoAssembly* LoadMonoAssembly(const std::filesystem::path& filepath);
 		static void PrintAssemblyTypes(MonoAssembly* assembly);
 
 		static MonoObject* InstantiateClass(MonoClass* monoClass);
 		static void LoadAssemblyClasses();
+
+		static bool BuildScripts();
 
 		friend class ScriptClass;
 		friend class ScriptGlue;

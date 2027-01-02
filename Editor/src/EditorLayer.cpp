@@ -6,6 +6,7 @@
 #include "Atlas/src/Utils/PlatformUtils.h"
 #include "Atlas/src/Scene/SceneSerializer.h"
 #include "Atlas/src/Project/Project.h"
+#include "Atlas/src/Scripting/ScriptEngine.h"
 #include "Atlas/src/Math/Math.h"
 
 #include "Editor/src/Utils/AssetUtils.h"
@@ -283,7 +284,19 @@ namespace Atlas
 			FileHelpers::CreateDirectoryIfNeeded(projectDirectory);
 			std::filesystem::path projectSolution  = (path / path.stem()).replace_extension(".atlasproj");
 
+			if (m_SceneState == SceneState::Play)
+			{
+				OnSceneStop();
+			}
+
 			std::shared_ptr<Project> newProject = Project::New(projectSolution);
+			if (!newProject)
+			{
+				return;
+			}
+
+			ScriptEngine::ReloadAppAssembly();
+
 			if (!saveCurrentScene || !m_EditorScene)
 			{
 				New2DStarterScene();
@@ -318,9 +331,15 @@ namespace Atlas
 
 	void EditorLayer::OpenProject(const std::filesystem::path& path)
 	{
+		if (m_SceneState == SceneState::Play)
+		{
+			OnSceneStop();
+		}
+
 		if (Project::Load(path))
 		{
-			auto startScenePath = Project::GetAssetFileSystemPath(Project::GetActive()->GetConfig().StartScene);
+			ScriptEngine::ReloadAppAssembly();
+			auto startScenePath = Project::GetAssetPathFromLocalPath(Project::GetActive()->GetConfig().StartScene);
 			OpenScene(startScenePath);
 
 			Application::Get().GetWindow().SetSecondaryTitle(Project::GetActive()->GetConfig().Name);

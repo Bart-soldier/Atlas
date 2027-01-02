@@ -11,7 +11,8 @@ namespace Atlas
 
 		std::filesystem::path StartScene;
 
-		std::filesystem::path AssetDirectory = "Assets";
+		std::filesystem::path AssetDirectory   = "Assets";
+		std::filesystem::path ScriptsDirectory = "Scripts";
 	};
 
 	class Project
@@ -19,18 +20,55 @@ namespace Atlas
 	public:
 		static std::filesystem::path GetProjectDirectory()
 		{
-			return s_ActiveProject == nullptr ? std::filesystem::path() : s_ActiveProject->m_ProjectDirectory;
+			if (!s_ActiveProject)
+			{
+				return {};
+			}
+
+			return s_ActiveProject->m_ProjectDirectory;
 		}
 
 		static std::filesystem::path GetAssetDirectory()
 		{
-			return s_ActiveProject == nullptr ? std::filesystem::path() : GetProjectDirectory() / s_ActiveProject->m_Config.AssetDirectory;
+			if (!s_ActiveProject)
+			{
+				return {};
+			}
+
+			return GetProjectDirectory() / s_ActiveProject->m_Config.AssetDirectory;
+		}
+
+		static std::filesystem::path GetScriptsDirectory()
+		{
+			if (!s_ActiveProject)
+			{
+				return {};
+			}
+
+			return GetProjectDirectory() / s_ActiveProject->m_Config.ScriptsDirectory;
 		}
 
 		// TODO: move to asset manager when we have one
-		static std::filesystem::path GetAssetFileSystemPath(const std::filesystem::path& path)
+		static std::filesystem::path GetAssetPathFromLocalPath(const std::filesystem::path& localPath)
 		{
-			return GetAssetDirectory() / path;
+			return GetAssetDirectory() / localPath;
+		}
+
+		static std::filesystem::path GetScriptCSProjPath()
+		{
+			return GetScriptsDirectory() / (s_ActiveProject->m_ProjectSolutionPath.stem().string() + ".csproj");
+		}
+
+		static std::filesystem::path GetScriptAssemblyPath()
+		{
+			#ifdef _DEBUG
+				constexpr const char* configuration = "Debug";
+			#else
+				constexpr const char* configuration = "Release";
+			#endif
+
+			return GetScriptsDirectory() / "Binaries" /
+				configuration / (s_ActiveProject->m_ProjectSolutionPath.stem().string() + ".dll");
 		}
 
 		ProjectConfig& GetConfig() { return m_Config; }
@@ -42,6 +80,8 @@ namespace Atlas
 		static bool SaveActive();
 
 	private:
+		bool EnsureScriptCSProj();
+
 		ProjectConfig m_Config;
 		std::filesystem::path m_ProjectSolutionPath;
 		std::filesystem::path m_ProjectDirectory;

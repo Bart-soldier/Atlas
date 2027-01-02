@@ -598,7 +598,7 @@ namespace Atlas
 					if (spriteRendererComponent["TexturePath"])
 					{
 						std::string texturePath = spriteRendererComponent["TexturePath"].as<std::string>();
-						auto path = Project::GetAssetFileSystemPath(texturePath);
+						auto path = Project::GetAssetPathFromLocalPath(texturePath);
 
 						TextureSpecification specification{};
 						specification.GenerateMips = false;

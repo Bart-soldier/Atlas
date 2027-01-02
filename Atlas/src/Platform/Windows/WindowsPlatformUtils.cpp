@@ -10,6 +10,33 @@
 
 namespace Atlas
 {
+	std::filesystem::path FileHelpers::GetExecutableDirectory()
+	{
+		std::vector<wchar_t> executablePath(MAX_PATH);
+		DWORD pathLength = 0;
+		while (true)
+		{
+			pathLength = GetModuleFileNameW(nullptr, executablePath.data(), static_cast<DWORD>(executablePath.size()));
+			if (pathLength == 0)
+			{
+				ATLAS_CORE_ERROR("Failed to resolve the editor executable directory (Win32 error {}).", GetLastError());
+				return {};
+			}
+
+			if (pathLength < executablePath.size())
+				break;
+
+			if (executablePath.size() == 32768)
+			{
+				ATLAS_CORE_ERROR("The editor executable path exceeds the supported Windows path length.");
+				return {};
+			}
+			executablePath.resize(std::min(executablePath.size() * 2, size_t{ 32768 }));
+		}
+
+		return std::filesystem::path(std::wstring(executablePath.data(), pathLength)).parent_path();
+	}
+
 	std::string FileDialogs::OpenFile(const char* filter)
 	{
 		OPENFILENAMEA ofn;

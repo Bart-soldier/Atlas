@@ -2,6 +2,7 @@
 
 #include "Atlas/src/Scripting/ScriptEngine.h"
 
+#include "Atlas/src/Project/Project.h"
 #include "Atlas/src/Scripting/ScriptGlue.h"
 
 #include <mono/jit/jit.h>
@@ -73,12 +74,166 @@ namespace Atlas
 			}
 			return it->second;
 		}
+
+		inline std::wstring QuoteWindowsArgument(const std::wstring& argument)
+		{
+			std::wstring quoted = L"\"";
+			size_t backslashCount = 0;
+
+			for (wchar_t character : argument)
+			{
+				if (character == L'\\')
+				{
+					++backslashCount;
+				}
+				else if (character == L'\"')
+				{
+					quoted.append(backslashCount * 2 + 1, L'\\');
+					quoted += character;
+					backslashCount = 0;
+				}
+				else
+				{
+					quoted.append(backslashCount, L'\\');
+					quoted += character;
+					backslashCount = 0;
+				}
+			}
+
+			quoted.append(backslashCount * 2, L'\\');
+			quoted += L'\"';
+			return quoted;
+		}
+
+		inline bool RunDotnetBuild(const std::filesystem::path& projectPath, const std::filesystem::path& coreAssemblyPath)
+		{
+			SECURITY_ATTRIBUTES securityAttributes = { sizeof(SECURITY_ATTRIBUTES), nullptr, TRUE };
+			HANDLE outputRead = nullptr;
+			HANDLE outputWrite = nullptr;
+			HANDLE standardInput = CreateFileW(L"NUL", GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE,
+				&securityAttributes, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+
+			if (standardInput == INVALID_HANDLE_VALUE || !CreatePipe(&outputRead, &outputWrite, &securityAttributes, 0))
+			{
+				DWORD error = GetLastError();
+				if (standardInput != INVALID_HANDLE_VALUE)
+					CloseHandle(standardInput);
+				ATLAS_CORE_ERROR("Failed to prepare the C# build process (Win32 error {}).", error);
+				return false;
+			}
+
+			if (!SetHandleInformation(outputRead, HANDLE_FLAG_INHERIT, 0))
+			{
+				DWORD error = GetLastError();
+				CloseHandle(outputRead);
+				CloseHandle(outputWrite);
+				CloseHandle(standardInput);
+				ATLAS_CORE_ERROR("Failed to prepare C# build output capture (Win32 error {}).", error);
+				return false;
+			}
+
+			std::wstring configuration =
+			#ifdef _DEBUG
+				L"Debug";
+			#else
+				L"Release";
+			#endif
+
+			std::vector<std::wstring> arguments =
+			{
+				L"dotnet",
+				L"build",
+				projectPath.wstring(),
+				L"--configuration",
+				configuration,
+				L"--nologo",
+				L"-p:AtlasScriptCoreDll=" + coreAssemblyPath.wstring()
+			};
+
+			std::wstring commandLine;
+			for (const std::wstring& argument : arguments)
+			{
+				if (!commandLine.empty())
+					commandLine += L' ';
+				commandLine += QuoteWindowsArgument(argument);
+			}
+			std::vector<wchar_t> mutableCommandLine(commandLine.begin(), commandLine.end());
+			mutableCommandLine.push_back(L'\0');
+
+			STARTUPINFOW startupInfo = {};
+			startupInfo.cb         = sizeof(STARTUPINFOW);
+			startupInfo.dwFlags    = STARTF_USESTDHANDLES;
+			startupInfo.hStdInput  = standardInput;
+			startupInfo.hStdOutput = outputWrite;
+			startupInfo.hStdError  = outputWrite;
+
+			PROCESS_INFORMATION processInfo = {};
+			std::wstring workingDirectory = projectPath.parent_path().wstring();
+			BOOL started = CreateProcessW(nullptr, mutableCommandLine.data(), nullptr, nullptr, TRUE,
+				CREATE_NO_WINDOW, nullptr, workingDirectory.c_str(), &startupInfo, &processInfo);
+
+			CloseHandle(outputWrite);
+			CloseHandle(standardInput);
+
+			if (!started)
+			{
+				DWORD error = GetLastError();
+				CloseHandle(outputRead);
+				ATLAS_CORE_ERROR("Failed to start dotnet build for '{}.csproj' (Win32 error {}).", projectPath.stem().string(), error);
+				return false;
+			}
+
+			CloseHandle(processInfo.hThread);
+			std::string buildOutput;
+			char buffer[4096];
+			DWORD bytesRead = 0;
+			DWORD readError = ERROR_SUCCESS;
+			while (true)
+			{
+				if (!ReadFile(outputRead, buffer, sizeof(buffer), &bytesRead, nullptr))
+				{
+					DWORD error = GetLastError();
+					if (error != ERROR_BROKEN_PIPE)
+						readError = error;
+					break;
+				}
+
+				if (bytesRead == 0)
+					break;
+				buildOutput.append(buffer, bytesRead);
+			}
+			CloseHandle(outputRead);
+
+			DWORD waitResult   = WaitForSingleObject(processInfo.hProcess, INFINITE);
+			DWORD exitCode     = 0;
+			BOOL  gotExitCode  = waitResult == WAIT_OBJECT_0 && GetExitCodeProcess(processInfo.hProcess, &exitCode);
+			DWORD processError = gotExitCode ? ERROR_SUCCESS : GetLastError();
+			CloseHandle(processInfo.hProcess);
+
+			if (readError != ERROR_SUCCESS)
+			{
+				ATLAS_CORE_ERROR("Failed to read C# build output (Win32 error {}).", readError);
+				return false;
+			}
+
+			if (!gotExitCode || exitCode != 0)
+			{
+				ATLAS_CORE_ERROR("C# build failed for '{}.csproj' (exit code {}, Win32 error {}).\n{}",
+					projectPath.stem().string(), gotExitCode ? exitCode : 0, processError, buildOutput);
+				return false;
+			}
+
+			ATLAS_CORE_INFO("Built C# scripts for project '{}'.", projectPath.stem().string());
+			return true;
+		}
 	}
 
 	struct ScriptEngineData
 	{
 		MonoDomain* RootDomain = nullptr;
 		MonoDomain* AppDomain  = nullptr;
+
+		std::filesystem::path CoreAssemblyPath;
 
 		MonoAssembly* CoreAssembly      = nullptr;
 		MonoImage*    CoreAssemblyImage = nullptr;
@@ -101,28 +256,17 @@ namespace Atlas
 	void ScriptEngine::Init()
 	{
 		s_Data = new ScriptEngineData();
+		s_Data->CoreAssemblyPath = FileHelpers::GetExecutableDirectory() / "Scripts" / "Atlas-ScriptCore.dll";
 
-		InitMono();
-		LoadAssembly("Scripts/Atlas-ScriptCore.dll");
-		// TODO: Point this at the active project's compiled DLL (e.g., Project::GetActive()->GetAssetDirectory() / "Scripts/Binaries/...")
-		LoadAppAssembly("Scripts/ExampleProject.dll");
-
-		LoadAssemblyClasses();
+		if (!InitMono() || !LoadAssembly(s_Data->CoreAssemblyPath))
+		{
+			return;
+		}
 
 		ScriptGlue::RegisterComponents();
 		ScriptGlue::RegisterFunctions();
 
 		s_Data->EntityClass = ScriptClass("Atlas", "Entity", true);
-		//MonoObject* instance = s_Data->EntityClass.Instantiate();
-
-		//MonoMethod* printMessageFunc = s_Data->EntityClass.GetMethod("PrintMessage", 0);
-		//s_Data->EntityClass.InvokeMethod(instance, printMessageFunc, nullptr);
-
-		//MonoString* monoString = mono_string_new(s_Data->AppDomain, "Hello World from C++!");
-		//void* stringParam = monoString;
-
-		//MonoMethod* printCustomMessageFunc = s_Data->EntityClass.GetMethod("PrintCustomMessage", 1);
-		//s_Data->EntityClass.InvokeMethod(instance, printCustomMessageFunc, &stringParam);
 	}
 
 	void ScriptEngine::Shutdown()
@@ -132,16 +276,45 @@ namespace Atlas
 		s_Data = nullptr;
 	}
 
-	void ScriptEngine::InitMono()
+	bool ScriptEngine::InitMono()
 	{
-		std::filesystem::path monoDir;
+		const std::filesystem::path executableDirectory = FileHelpers::GetExecutableDirectory();
+		if (executableDirectory.empty())
+			return false;
 
-		mono_set_assemblies_path("mono/lib/4.5");
+		const std::string monoAssembliesPath = (executableDirectory / "mono" / "lib" / "4.5").string();
+		mono_set_assemblies_path(monoAssembliesPath.c_str());
 
 		MonoDomain* rootDomain = mono_jit_init("AtlasJITRuntime");
-		ATLAS_CORE_ASSERT(rootDomain);
+		if (!rootDomain)
+		{
+			ATLAS_CORE_ERROR("Failed to initialize the Mono root domain.");
+			return false;
+		}
 
 		s_Data->RootDomain = rootDomain;
+		return true;
+	}
+
+	void ScriptEngine::UnloadAppDomain()
+	{
+		if (!s_Data || !s_Data->AppDomain)
+		{
+			return;
+		}
+
+		if (s_Data->RootDomain)
+		{
+			mono_domain_set(s_Data->RootDomain, false);
+		}
+
+		mono_domain_unload(s_Data->AppDomain);
+
+		s_Data->AppDomain         = nullptr;
+		s_Data->CoreAssembly      = nullptr;
+		s_Data->CoreAssemblyImage = nullptr;
+		s_Data->AppAssembly       = nullptr;
+		s_Data->AppAssemblyImage  = nullptr;
 	}
 
 	void ScriptEngine::ShutdownMono()
@@ -151,75 +324,117 @@ namespace Atlas
 			return;
 		}
 
-		if (s_Data->AppDomain)
-		{
-			if (s_Data->RootDomain)
-			{
-				mono_domain_set(s_Data->RootDomain, false);
-			}
-
-			mono_domain_unload(s_Data->AppDomain);
-			s_Data->AppDomain = nullptr;
-		}
+		UnloadAppDomain();
 
 		if (s_Data->RootDomain)
 		{
 			mono_jit_cleanup(s_Data->RootDomain);
 			s_Data->RootDomain = nullptr;
 		}
-
-		s_Data->CoreAssembly      = nullptr;
-		s_Data->CoreAssemblyImage = nullptr;
-		s_Data->AppAssembly       = nullptr;
-		s_Data->AppAssemblyImage  = nullptr;
 	}
 
-	void ScriptEngine::LoadAssembly(const std::filesystem::path& filepath)
+	bool ScriptEngine::LoadAssembly(const std::filesystem::path& filepath)
 	{
 		char domainName[] = "AtlasScriptRuntime";
 		s_Data->AppDomain = mono_domain_create_appdomain(domainName, nullptr);
-		mono_domain_set(s_Data->AppDomain, true);
+		if (!s_Data->AppDomain || !mono_domain_set(s_Data->AppDomain, true))
+		{
+			ATLAS_CORE_ERROR("Failed to create the Mono application domain.");
+			return false;
+		}
 
 		s_Data->CoreAssembly = LoadMonoAssembly(filepath);
 		if (!s_Data->CoreAssembly)
 		{
-			ATLAS_CORE_ERROR("Failed to load core assembly: {}", filepath.string());
-			return;
+			ATLAS_CORE_ERROR("Failed to load ScriptCore assembly: {}", filepath.string());
+			return false;
 		}
 
 		s_Data->CoreAssemblyImage = mono_assembly_get_image(s_Data->CoreAssembly);
+		return s_Data->CoreAssemblyImage != nullptr;
 	}
 
-	void ScriptEngine::LoadAppAssembly(const std::filesystem::path& filepath)
+	bool ScriptEngine::LoadAppAssembly(const std::filesystem::path& filepath)
 	{
 		s_Data->AppAssembly = LoadMonoAssembly(filepath);
 		if (!s_Data->AppAssembly)
 		{
-			ATLAS_CORE_ERROR("Failed to load app assembly: {}", filepath.string());
-			return;
+			ATLAS_CORE_ERROR("Failed to load project script assembly: {}", filepath.string());
+			return false;
 		}
 
 		s_Data->AppAssemblyImage = mono_assembly_get_image(s_Data->AppAssembly);
+		return s_Data->AppAssemblyImage != nullptr;
+	}
+
+	bool ScriptEngine::ReloadAppAssembly()
+	{
+		if (!s_Data)
+		{
+			return false;
+		}
+
+		s_Data->EntityInstances   .clear();
+		s_Data->EntityClasses     .clear();
+		s_Data->EntityScriptFields.clear();
+		s_Data->SceneContext = nullptr;
+		s_Data->EntityClass  = ScriptClass();
+
+		UnloadAppDomain();
+
+		if (!LoadAssembly(s_Data->CoreAssemblyPath))
+		{
+			return false;
+		}
+
+		ScriptGlue::RegisterComponents();
+		ScriptGlue::RegisterFunctions();
+
+		s_Data->EntityClass = ScriptClass("Atlas", "Entity", true);
+
+		if (!BuildScripts())
+		{
+			return false;
+		}
+
+		const std::filesystem::path assemblyPath = Project::GetScriptAssemblyPath();
+		if (!LoadAppAssembly(assemblyPath))
+		{
+			return false;
+		}
+
+		LoadAssemblyClasses();
+
+		return true;
 	}
 
 	MonoAssembly* ScriptEngine::LoadMonoAssembly(const std::filesystem::path& assemblyPath)
 	{
 		uint32_t fileSize = 0;
 		char* fileData = Utils::ReadBytes(assemblyPath, &fileSize);
+		if (!fileData)
+		{
+			ATLAS_CORE_ERROR("Could not read managed assembly '{}'.", assemblyPath.string());
+			return nullptr;
+		}
 
 		MonoImageOpenStatus status;
 		MonoImage* image = mono_image_open_from_data_full(fileData, fileSize, 1, &status, 0);
-
 		if (status != MONO_IMAGE_OK)
 		{
-			const char* errorMessage = mono_image_strerror(status);
+			ATLAS_CORE_ERROR("Could not open managed assembly '{}': {}", assemblyPath.string(), mono_image_strerror(status));
+			delete[] fileData;
 			return nullptr;
 		}
 
 		MonoAssembly* assembly = mono_assembly_load_from_full(image, assemblyPath.string().c_str(), &status, 0);
 		mono_image_close(image);
-
 		delete[] fileData;
+
+		if (!assembly)
+		{
+			ATLAS_CORE_ERROR("Mono failed to load managed assembly '{}': {}", assemblyPath.string(), mono_image_strerror(status));
+		}
 
 		return assembly;
 	}
@@ -255,7 +470,7 @@ namespace Atlas
 
 		if (!s_Data->AppAssemblyImage || !s_Data->CoreAssemblyImage)
 		{
-			ATLAS_CORE_ERROR("Assembly was not found.");
+			ATLAS_CORE_ERROR("Cannot discover project script classes because a managed assembly is not loaded.");
 			return;
 		}
 
@@ -432,6 +647,30 @@ namespace Atlas
 		}
 
 		return nullptr;
+	}
+
+	bool ScriptEngine::BuildScripts()
+	{
+		if (!Project::GetActive())
+		{
+			ATLAS_CORE_ERROR("Cannot build C# scripts because no project is active.");
+			return false;
+		}
+
+		const std::filesystem::path executableDirectory = FileHelpers::GetExecutableDirectory();
+		if (executableDirectory.empty())
+		{
+			ATLAS_CORE_ERROR("Unable to find the editor executable.");
+			return false;
+		}
+
+		if (!std::filesystem::exists(s_Data->CoreAssemblyPath))
+		{
+			ATLAS_CORE_ERROR("Atlas-ScriptCore.dll was not found at '{}'.", s_Data->CoreAssemblyPath.string());
+			return false;
+		}
+
+		return Utils::RunDotnetBuild(Project::GetScriptCSProjPath(), s_Data->CoreAssemblyPath);
 	}
 
 	ScriptClass::ScriptClass(const std::string& classNamespace, const std::string& className, bool isCore)

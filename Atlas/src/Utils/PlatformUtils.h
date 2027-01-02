@@ -12,6 +12,8 @@ namespace Atlas
 				std::filesystem::create_directories(directoryName);
 			}
 		}
+
+		static std::filesystem::path GetExecutableDirectory();
 	};
 
 	class FileDialogs
