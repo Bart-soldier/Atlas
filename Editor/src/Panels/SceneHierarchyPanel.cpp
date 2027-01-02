@@ -399,6 +399,11 @@ namespace Atlas
 			else
 			{
 				std::shared_ptr<ScriptClass> entityClass = ScriptEngine::GetEntityClass(component.ClassName);
+				if (!entityClass)
+				{
+					return;
+				}
+
 				const auto& fields = entityClass->GetFields();
 				auto& entityFields = ScriptEngine::GetScriptFieldMap(entity->GetUUID());
 

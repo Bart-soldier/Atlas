@@ -231,7 +231,7 @@ namespace Atlas
 
 		static MonoObject* GetManagedInstance(const UUID& entityID);
 
-		static bool ReloadAppAssembly();
+		static bool ReloadAssembly();
 
 	private:
 		static bool InitMono();

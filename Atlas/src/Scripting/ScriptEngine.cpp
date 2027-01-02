@@ -105,7 +105,7 @@ namespace Atlas
 			return quoted;
 		}
 
-		inline bool RunDotnetBuild(const std::filesystem::path& projectPath, const std::filesystem::path& coreAssemblyPath)
+		inline bool RunDotnetBuild(const std::filesystem::path& csprojPath, const std::filesystem::path& coreAssemblyPath)
 		{
 			SECURITY_ATTRIBUTES securityAttributes = { sizeof(SECURITY_ATTRIBUTES), nullptr, TRUE };
 			HANDLE outputRead = nullptr;
@@ -143,7 +143,7 @@ namespace Atlas
 			{
 				L"dotnet",
 				L"build",
-				projectPath.wstring(),
+				csprojPath.wstring(),
 				L"--configuration",
 				configuration,
 				L"--nologo",
@@ -168,7 +168,7 @@ namespace Atlas
 			startupInfo.hStdError  = outputWrite;
 
 			PROCESS_INFORMATION processInfo = {};
-			std::wstring workingDirectory = projectPath.parent_path().wstring();
+			std::wstring workingDirectory = csprojPath.parent_path().wstring();
 			BOOL started = CreateProcessW(nullptr, mutableCommandLine.data(), nullptr, nullptr, TRUE,
 				CREATE_NO_WINDOW, nullptr, workingDirectory.c_str(), &startupInfo, &processInfo);
 
@@ -179,7 +179,7 @@ namespace Atlas
 			{
 				DWORD error = GetLastError();
 				CloseHandle(outputRead);
-				ATLAS_CORE_ERROR("Failed to start dotnet build for '{}.csproj' (Win32 error {}).", projectPath.stem().string(), error);
+				ATLAS_CORE_ERROR("Failed to start dotnet build for '{}.csproj' (Win32 error {}).", csprojPath.stem().string(), error);
 				return false;
 			}
 
@@ -219,11 +219,11 @@ namespace Atlas
 			if (!gotExitCode || exitCode != 0)
 			{
 				ATLAS_CORE_ERROR("C# build failed for '{}.csproj' (exit code {}, Win32 error {}).\n{}",
-					projectPath.stem().string(), gotExitCode ? exitCode : 0, processError, buildOutput);
+					csprojPath.stem().string(), gotExitCode ? exitCode : 0, processError, buildOutput);
 				return false;
 			}
 
-			ATLAS_CORE_INFO("Built C# scripts for project '{}'.", projectPath.stem().string());
+			ATLAS_CORE_INFO("Built C# scripts for project '{}'.", csprojPath.stem().string());
 			return true;
 		}
 	}
@@ -367,7 +367,7 @@ namespace Atlas
 		return s_Data->AppAssemblyImage != nullptr;
 	}
 
-	bool ScriptEngine::ReloadAppAssembly()
+	bool ScriptEngine::ReloadAssembly()
 	{
 		if (!s_Data)
 		{

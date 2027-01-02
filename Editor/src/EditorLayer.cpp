@@ -295,7 +295,7 @@ namespace Atlas
 				return;
 			}
 
-			ScriptEngine::ReloadAppAssembly();
+			ScriptEngine::ReloadAssembly();
 
 			if (!saveCurrentScene || !m_EditorScene)
 			{
@@ -338,7 +338,7 @@ namespace Atlas
 
 		if (Project::Load(path))
 		{
-			ScriptEngine::ReloadAppAssembly();
+			ScriptEngine::ReloadAssembly();
 			auto startScenePath = Project::GetAssetPathFromLocalPath(Project::GetActive()->GetConfig().StartScene);
 			OpenScene(startScenePath);
 

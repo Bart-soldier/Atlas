@@ -7,6 +7,11 @@ namespace Atlas
 	public:
 		static void CreateDirectoryIfNeeded(const std::filesystem::path directoryName)
 		{
+			if (directoryName.empty())
+			{
+				return;
+			}
+
 			if (!std::filesystem::exists(directoryName))
 			{
 				std::filesystem::create_directories(directoryName);

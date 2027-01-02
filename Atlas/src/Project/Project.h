@@ -18,8 +18,14 @@ namespace Atlas
 	class Project
 	{
 	public:
-		static std::filesystem::path GetProjectDirectory()
+		// Will use the active project if no project is specified as a parameter
+		static std::filesystem::path GetProjectDirectory(std::shared_ptr<Project> project = nullptr)
 		{
+			if (project)
+			{
+				return project->m_ProjectDirectory;
+			}
+
 			if (!s_ActiveProject)
 			{
 				return {};
@@ -28,8 +34,14 @@ namespace Atlas
 			return s_ActiveProject->m_ProjectDirectory;
 		}
 
-		static std::filesystem::path GetAssetDirectory()
+		// Will use the active project if no project is specified as a parameter
+		static std::filesystem::path GetAssetDirectory(std::shared_ptr<Project> project = nullptr)
 		{
+			if (project)
+			{
+				return GetProjectDirectory(project) / project->m_Config.AssetDirectory;
+			}
+
 			if (!s_ActiveProject)
 			{
 				return {};
@@ -38,8 +50,14 @@ namespace Atlas
 			return GetProjectDirectory() / s_ActiveProject->m_Config.AssetDirectory;
 		}
 
-		static std::filesystem::path GetScriptsDirectory()
+		// Will use the active project if no project is specified as a parameter
+		static std::filesystem::path GetScriptsDirectory(std::shared_ptr<Project> project = nullptr)
 		{
+			if (project)
+			{
+				return GetProjectDirectory(project) / project->m_Config.ScriptsDirectory;
+			}
+
 			if (!s_ActiveProject)
 			{
 				return {};
@@ -49,23 +67,57 @@ namespace Atlas
 		}
 
 		// TODO: move to asset manager when we have one
-		static std::filesystem::path GetAssetPathFromLocalPath(const std::filesystem::path& localPath)
+		// Will use the active project if no project is specified as a parameter
+		static std::filesystem::path GetAssetPathFromLocalPath(const std::filesystem::path& localPath, std::shared_ptr<Project> project = nullptr)
 		{
+			if (project)
+			{
+				return GetAssetDirectory(project) / localPath;
+			}
+
+			if (!s_ActiveProject)
+			{
+				return {};
+			}
+
 			return GetAssetDirectory() / localPath;
 		}
 
-		static std::filesystem::path GetScriptCSProjPath()
+		// Will use the active project if no project is specified as a parameter
+		static std::filesystem::path GetScriptCSProjPath(std::shared_ptr<Project> project = nullptr)
 		{
+			if (project)
+			{
+				return GetScriptsDirectory(project) / (project->m_ProjectSolutionPath.stem().string() + ".csproj");
+			}
+
+			if (!s_ActiveProject)
+			{
+				return {};
+			}
+
 			return GetScriptsDirectory() / (s_ActiveProject->m_ProjectSolutionPath.stem().string() + ".csproj");
 		}
 
-		static std::filesystem::path GetScriptAssemblyPath()
+		// Will use the active project if no project is specified as a parameter
+		static std::filesystem::path GetScriptAssemblyPath(std::shared_ptr<Project> project = nullptr)
 		{
 			#ifdef _DEBUG
 				constexpr const char* configuration = "Debug";
 			#else
 				constexpr const char* configuration = "Release";
 			#endif
+
+			if (project)
+			{
+				return GetScriptsDirectory(project) / "Binaries" /
+					configuration / (project->m_ProjectSolutionPath.stem().string() + ".dll");
+			}
+
+			if (!s_ActiveProject)
+			{
+				return {};
+			}
 
 			return GetScriptsDirectory() / "Binaries" /
 				configuration / (s_ActiveProject->m_ProjectSolutionPath.stem().string() + ".dll");
@@ -80,7 +132,7 @@ namespace Atlas
 		static bool SaveActive();
 
 	private:
-		bool EnsureScriptCSProj();
+		bool EnsureScriptCSProj(std::shared_ptr<Project> project);
 
 		ProjectConfig m_Config;
 		std::filesystem::path m_ProjectSolutionPath;

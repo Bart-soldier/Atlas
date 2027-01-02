@@ -13,10 +13,10 @@ namespace Atlas
 		newProject->m_ProjectSolutionPath = std::filesystem::absolute(path);
 		newProject->m_Config.Name         = path.stem().string();
 
-		FileHelpers::CreateDirectoryIfNeeded(newProject->GetAssetDirectory());
-		FileHelpers::CreateDirectoryIfNeeded(newProject->GetScriptsDirectory());
+		FileHelpers::CreateDirectoryIfNeeded(GetAssetDirectory  (newProject));
+		FileHelpers::CreateDirectoryIfNeeded(GetScriptsDirectory(newProject));
 
-		if (!newProject->EnsureScriptCSProj())
+		if (!newProject->EnsureScriptCSProj(newProject))
 		{
 			ATLAS_CORE_ERROR("Unable to create new project {}", path.stem().string());
 			return nullptr;
@@ -36,10 +36,10 @@ namespace Atlas
 			project->m_ProjectSolutionPath = std::filesystem::absolute(path);
 			project->m_ProjectDirectory    = project->m_ProjectSolutionPath.parent_path();
 
-			FileHelpers::CreateDirectoryIfNeeded(project->GetAssetDirectory());
-			FileHelpers::CreateDirectoryIfNeeded(project->GetScriptsDirectory());
+			FileHelpers::CreateDirectoryIfNeeded(GetAssetDirectory  (project));
+			FileHelpers::CreateDirectoryIfNeeded(GetScriptsDirectory(project));
 
-			if (!project->EnsureScriptCSProj())
+			if (!project->EnsureScriptCSProj(project))
 			{
 				ATLAS_CORE_ERROR("Unable to load project {}", project->m_Config.Name);
 				return nullptr;
@@ -68,9 +68,9 @@ namespace Atlas
 		return false;
 	}
 
-	bool Project::EnsureScriptCSProj()
+	bool Project::EnsureScriptCSProj(std::shared_ptr<Project> project)
 	{
-		const std::filesystem::path scriptProjectPath = GetScriptCSProjPath();
+		const std::filesystem::path scriptProjectPath = GetScriptCSProjPath(project);
 		if (!std::filesystem::exists(scriptProjectPath))
 		{
 			std::ofstream projectFile(scriptProjectPath);
@@ -85,7 +85,7 @@ namespace Atlas
 				"  <PropertyGroup>\n"
 				"    <TargetFramework>net48</TargetFramework>\n"
 				"    <AssemblyName>$(MSBuildProjectName)</AssemblyName>\n"
-				"    <RootNamespace>Sandbox</RootNamespace>\n"
+				"    <RootNamespace>" << project->m_ProjectSolutionPath.stem().string() << "</RootNamespace>\n"
 				"    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>\n"
 				"    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>\n"
 				"    <OutputPath>Binaries\\$(Configuration)\\</OutputPath>\n"
@@ -106,7 +106,7 @@ namespace Atlas
 			}
 		}
 
-		const std::filesystem::path sourceDirectory = GetScriptsDirectory() / "Source";
+		const std::filesystem::path sourceDirectory = GetScriptsDirectory(project) / "Source";
 		FileHelpers::CreateDirectoryIfNeeded(sourceDirectory);
 
 		const std::filesystem::path starterScriptPath = sourceDirectory / "ExampleEntity.cs";
@@ -122,7 +122,7 @@ namespace Atlas
 			starterScript <<
 				"using Atlas;\n"
 				"\n"
-				"namespace" << m_ProjectSolutionPath.stem().string() << "\n"
+				"namespace " << project->m_ProjectSolutionPath.stem().string() << "\n"
 				"{\n"
 				"    public class ExampleEntity : Entity\n"
 				"    {\n"
